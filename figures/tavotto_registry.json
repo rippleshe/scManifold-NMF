@@ -1,0 +1,167 @@
+{
+ "version": 1,
+ "scripts": {
+  "Fig3_traj_quantitative_frontier.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "Fig3_traj_quantitative_frontier"
+   ],
+   "sha256": "1fb0960282fb6c84654482e5faecf6fde8cdda244750c16931fe8a8fae1d9289"
+  },
+  "Fig1_method_architecture.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "Fig1_method_architecture"
+   ],
+   "sha256": "94fbffb905ee4a9bed08c100763a00a27ac7cca967dd7378009b5369ac8412d4"
+  },
+  "Fig2_traj_manifold_umaps.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "Fig2_traj_manifold_umaps"
+   ],
+   "sha256": "db0872c2677651e21c6feddfc38378087b525c4ee5beca6f143342c26aad82eb"
+  },
+  "Fig4_biological_programs_interpretability.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "Fig4_biological_programs_interpretability"
+   ],
+   "sha256": "f8f046cb90e8ac2fecddfe57009bbf05f28695d97c3cd5622ef1e217f3e529cf"
+  },
+  "Fig5_inductive_donors_and_combos.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "Fig5_inductive_donors_and_combos"
+   ],
+   "sha256": "71676740d82f2a6aacdb9a1b5083b49aaf6ec185bc6757e2db652d1a852ea387"
+  },
+  "FigS10_h_interpretability_and_stability.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS10_h_interpretability_and_stability"
+   ],
+   "sha256": "3cc26713fa3261beea48128452049e26b3a1325f9bb84fe40b60314f72f16267"
+  },
+  "FigS11_cellcycle_and_traj_smoothness.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS11_cellcycle_and_traj_smoothness"
+   ],
+   "sha256": "1989e8ce0602c77e0c3b85866b2619b71919f7f319cda320ec7b8d5418a1dfe9"
+  },
+  "FigS12_atlas_oos_umaps.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS12_atlas_oos_umaps"
+   ],
+   "sha256": "5e59bfc4051bf3ef90c79627e1bd21b3d4f5ce831d52131c0737afbf5bd30471"
+  },
+  "FigS13_csr_throughput_and_training_time.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS13_csr_throughput_and_training_time"
+   ],
+   "sha256": "105679148883377775d1f8bce7af410709db6bcf9633401f7101a1db9c62f8b0"
+  },
+  "FigS1_kkt_convergence_audit.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS1_kkt_convergence_audit"
+   ],
+   "sha256": "f3b203215588b2ad828f46039d699396ae4379bfe7a7e6a5cf6fa06807fb4baa"
+  },
+  "FigS2_hyperparam_landscape.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS2_hyperparam_landscape"
+   ],
+   "sha256": "1ca2bff726bf8b03c975031770e7cccc2f9946af12b1932617c15080a8931ccd"
+  },
+  "FigS3_sim_umap_gallery.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS3_sim_umap_gallery"
+   ],
+   "sha256": "e36e258783b3ec43932a73d0f0f6fe7d887e3bea3c3a704517863db66bb661d3"
+  },
+  "FigS4_sim_program_recovery.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS4_sim_program_recovery"
+   ],
+   "sha256": "427bc74ebcb190e1560b7be52455a35e513de04e75267f611779dcd04f6bed00"
+  },
+  "FigS5_sim_correlated_and_realspan.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS5_sim_correlated_and_realspan"
+   ],
+   "sha256": "78fced4839c3ccc62dd30f48e84497e93e52133caf6ab59b702124ac6b9a6935"
+  },
+  "FigS6_bonemarrow_program_heatmap.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS6_bonemarrow_program_heatmap"
+   ],
+   "sha256": "633e155871a0a101c6862de48499358c07abe3fec56f213e70b3601aa00f570c"
+  },
+  "FigS7_component_ablations.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS7_component_ablations"
+   ],
+   "sha256": "aea6fda32f0f3f0293303ace4b13cf3385be779f23674b62419c66632f7d784a"
+  },
+  "FigS8_rank_k_sensitivity.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS8_rank_k_sensitivity"
+   ],
+   "sha256": "750fb5480064cf3cf80749e0ace7eee43c8f41a3e60eaf6d32088ffbdab5a83b"
+  },
+  "FigS9_dropout_and_knn_robustness.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS9_dropout_and_knn_robustness"
+   ],
+   "sha256": "511e148b93ee0b4a84af0a3062d99ffbe3895a3f5895219466424bdec73550f3"
+  }
+ }
+}
