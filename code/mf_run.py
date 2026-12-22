@@ -725,7 +725,7 @@ def _run_atlas_standard(
 
     for sd in (42, 43, 44):
         gr = build_train_cell_graph(x_tr, k_nbr=15, n_pcs=50, seed=sd)
-        mods = fast_mods if (only_ours or sd != 42) else (*fast_mods, "cNMF")
+        mods = fast_mods if only_ours else (*fast_mods, "cNMF")
         for m in mods:
             fit, inf = _run_one_method(m, x_tr, x_va, x_te, k, gr, gamma_c, beta, sd, cnt_tr=cnt_tr, cnt_va=cnt_va, cnt_te=cnt_te, cnmf_restarts=20, version=version, v3_params=v3_params)
             ev = _eval_model_on_split(fit, inf, fit["c_bar"], z_tr, z_te, None, None, ds["y_all"][tr], ds["y_all"][te], gene_names=ds["gene_names"], libs=libs, seed=sd)
@@ -750,7 +750,7 @@ def _run_atlas_standard(
     if save_repr and not only_ours:
         np.savez_compressed(RES_DIR / f"repr_{ds_name}.npz", **repr_dump)
     df_new = pd.DataFrame(rows)
-    df = _merge_with_frozen(df_new, f"{out_prefix}_by_seed.csv") if only_ours else df_new
+    df = _merge_with_frozen(df_new, f"{out_prefix}_by_seed.csv", prefer_res_dir=True) if only_ours else df_new
     _save_csv(df, RES_DIR / f"{out_prefix}_by_seed.csv")
     summ = df.groupby("model", sort=False)[[c for c in df.columns if c not in ("model", "seed")]].mean().reset_index()
     _save_csv(summ, RES_DIR / f"{out_prefix}_summary.csv")
@@ -805,7 +805,7 @@ def _run_kang_split(
     repr_dump: dict[str, np.ndarray] = {"y_te": y_te_k, "stim_te": s_te_k}
     for sd in (42, 43, 44):
         gr = build_train_cell_graph(x_tr, k_nbr=15, n_pcs=50, seed=sd)
-        mods = fast_mods if (only_ours or sd != 42) else (*fast_mods, "cNMF")
+        mods = fast_mods if only_ours else (*fast_mods, "cNMF")
         for m in mods:
             fit, inf = _run_one_method(m, x_tr, x_va, x_te, 12, gr, gamma_c, beta, sd, cnt_tr=cnt_tr, cnt_va=cnt_va, cnt_te=cnt_te, cnmf_restarts=20, version=version, v3_params=v3_params)
             ev = _eval_model_on_split(fit, inf, fit["c_bar"], z_tr, z_te, None, None, ds_k["y_all"][tr], y_te_k, gene_names=ds_k["gene_names"], libs=libs_k, seed=sd)
@@ -833,7 +833,7 @@ def _run_kang_split(
     if save_repr and not only_ours:
         np.savez_compressed(RES_DIR / f"repr_{ds_name}.npz", **repr_dump)
     df_new = pd.DataFrame(k_rows)
-    df_k = _merge_with_frozen(df_new, f"{out_prefix}_by_seed.csv") if only_ours else df_new
+    df_k = _merge_with_frozen(df_new, f"{out_prefix}_by_seed.csv", prefer_res_dir=True) if only_ours else df_new
     _save_csv(df_k, RES_DIR / f"{out_prefix}_by_seed.csv")
     summ_k = df_k.groupby("model", sort=False)[[c for c in df_k.columns if c not in ("model", "seed")]].mean().reset_index()
     _save_csv(summ_k, RES_DIR / f"{out_prefix}_summary.csv")
@@ -1040,10 +1040,109 @@ def run_baseline_fair_audit() -> None:
     print(summ[["dataset", "model", "knn_pres", "geodesic_r", "offdiag_cos", "ora_uniq", "hk_contam", "gamma_c", "beta"]].round(4).to_string(index=False))
 
 
+def run_cnmf_atlas_backfill() -> None:
+    """Fill missing cNMF seeds (43, 44) across the 7 atlas/stress splits into RES_DIR without rerunning other models."""
+    gamma_c, beta = _load_best_hyperparams()
+    print("\n=== [SUITE: CNMF_ATLAS_BACKFILL] Completing 3 seeds (42, 43, 44) for cNMF on 7 atlas splits ===", flush=True)
+
+    std_specs = (
+        ("baron2016", 14, "real_baron"),
+        ("hca", 16, "real_hca"),
+        ("norman2019", 16, "real_norman"),
+        ("norman2019_unseen_combo", 16, "real_norman_unseen"),
+        ("pbmc68k", 16, "real_pbmc68k"),
+    )
+    for ds_name, k, out_prefix in std_specs:
+        by_seed_path = RES_DIR / f"{out_prefix}_by_seed.csv"
+        old_df = pd.read_csv(by_seed_path if by_seed_path.exists() else (FROZEN_RES_DIR / f"{out_prefix}_by_seed.csv"))
+        have_seeds = set(old_df.loc[old_df["model"] == "cNMF", "seed"].astype(int).tolist())
+        todo = [sd for sd in (42, 43, 44) if sd not in have_seeds]
+        if not todo:
+            print(f"  [{ds_name}] cNMF already has seeds {sorted(have_seeds)}; skipping.", flush=True)
+            continue
+        ds = load_real_dataset(ds_name, load_counts=True)
+        tr, va, te = ds["split"] == "train", ds["split"] == "validation", ds["split"] == "test"
+        x_tr, x_va, x_te = ds["x_log1p"][tr], ds["x_log1p"][va], ds["x_log1p"][te]
+        cnt_tr, cnt_va, cnt_te = ds["counts"][tr], ds["counts"][va], ds["counts"][te]
+        z_tr, z_te = _reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42)
+        libs = load_pathway_libraries(ds["gene_names"])
+        new_rows = []
+        for sd in todo:
+            fit, inf = _run_one_method("cNMF", x_tr, x_va, x_te, k, None, gamma_c, beta, sd, cnt_tr=cnt_tr, cnt_va=cnt_va, cnt_te=cnt_te, cnmf_restarts=20)
+            ev = _eval_model_on_split(fit, inf, fit["c_bar"], z_tr, z_te, None, None, ds["y_all"][tr], ds["y_all"][te], gene_names=ds["gene_names"], libs=libs, seed=sd)
+            if ds_name in ("norman2019", "norman2019_unseen_combo"):
+                c_tr_u = _prepare_manifold_repr(fit["c_bar"], False)
+                c_te_u = _prepare_manifold_repr(inf["c_bar"], False)
+                ev.update(evaluate_norman_perturbation_manifold(c_tr_u, ds["y_all"][tr], c_te_u, ds["y_all"][te]))
+            ev["model"] = "cNMF"; ev["seed"] = sd
+            new_rows.append(ev)
+            print(f"    [{ds_name} | cNMF seed={sd}] done (train_s={ev['train_s']}, knn_pres={ev['knn_pres']}).", flush=True)
+        merged = pd.concat([old_df, pd.DataFrame(new_rows)], ignore_index=True, sort=False)
+        order_map = {m: i for i, m in enumerate((*ALL_METHODS[0:1], *ALL_METHODS[2:], "cNMF"))}
+        merged["_ord"] = merged["model"].map(lambda m: order_map.get(m, 99))
+        merged = merged.sort_values(["_ord", "seed"], kind="stable").drop(columns=["_ord"]).reset_index(drop=True)
+        _save_csv(merged, by_seed_path)
+        num_cols = [c for c in merged.columns if c not in ("model", "seed")]
+        summ = merged.groupby("model", sort=False)[num_cols].mean().reset_index()
+        _save_csv(summ, RES_DIR / f"{out_prefix}_summary.csv")
+        del ds, cnt_tr, cnt_va, cnt_te, x_tr, x_va, x_te
+        torch.cuda.empty_cache(); gc.collect()
+
+    for ds_name, out_prefix in (("kang2018", "real_kang"), ("kang2018_donor", "real_kang_donor")):
+        by_seed_path = RES_DIR / f"{out_prefix}_by_seed.csv"
+        old_df = pd.read_csv(by_seed_path if by_seed_path.exists() else (FROZEN_RES_DIR / f"{out_prefix}_by_seed.csv"))
+        have_seeds = set(old_df.loc[old_df["model"] == "cNMF", "seed"].astype(int).tolist())
+        todo = [sd for sd in (42, 43, 44) if sd not in have_seeds]
+        if not todo:
+            print(f"  [{ds_name}] cNMF already has seeds {sorted(have_seeds)}; skipping.", flush=True)
+            continue
+        ds_k = load_real_dataset(ds_name, load_counts=True)
+        tr, va, te = ds_k["split"] == "train", ds_k["split"] == "validation", ds_k["split"] == "test"
+        x_tr, x_va, x_te = ds_k["x_log1p"][tr], ds_k["x_log1p"][va], ds_k["x_log1p"][te]
+        cnt_tr, cnt_va, cnt_te = ds_k["counts"][tr], ds_k["counts"][va], ds_k["counts"][te]
+        z_tr, z_te = _reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42)
+        libs_k = load_pathway_libraries(ds_k["gene_names"])
+        rng_m = np.random.default_rng(42)
+        y_te_k, s_te_k = ds_k["y_all"][te], ds_k["stim"][te]
+        mix_log, mix_cnt, mix_a, mix_b = [], [], [], []
+        for st_v in ("ctrl", "stim"):
+            cts = [c for c in np.unique(y_te_k[s_te_k == st_v]) if int(((y_te_k == c) & (s_te_k == st_v)).sum()) >= 15]
+            for _ in range(500):
+                ca, cb = rng_m.choice(cts, size=2, replace=False)
+                ia = rng_m.choice(np.where((y_te_k == ca) & (s_te_k == st_v))[0])
+                ib = rng_m.choice(np.where((y_te_k == cb) & (s_te_k == st_v))[0])
+                csum = cnt_te[ia] + cnt_te[ib]
+                mix_cnt.append(csum)
+                mix_log.append(np.log1p(csum * (1e4 / max(float(csum.sum()), 1.0))))
+                mix_a.append(ca); mix_b.append(cb)
+        x_mix_log = np.asarray(mix_log, dtype=np.float32)
+        x_mix_cnt = np.asarray(mix_cnt, dtype=np.float32)
+        ma_arr, mb_arr = np.asarray(mix_a), np.asarray(mix_b)
+        new_rows = []
+        for sd in todo:
+            fit, inf = _run_one_method("cNMF", x_tr, x_va, x_te, 12, None, gamma_c, beta, sd, cnt_tr=cnt_tr, cnt_va=cnt_va, cnt_te=cnt_te, cnmf_restarts=20)
+            ev = _eval_model_on_split(fit, inf, fit["c_bar"], z_tr, z_te, None, None, ds_k["y_all"][tr], y_te_k, gene_names=ds_k["gene_names"], libs=libs_k, seed=sd)
+            inf_mx = infer_cnmf_oos(fit, x_mix_cnt, steps=500)
+            ev.update(evaluate_kang_manifold_extras(fit["c_bar"], ds_k["y_all"][tr], ds_k["stim"][tr], inf["c_bar"], y_te_k, s_te_k, inf_mx["c_bar"], ma_arr, mb_arr))
+            ev["model"] = "cNMF"; ev["seed"] = sd
+            new_rows.append(ev)
+            print(f"    [{ds_name} | cNMF seed={sd}] done (train_s={ev['train_s']}, knn_pres={ev['knn_pres']}).", flush=True)
+        merged = pd.concat([old_df, pd.DataFrame(new_rows)], ignore_index=True, sort=False)
+        order_map = {m: i for i, m in enumerate((*ALL_METHODS[0:1], *ALL_METHODS[2:], "cNMF"))}
+        merged["_ord"] = merged["model"].map(lambda m: order_map.get(m, 99))
+        merged = merged.sort_values(["_ord", "seed"], kind="stable").drop(columns=["_ord"]).reset_index(drop=True)
+        _save_csv(merged, by_seed_path)
+        num_cols = [c for c in merged.columns if c not in ("model", "seed")]
+        summ = merged.groupby("model", sort=False)[num_cols].mean().reset_index()
+        _save_csv(summ, RES_DIR / f"{out_prefix}_summary.csv")
+        del ds_k, cnt_tr, cnt_va, cnt_te, x_tr, x_va, x_te
+        torch.cuda.empty_cache(); gc.collect()
+
+
 def main() -> None:
     global RES_DIR
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", choices=["tune", "sim", "ablation", "ablation_sweeps", "traj_real", "atlas_real", "fair_kplus1", "baseline_fair_audit", "timing_freeze", "all"], default="all")
+    parser.add_argument("--suite", choices=["tune", "sim", "ablation", "ablation_sweeps", "traj_real", "atlas_real", "fair_kplus1", "baseline_fair_audit", "cnmf_atlas_backfill", "timing_freeze", "all"], default="all")
     parser.add_argument("--version", choices=["v1", "v3"], default="v3")
     parser.add_argument("--only-ours", action="store_true", help="Read frozen real baselines from results/ and only evaluate our model into results_v3/")
     parser.add_argument("--results-dir", type=str, default=None, help="Custom output directory relative to scManifold-NMF root")
@@ -1073,6 +1172,8 @@ def main() -> None:
         run_fair_kplus1(version=args.version, only_ours=args.only_ours)
     if args.suite == "baseline_fair_audit":
         run_baseline_fair_audit()
+    if args.suite == "cnmf_atlas_backfill":
+        run_cnmf_atlas_backfill()
     if args.suite == "timing_freeze":
         run_timing_freeze(version=args.version)
     print("\nALL REQUESTED SUITES COMPLETE.", flush=True)
