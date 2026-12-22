@@ -1,9 +1,13 @@
 # 大型原始与预处理单细胞数据（防触发 GitHub 100 MB 单文件限制）
 data/
 
-# 大型嵌入缓存二进制（仅保留 CSV 实测指标表，NPZ 可由脚本复现生成）
-results/*.npz
-results_v2/*.npz
+# 历史归档
+.archive/
+
+# 大型嵌入缓存与重复时间戳导出（仅保留轻量 CSV 实测指标表与主目录出版图）
+results*/**/*.npz
+*.npz
+figures/exported/
 
 # Python 缓存与运行临时文件
 __pycache__/

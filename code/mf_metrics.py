@@ -264,6 +264,9 @@ def load_pathway_libraries(gene_names: np.ndarray) -> dict[str, dict[str, set[in
     return libs
 
 
+_ORA_CSR_CACHE: dict[tuple[int, int, int], tuple[list[str], np.ndarray, sparse.csr_matrix]] = {}
+
+
 def run_traceable_ora(
     h_bar: np.ndarray,
     gene_names: np.ndarray,
@@ -272,28 +275,52 @@ def run_traceable_ora(
     q_thresh: float = 0.05,
 ) -> dict:
     k_prog, n_bg = h_bar.shape
-    top_sets = [set(np.argsort(h_bar[p])[-top_l:].tolist()) for p in range(k_prog)]
+    p_mat = np.zeros((k_prog, n_bg), dtype=np.int32)
+    for p_idx in range(k_prog):
+        p_mat[p_idx, np.argsort(h_bar[p_idx])[-top_l:]] = 1
+    p_sp = sparse.csr_matrix(p_mat)
+
     rows = []
     for db, terms in libs.items():
         if not terms:
             continue
-        term_names = list(terms.keys())
-        pvals = []
-        meta = []
-        for p_idx in range(k_prog):
-            gs = top_sets[p_idx]
-            for tn in term_names:
+        cache_key = (id(terms), n_bg, len(terms))
+        cached = _ORA_CSR_CACHE.get(cache_key)
+        if cached is None:
+            term_names = list(terms.keys())
+            indptr = [0]
+            indices = []
+            term_sizes = np.empty(len(term_names), dtype=np.int32)
+            for ti, tn in enumerate(term_names):
                 tset = terms[tn]
-                ov = len(gs & tset)
-                if ov >= 2:
-                    pv = float(hypergeom.sf(ov - 1, n_bg, len(tset), len(gs)))
-                    pvals.append(pv)
-                    meta.append((db, p_idx, tn, ov))
-        if pvals:
-            _, qvals, _, _ = multipletests(np.asarray(pvals), method="fdr_bh")
-            for (d, pi, tn, ov), qv in zip(meta, qvals):
-                if qv < q_thresh:
-                    rows.append({"database": d, "program": pi, "term": tn, "overlap": ov, "q_value": float(qv)})
+                term_sizes[ti] = len(tset)
+                indices.extend(tset)
+                indptr.append(len(indices))
+            t_sp = sparse.csr_matrix(
+                (np.ones(len(indices), dtype=np.int32), np.asarray(indices, dtype=np.int32), np.asarray(indptr, dtype=np.int32)),
+                shape=(len(term_names), n_bg),
+            )
+            cached = (term_names, term_sizes, t_sp)
+            _ORA_CSR_CACHE[cache_key] = cached
+        term_names, term_sizes, t_sp = cached
+        if not term_names:
+            continue
+        ov_mat = (p_sp @ t_sp.T).toarray()
+        p_hits, t_hits = np.where(ov_mat >= 2)
+        if not len(p_hits):
+            continue
+        ovs = ov_mat[p_hits, t_hits].astype(np.int32)
+        pvals = hypergeom.sf(ovs - 1, n_bg, term_sizes[t_hits], top_l)
+        _, qvals, _, _ = multipletests(pvals, method="fdr_bh")
+        sig = np.where(qvals < q_thresh)[0]
+        for idx in sig:
+            rows.append({
+                "database": db,
+                "program": int(p_hits[idx]),
+                "term": term_names[int(t_hits[idx])],
+                "overlap": int(ovs[idx]),
+                "q_value": float(qvals[idx]),
+            })
     df = pd.DataFrame(rows)
     if not len(df):
         return {"ora_uniq": 0, "ora_dup": 0.0}

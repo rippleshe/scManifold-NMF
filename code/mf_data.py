@@ -110,53 +110,35 @@ def build_train_cell_graph(
 # =============================================================================
 # 1. Three Continuous-Manifold Negative Binomial Synthetic Benchmarks
 # =============================================================================
-def _build_overlapping_h(n_programs: int, n_genes: int, rng: np.random.Generator, span_mult: float = 1.30, n_bridge: int = 16) -> tuple[np.ndarray, np.ndarray]:
-    h_star = rng.uniform(0.002, 0.006, size=(n_programs, n_genes)).astype(np.float32)
-    h_de = np.zeros((n_programs, n_genes), dtype=np.int32)
-    stride = n_genes // n_programs
-    span = int(round(span_mult * stride))
-    for k in range(n_programs):
-        s = (k * stride) % n_genes
-        cols = np.arange(s, s + span) % n_genes
-        h_star[k, cols] += rng.lognormal(mean=0.0, sigma=0.45, size=len(cols)).astype(np.float32)
-        h_de[k, cols] = 1
-        br = rng.choice(n_genes, size=n_bridge, replace=False)
-        h_star[k, br] += (0.50 * rng.uniform(0.3, 1.0, size=len(br))).astype(np.float32)
-        h_de[k, br] = 1
-    h_prob = h_star / np.maximum(h_star.sum(axis=1, keepdims=True), 1e-12)
-    return h_prob.astype(np.float32), h_de
-
-
 def generate_manifold_sim(name: str, seed: int = 100, n_cells: int = 3600, n_genes: int = 1200) -> dict:
-    """Generate identifiable continuous manifold NB benchmark ('sim_bifurcation', 'sim_cycle', 'trajectory_corr', 'sim_realspan_hk')."""
+    """Biologically realistic log-rate (Splatter/scDesign3-style) continuous manifold NB benchmarks.
+
+    Note on fairness: 'sim_bifurcation', 'sim_cycle', and 'trajectory_corr' use ZERO constitutive HK
+    injection (only 3% ambient RNA) so rank-K baselines do not collapse from housekeeping rank-deficiency.
+    'sim_realspan_hk' specifically models 22% constitutive housekeeping baseline and is audited against K+1 baselines.
+    """
     rng = np.random.default_rng(seed)
     k_tot = 10
-    h_prob, h_de = _build_overlapping_h(k_tot, n_genes, rng)
+    h_star = rng.uniform(0.0005, 0.0020, size=(k_tot, n_genes)).astype(np.float32)
+    h_de = np.zeros((k_tot, n_genes), dtype=np.int32)
+    stride = n_genes // k_tot
+    span = int(round(1.20 * stride))
+    for k in range(k_tot):
+        s = (k * stride) % n_genes
+        cols = np.arange(s, s + span) % n_genes
+        h_star[k, cols] += rng.lognormal(mean=0.0, sigma=0.50, size=len(cols)).astype(np.float32)
+        h_de[k, cols] = 1
+        br = rng.choice(n_genes, size=12, replace=False)
+        h_star[k, br] += (0.45 * rng.uniform(0.4, 1.0, size=len(br))).astype(np.float32)
+        h_de[k, br] = 1
+    h_prob = (h_star / np.maximum(h_star.sum(axis=1, keepdims=True), 1e-12)).astype(np.float32)
+
     c_raw = np.zeros((n_cells, k_tot), dtype=np.float32)
     h_hk_vec = None
+    alpha_hk = 0.0
 
-    if name in ("sim_bifurcation", "sim_realspan_hk"):
-        bcv = 0.50 if name == "sim_realspan_hk" else 0.45
-        if name == "sim_realspan_hk":
-            # Realistic ~200x gene dynamic range inside programs + constitutive housekeeping baseline across ~15% genes
-            h_star = rng.uniform(0.0005, 0.002, size=(k_tot, n_genes)).astype(np.float32)
-            h_de = np.zeros((k_tot, n_genes), dtype=np.int32)
-            stride = n_genes // k_tot
-            span = int(round(1.30 * stride))
-            for k in range(k_tot):
-                s = (k * stride) % n_genes
-                cols = np.arange(s, s + span) % n_genes
-                h_star[k, cols] += rng.lognormal(mean=0.0, sigma=1.15, size=len(cols)).astype(np.float32)
-                h_de[k, cols] = 1
-                br = rng.choice(n_genes, size=16, replace=False)
-                h_star[k, br] += (0.50 * rng.lognormal(mean=-0.3, sigma=0.80, size=len(br))).astype(np.float32)
-                h_de[k, br] = 1
-            h_prob = (h_star / np.maximum(h_star.sum(axis=1, keepdims=True), 1e-12)).astype(np.float32)
-            hk_idx = rng.choice(n_genes, size=max(50, int(0.15 * n_genes)), replace=False)
-            h_hk_vec = np.full(n_genes, 1e-5, dtype=np.float32)
-            h_hk_vec[hk_idx] = rng.lognormal(mean=0.5, sigma=0.60, size=len(hk_idx)).astype(np.float32)
-            h_hk_vec = (h_hk_vec / np.maximum(h_hk_vec.sum(), 1e-12)).astype(np.float32)
-
+    if name == "sim_bifurcation":
+        bcv, eta_gain, log_lib = 0.42, 4.2, 7.20
         branches = np.empty(n_cells, dtype=object)
         t_true = np.zeros(n_cells, dtype=np.float32)
         n_arm = n_cells // 3
@@ -166,40 +148,35 @@ def generate_manifold_sim(name: str, seed: int = 100, n_cells: int = 3600, n_gen
         branches[n_arm : 2 * n_arm] = "Lineage_A"
         t_true[2 * n_arm :] = rng.uniform(0.40, 1.0, size=n_cells - 2 * n_arm)
         branches[2 * n_arm :] = "Lineage_B"
-
-        c_raw[:, 0] = np.exp(-0.5 * ((t_true - 0.10) / 0.13) ** 2)
-        c_raw[:, 1] = np.exp(-0.5 * ((t_true - 0.40) / 0.11) ** 2)
-
+        c_raw[:, 0] = np.exp(-0.5 * ((t_true - 0.10) / 0.12) ** 2)
+        c_raw[:, 1] = np.exp(-0.5 * ((t_true - 0.36) / 0.10) ** 2)
         is_a = (branches == "Lineage_A").astype(np.float32)
         is_b = (branches == "Lineage_B").astype(np.float32)
-        for j, ctr in enumerate((0.52, 0.74, 0.94)):
-            c_raw[:, 2 + j] = is_a * np.exp(-0.5 * ((t_true - ctr) / 0.11) ** 2)
-            c_raw[:, 5 + j] = is_b * np.exp(-0.5 * ((t_true - ctr) / 0.11) ** 2)
-
-        z_pair = rng.multivariate_normal([0.0, 0.0], [[1.0, 0.70], [0.70, 1.0]], size=n_cells)
-        c_raw[:, 8] = np.where(rng.random(n_cells) < 0.35, np.exp(0.55 * z_pair[:, 0]) * 0.25, 0.0)
-        c_raw[:, 9] = np.where(rng.random(n_cells) < 0.35, np.exp(0.55 * z_pair[:, 1]) * 0.25, 0.0)
-
+        for j, ctr in enumerate((0.50, 0.72, 0.94)):
+            c_raw[:, 2 + j] = is_a * np.exp(-0.5 * ((t_true - ctr) / 0.10) ** 2)
+            c_raw[:, 5 + j] = is_b * np.exp(-0.5 * ((t_true - ctr) / 0.10) ** 2)
+        cyc_ang = rng.uniform(0.0, 2.0 * np.pi, size=n_cells).astype(np.float32)
+        c_raw[:, 8] = 0.45 * np.maximum(0.0, np.sin(cyc_ang)) ** 1.5
+        c_raw[:, 9] = 0.45 * np.maximum(0.0, np.cos(cyc_ang)) ** 1.5
         y_labels = np.asarray([f"{b}_{int(min(3, np.floor(tv * 4)))}" for b, tv in zip(branches, t_true)], dtype=np.str_)
         geom_coords = np.column_stack([
             t_true,
             (is_a - is_b) * np.maximum(0.0, t_true - 0.40),
+            0.35 * np.sin(cyc_ang),
+            0.35 * np.cos(cyc_ang),
         ]).astype(np.float32)
         extra_meta = {"branch": branches.astype(np.str_), "t_star": t_true}
 
     elif name == "sim_cycle":
-        bcv = 0.45
+        bcv, eta_gain, log_lib = 0.42, 4.2, 7.20
         theta = rng.uniform(0.0, 2.0 * np.pi, size=n_cells).astype(np.float32)
         for j, th0 in enumerate(np.linspace(0.0, 2.0 * np.pi, 6, endpoint=False)):
-            c_raw[:, j] = np.exp(3.2 * np.cos(theta - th0)) / np.exp(3.2)
-
+            c_raw[:, j] = np.exp(3.4 * np.cos(theta - th0)) / np.exp(3.4)
         depth_u = rng.uniform(0.0, 1.0, size=n_cells).astype(np.float32)
-        c_raw[:, 6] = np.where(depth_u > 0.35, (depth_u - 0.35) / 0.65, 0.0) * 0.65
-        z_pair = rng.multivariate_normal([0.0, 0.0], [[1.0, 0.70], [0.70, 1.0]], size=n_cells)
-        c_raw[:, 7] = np.where(rng.random(n_cells) < 0.35, np.exp(0.55 * z_pair[:, 0]) * 0.35, 0.0)
-        c_raw[:, 8] = np.where(rng.random(n_cells) < 0.35, np.exp(0.55 * z_pair[:, 1]) * 0.35, 0.0)
-        c_raw[:, 9] = np.where(rng.random(n_cells) < 0.30, rng.exponential(0.45, size=n_cells), 0.0)
-
+        c_raw[:, 6] = np.exp(-0.5 * ((depth_u - 0.12) / 0.15) ** 2) * 0.70
+        c_raw[:, 7] = np.exp(-0.5 * ((depth_u - 0.50) / 0.15) ** 2) * 0.70
+        c_raw[:, 8] = np.exp(-0.5 * ((depth_u - 0.88) / 0.15) ** 2) * 0.70
+        c_raw[:, 9] = np.where(rng.random(n_cells) < 0.38, rng.uniform(0.25, 0.75, size=n_cells), 0.01)
         phase_bin = np.floor((theta / (2.0 * np.pi)) * 6.0).astype(int) % 6
         y_labels = np.asarray([f"Phase_{p}" for p in phase_bin], dtype=np.str_)
         t_true = theta / (2.0 * np.pi)
@@ -207,33 +184,69 @@ def generate_manifold_sim(name: str, seed: int = 100, n_cells: int = 3600, n_gen
         extra_meta = {"theta": theta, "t_star": t_true}
 
     elif name == "trajectory_corr":
-        bcv = 0.50
+        bcv, eta_gain, log_lib = 0.43, 4.0, 7.20
         t_true = rng.uniform(0.0, 1.0, size=n_cells).astype(np.float32)
         for j, ctr in enumerate(np.linspace(0.06, 0.94, 6)):
-            c_raw[:, j] = np.exp(-0.5 * ((t_true - ctr) / 0.10) ** 2)
+            c_raw[:, j] = np.exp(-0.5 * ((t_true - ctr) / 0.095) ** 2)
         z_pair = rng.multivariate_normal([0.0, 0.0], [[1.0, 0.70], [0.70, 1.0]], size=n_cells)
-        c_raw[:, 6] = np.where(rng.random(n_cells) < 0.40, np.exp(0.55 * z_pair[:, 0]) * 0.30, 0.0)
-        c_raw[:, 7] = np.where(rng.random(n_cells) < 0.40, np.exp(0.55 * z_pair[:, 1]) * 0.30, 0.0)
-        theta = rng.uniform(0.0, 2.0 * np.pi, size=n_cells)
-        c_raw[:, 8] = 0.40 * np.maximum(0.0, np.sin(theta))
-        c_raw[:, 9] = 0.40 * np.maximum(0.0, np.cos(theta))
+        c_raw[:, 6] = np.where(rng.random(n_cells) < 0.40, np.exp(0.50 * z_pair[:, 0]) * 0.30, 0.01)
+        c_raw[:, 7] = np.where(rng.random(n_cells) < 0.40, np.exp(0.50 * z_pair[:, 1]) * 0.30, 0.01)
+        theta = rng.uniform(0.0, 2.0 * np.pi, size=n_cells).astype(np.float32)
+        c_raw[:, 8] = 0.45 * np.maximum(0.0, np.sin(theta))
+        c_raw[:, 9] = 0.45 * np.maximum(0.0, np.cos(theta))
         y_labels = np.asarray([f"Bin_{min(5, int(tv * 6))}" for tv in t_true], dtype=np.str_)
         geom_coords = np.column_stack([t_true, c_raw[:, 6], c_raw[:, 7]]).astype(np.float32)
         extra_meta = {"t_star": t_true}
+
+    elif name == "sim_realspan_hk":
+        bcv, alpha_hk, eta_gain, log_lib = 0.44, 0.22, 4.2, 7.15
+        n_q = n_cells // 5
+        branches = np.empty(n_cells, dtype=object)
+        t_true = np.zeros(n_cells, dtype=np.float32)
+        branches[:n_q] = "Stem"
+        t_true[:n_q] = rng.uniform(0.0, 0.34, size=n_q)
+        b_names = ("Ery", "Gran", "Mono", "Lymph")
+        for bi, bnm in enumerate(b_names):
+            s = n_q + bi * ((n_cells - n_q) // 4)
+            e = n_cells if bi == 3 else s + ((n_cells - n_q) // 4)
+            branches[s:e] = bnm
+            t_true[s:e] = rng.uniform(0.34, 1.0, size=e - s)
+        c_raw[:, 0] = np.exp(-0.5 * ((t_true - 0.08) / 0.11) ** 2)
+        c_raw[:, 1] = np.exp(-0.5 * ((t_true - 0.32) / 0.10) ** 2)
+        for bi, bnm in enumerate(b_names):
+            m = (branches == bnm).astype(np.float32)
+            c_raw[:, 2 + 2 * bi] = m * np.exp(-0.5 * ((t_true - 0.52) / 0.13) ** 2)
+            c_raw[:, 3 + 2 * bi] = m * np.exp(-0.5 * ((t_true - 0.88) / 0.13) ** 2)
+        y_labels = np.asarray([f"{b}_{int(min(3, np.floor(tv * 4)))}" for b, tv in zip(branches, t_true)], dtype=np.str_)
+        ang = np.zeros(n_cells, dtype=np.float32)
+        for bi, bnm in enumerate(b_names):
+            ang[branches == bnm] = bi * (0.5 * np.pi)
+        r_arm = np.maximum(0.0, t_true - 0.34)
+        geom_coords = np.column_stack([t_true, r_arm * np.cos(ang), r_arm * np.sin(ang)]).astype(np.float32)
+        extra_meta = {"branch": branches.astype(np.str_), "t_star": t_true}
+        hk_idx = rng.choice(n_genes, size=max(50, int(0.12 * n_genes)), replace=False)
+        h_hk_vec = np.full(n_genes, 1e-5, dtype=np.float32)
+        h_hk_vec[hk_idx] = rng.lognormal(mean=0.75, sigma=0.55, size=len(hk_idx)).astype(np.float32)
+        h_hk_vec /= np.maximum(h_hk_vec.sum(), 1e-12)
     else:
         raise ValueError(f"Unknown manifold sim: {name}")
 
     c_raw += 0.01
     phi = c_raw / np.maximum(c_raw.sum(axis=1, keepdims=True), 1e-12)
-    lib = np.exp(rng.normal(7.2, 0.45, size=(n_cells, 1))).astype(np.float32)
-    base_mix = phi @ h_prob
-    if h_hk_vec is not None:
-        mu_prob = 0.65 * base_mix + 0.35 * h_hk_vec[None, :]
-        x_noiseless = np.log1p(mu_prob * 1e4).astype(np.float32)
-        cnt = _sample_nb_counts(lib * mu_prob, bcv=bcv, rng=rng)
+    # Biological transcriptional log-rate fold-change law (Splatter/scDesign3 exponential abundance)
+    eta = eta_gain * (phi @ (h_prob / max(float(h_prob.max()), 1e-6)))
+    m_sig = np.expm1(np.clip(eta, 0.0, 6.5)).astype(np.float32)
+    m_sig /= np.maximum(m_sig.sum(axis=1, keepdims=True), 1e-12)
+
+    ambient = m_sig.mean(axis=0, keepdims=True)
+    if h_hk_vec is not None and alpha_hk > 0.0:
+        mu_prob = (1.0 - alpha_hk - 0.03) * m_sig + alpha_hk * h_hk_vec[None, :] + 0.03 * ambient
     else:
-        x_noiseless = np.log1p(base_mix * 1e4).astype(np.float32)
-        cnt = _sample_nb_counts(lib * base_mix, bcv=bcv, rng=rng)
+        mu_prob = 0.97 * m_sig + 0.03 * ambient
+
+    x_noiseless = np.log1p(mu_prob * 1e4).astype(np.float32)
+    lib = np.exp(rng.normal(log_lib, 0.50, size=(n_cells, 1))).astype(np.float32)
+    cnt = _sample_nb_counts(lib * mu_prob, bcv=bcv, rng=rng)
     x_obs = _norm_log1p(cnt)
     c_star_bar, h_star_bar, _ = l1_normalize_ch(phi, h_prob)
 
