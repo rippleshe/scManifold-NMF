@@ -15,9 +15,7 @@ import numpy as np
 import pandas as pd
 import torch
 from scipy import sparse
-from scipy.stats import hypergeom
 from sklearn.neighbors import KNeighborsRegressor
-from statsmodels.stats.multitest import multipletests
 
 from mf_ablations import fit_ablation_variant
 from mf_baselines import (
@@ -75,11 +73,10 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 DEFAULT_GAMMA_C = 4.0
 DEFAULT_BETA = 0.40
 DEFAULT_V3_PARAMS = {
-    "gamma_c": 6.5,
+    "gamma_c": 5.5,
     "y_mix": 0.65,
-    "w_geo": 0.36,
+    "w_geo": 0.42,
     "w_loc": 1.15,
-    "w_anc": 0.18,
     "w_rec": 1.00,
     "heat_steps": 2.0,
 }
@@ -118,15 +115,16 @@ def _merge_with_frozen(
     new_df: pd.DataFrame,
     frozen_csv: str,
     model_col: str = "model",
-    replace_model: str = "Graph-KKT-MU",
+    replace_model: str | tuple[str, ...] = "Graph-KKT-MU",
+    prefer_res_dir: bool = False,
 ) -> pd.DataFrame:
-    src = FROZEN_RES_DIR / frozen_csv
+    src = (RES_DIR / frozen_csv) if (prefer_res_dir and (RES_DIR / frozen_csv).exists()) else (FROZEN_RES_DIR / frozen_csv)
     if not src.exists():
         return new_df
     old = pd.read_csv(src)
-    kept = old[old[model_col] != replace_model].copy()
-    merged = pd.concat([new_df, kept], ignore_index=True, sort=False)
-    return merged
+    drop_set = {replace_model} if isinstance(replace_model, str) else set(replace_model)
+    kept = old[~old[model_col].isin(drop_set)].copy()
+    return pd.concat([new_df, kept], ignore_index=True, sort=False)
 
 
 def _save_csv(rows: list[dict] | pd.DataFrame, path: Path) -> pd.DataFrame:
@@ -202,14 +200,13 @@ def _run_one_method(
                 x_tr, x_va, latent_dim=k, graph=graph_tr,
                 gamma_c=float(vp3["gamma_c"]),
                 y_mix=float(vp3["y_mix"]), w_geo=float(vp3["w_geo"]),
-                w_loc=float(vp3["w_loc"]), w_anc=float(vp3["w_anc"]),
-                w_rec=float(vp3["w_rec"]), heat_steps=int(vp3["heat_steps"]),
-                seed=seed, device=DEV,
+                w_loc=float(vp3["w_loc"]), w_rec=float(vp3["w_rec"]),
+                heat_steps=int(vp3["heat_steps"]), seed=seed, device=DEV,
             )
         else:
             fit = fit_graph_kkt_mu(x_tr, x_va, latent_dim=k, graph=graph_tr, graph_gamma=gamma_c, ortho_beta=beta, seed=seed, device=DEV)
         inf = infer_encoder_oos(fit, x_te, device=DEV)
-    elif method in ("Graph-KKT-v3", "v3-NoStage2", "v3-NoKKT", "v3-NoBias", "v3-NoGeo", "v3-NoLoc", "v3-SeedNNDSVD", "Graph-KKT-v1", "NoGraph-KKT", "NoKKT-Graph", "KKT-1step", "Tied-Graph-KKT"):
+    elif method in ("Graph-KKT-v3", "v3-NoStage2", "v3-NoKKT", "v3-NoBias", "v3-NoGeo", "v3-NoLoc", "v3-NoLap", "v3-SeedNNDSVD", "Graph-KKT-v1", "NoGraph-KKT", "NoKKT-Graph", "KKT-1step", "Tied-Graph-KKT"):
         fit = fit_ablation_variant(
             method, x_tr, x_va, latent_dim=k, graph=graph_tr, graph_gamma=gamma_c, ortho_beta=beta,
             seed=seed, device=DEV, v3_params=vp3,
@@ -312,22 +309,22 @@ def run_tune(version: str = "v3") -> None:
             sim_v3.append((snm, ds["x_tr"], ds["x_va"], 10, gr, ref_tr, ref_va, ds["t_tr"], ds["t_va"], ds["y_tr"], ds["y_va"], ds.get("theta_tr"), ds.get("theta_va"), np.asarray([f"G{i}" for i in range(ds["x_tr"].shape[1])]), None, ds["c_star_va"], ds["h_star"]))
         real_v3 = [t for t in tasks if t[0] in ("paul15", "pancreas", "bonemarrow", "baron2016")]
         v3_tasks = sim_v3 + real_v3
-        # Occam V3.1 Leak-Free Validation Grid: optimize continuous manifold continuity + program quality (zero PCA30/val leak)
+        # Occam V3.1 Leak-Free Validation Grid (pruned w_anc & loss_var after ablation proved <=0.0002 delta)
         v3_configs = [
-            (6.5, 0.0, 0.0, 0.0, 0.18, 1.00, 2),      # Stage-1 reference
-            (5.5, 0.65, 0.36, 0.85, 0.24, 1.00, 2),
-            (5.5, 0.65, 0.42, 1.15, 0.18, 1.00, 2),
-            (6.5, 0.65, 0.36, 0.85, 0.24, 1.00, 2),
-            (6.5, 0.65, 0.36, 1.15, 0.18, 1.00, 2),
-            (6.5, 0.65, 0.48, 1.15, 0.16, 1.00, 2),
-            (6.5, 0.65, 0.42, 1.45, 0.16, 1.00, 2),
+            (6.5, 0.0, 0.0, 0.0, 1.00, 2),      # Stage-1 reference
+            (5.5, 0.65, 0.36, 0.85, 1.00, 2),
+            (5.5, 0.65, 0.42, 1.15, 1.00, 2),
+            (6.5, 0.65, 0.36, 0.85, 1.00, 2),
+            (6.5, 0.65, 0.36, 1.15, 1.00, 2),
+            (6.5, 0.65, 0.48, 1.15, 1.00, 2),
+            (6.5, 0.65, 0.42, 1.45, 1.00, 2),
         ]
         rows = []
         for dname, xtr, xva, k, gr, ztr, zva, ttr, tva, ytr, yva, th_tr, th_va, gnames, libs, c_va_ref, h_ref in v3_tasks:
-            for gc_v, ym, wg, wl, wa, wr, hs in v3_configs:
+            for gc_v, ym, wg, wl, wr, hs in v3_configs:
                 fit = fit_graph_kkt_v3(
                     xtr, None, latent_dim=k, graph=gr,
-                    gamma_c=gc_v, y_mix=ym, w_geo=wg, w_loc=wl, w_anc=wa, w_rec=wr, heat_steps=hs,
+                    gamma_c=gc_v, y_mix=ym, w_geo=wg, w_loc=wl, w_rec=wr, heat_steps=hs,
                     use_stage2=(wg > 0.0 or wl > 0.0), seed=42, device=DEV,
                 )
                 inf = infer_encoder_oos(fit, xva, device=DEV)
@@ -339,7 +336,7 @@ def run_tune(version: str = "v3") -> None:
                 else:
                     ev["cos_mean"] = float("nan")
                     ev["collapsed"] = float("nan")
-                ev.update({"dataset": dname, "gamma_c": gc_v, "y_mix": ym, "w_geo": wg, "w_loc": wl, "w_anc": wa, "w_rec": wr, "heat_steps": hs, "val_mse": inf["test_mse"]})
+                ev.update({"dataset": dname, "gamma_c": gc_v, "y_mix": ym, "w_geo": wg, "w_loc": wl, "w_rec": wr, "heat_steps": hs, "val_mse": inf["test_mse"]})
                 rows.append(ev)
             print(f"  [TUNE v3] finished {dname}", flush=True)
 
@@ -357,7 +354,7 @@ def run_tune(version: str = "v3") -> None:
             - 0.35 * df["offdiag_cos"].fillna(0.0)
             - 0.50 * df["rel_mse_loss"].fillna(0.0)
         )
-        agg = df.groupby(["gamma_c", "y_mix", "w_geo", "w_loc", "w_anc", "w_rec", "heat_steps"], as_index=False)[
+        agg = df.groupby(["gamma_c", "y_mix", "w_geo", "w_loc", "w_rec", "heat_steps"], as_index=False)[
             ["knn_pres", "geodesic_r", "trust", "c_dpt_rho", "ora_uniq", "offdiag_cos", "cos_mean", "collapsed", "val_mse", "rel_mse_loss", "score_row"]
         ].mean().rename(columns={"score_row": "score"})
         elig = agg[agg["rel_mse_loss"] <= 0.08]
@@ -368,13 +365,12 @@ def run_tune(version: str = "v3") -> None:
             "y_mix": float(best["y_mix"]),
             "w_geo": float(best["w_geo"]),
             "w_loc": float(best["w_loc"]),
-            "w_anc": float(best["w_anc"]),
             "w_rec": float(best["w_rec"]),
             "heat_steps": float(best["heat_steps"]),
             "score": float(best["score"]),
         }], RES_DIR / "tune_v3_selected.csv")
         print(agg.sort_values("score", ascending=False).head(8).round(4).to_string(index=False))
-        print(f"Selected v3 global params: gamma_c={best['gamma_c']}, y_mix={best['y_mix']}, w_geo={best['w_geo']}, w_loc={best['w_loc']}, w_anc={best['w_anc']}, w_rec={best['w_rec']}, heat_steps={best['heat_steps']}", flush=True)
+        print(f"Selected v3 global params: gamma_c={best['gamma_c']}, y_mix={best['y_mix']}, w_geo={best['w_geo']}, w_loc={best['w_loc']}, w_rec={best['w_rec']}, heat_steps={best['heat_steps']}", flush=True)
         return
     raise ValueError(f"Unsupported tune version: {version}")
 
@@ -445,7 +441,7 @@ def run_sim(version: str = "v3", only_ours: bool = False) -> None:
         torch.cuda.empty_cache()
 
     df_new = pd.DataFrame(rows)
-    df = _merge_with_frozen(df_new, "sim_manifolds_by_seed.csv") if only_ours else df_new
+    df = _merge_with_frozen(df_new, "sim_manifolds_by_seed.csv", prefer_res_dir=(version == "v3")) if only_ours else df_new
     _save_csv(df, RES_DIR / "sim_manifolds_by_seed.csv")
     num_cols = [c for c in df.columns if c not in ("dataset", "model", "seed")]
     summ = df.groupby(["dataset", "model"], sort=False)[num_cols].mean().reset_index()
@@ -464,7 +460,8 @@ def run_ablation(version: str = "v3", only_ours: bool = False, run_components: b
     print(f"\n=== [SUITE: ABLATION ({version})] Component Ablations + Sweeps ===", flush=True)
     if run_components:
         if version == "v3":
-            ab_mods = ("Graph-KKT-v3", "v3-NoStage2", "v3-NoKKT", "v3-NoBias", "v3-NoGeo", "v3-NoLoc", "Tied-Graph-KKT", "Graph-KKT-v1")
+            s2_mods = ("Graph-KKT-v3", "v3-NoKKT", "v3-NoBias", "v3-NoGeo", "v3-NoLoc", "v3-NoLap", "v3-SeedNNDSVD")
+            ab_mods = s2_mods if only_ours else ("Graph-KKT-v3", "v3-NoStage2", "v3-NoKKT", "v3-NoBias", "v3-NoGeo", "v3-NoLoc", "v3-NoLap", "v3-SeedNNDSVD", "Tied-Graph-KKT", "Graph-KKT-v1")
         else:
             ab_mods = ("Graph-KKT-MU", "NoGraph-KKT", "NoKKT-Graph", "KKT-1step", "Tied-Graph-KKT")
         rows = []
@@ -497,9 +494,21 @@ def run_ablation(version: str = "v3", only_ours: bool = False, run_components: b
                     ev["dataset"] = rnm; ev["model"] = m; ev["seed"] = sd
                     rows.append(ev)
 
-        df = _save_csv(rows, RES_DIR / "ablation_by_seed.csv")
+        df_new = pd.DataFrame(rows)
+        if only_ours and version == "v3":
+            df = _merge_with_frozen(df_new, "ablation_by_seed.csv", replace_model=ab_mods + ("v3-NoAnc", "v3-NoVar"), prefer_res_dir=True)
+        else:
+            df = df_new
+        if version == "v3":
+            ord_m = ("Graph-KKT-v3", "v3-NoStage2", "v3-NoKKT", "v3-NoBias", "v3-NoGeo", "v3-NoLoc", "v3-NoLap", "v3-SeedNNDSVD", "Tied-Graph-KKT", "Graph-KKT-v1")
+            df["_m_ord"] = pd.Categorical(df["model"], categories=ord_m, ordered=True)
+            df = df.sort_values(["dataset", "seed", "_m_ord"]).drop(columns=["_m_ord"]).reset_index(drop=True)
+        _save_csv(df, RES_DIR / "ablation_by_seed.csv")
         num_cols = [c for c in df.columns if c not in ("dataset", "model", "seed")]
         summ = df.groupby(["dataset", "model"], sort=False)[num_cols].mean().reset_index()
+        if version == "v3":
+            summ["_m_ord"] = pd.Categorical(summ["model"], categories=ord_m, ordered=True)
+            summ = summ.sort_values(["dataset", "_m_ord"]).drop(columns=["_m_ord"]).reset_index(drop=True)
         _save_csv(summ, RES_DIR / "ablation_summary.csv")
         print(summ[["dataset", "model", "knn_pres", "trust", "geodesic_r", "ora_uniq", "offdiag_cos", "cos_mean", "train_s"]].round(4).to_string(index=False))
 
@@ -534,7 +543,7 @@ def run_ablation(version: str = "v3", only_ours: bool = False, run_components: b
     print("\n  [AB-C] Extra technical dropout stress {0%, 20%, 40%}...", flush=True)
     dr_rows = []
     # Run baselines directly on the updated Splatter sim_bifurcation benchmark (do not mix old linear sim frozen rows)
-    dr_mods = ("Graph-KKT-MU", "cNMF", "GNMF", "NMF-CD", "NNDSVD-Ortho") if (only_ours and version == "v3") else (("Graph-KKT-MU",) if only_ours else ("Graph-KKT-MU", "cNMF", "GNMF", "NMF-CD", "LinearSCVI"))
+    dr_mods = ("Graph-KKT-MU",) if (only_ours and (RES_DIR / "dropout_stress.csv").exists()) else (("Graph-KKT-MU", "cNMF", "GNMF", "NMF-CD", "NNDSVD-Ortho") if (only_ours and version == "v3") else (("Graph-KKT-MU",) if only_ours else ("Graph-KKT-MU", "cNMF", "GNMF", "NMF-CD", "LinearSCVI")))
     for p_drop in (0.0, 0.20, 0.40):
         for sd in (100, 101, 102):
             ds = generate_manifold_sim("sim_bifurcation", seed=sd)
@@ -560,8 +569,8 @@ def run_ablation(version: str = "v3", only_ours: bool = False, run_components: b
                 ev["dropout"] = p_drop; ev["model"] = m; ev["seed"] = sd
                 dr_rows.append(ev)
     dr_df = pd.DataFrame(dr_rows)
-    if only_ours and version != "v3":
-        dr_df = _merge_with_frozen(dr_df, "dropout_stress.csv")
+    if only_ours:
+        dr_df = _merge_with_frozen(dr_df, "dropout_stress.csv", prefer_res_dir=(version == "v3"))
     _save_csv(dr_df, RES_DIR / "dropout_stress.csv")
 
     print("\n  [AB-D] Graph k_NN sensitivity {5, 10, 15, 25, 40}...", flush=True)
@@ -586,31 +595,13 @@ def run_ablation(version: str = "v3", only_ours: bool = False, run_components: b
 # Helper for Biological Program Markers & Detailed ORA Extraction
 # =============================================================================
 def _extract_program_biology(dataset_name: str, h_bar: np.ndarray, gene_names: np.ndarray, libs: dict) -> tuple[list[dict], list[dict]]:
-    k_prog, n_bg = h_bar.shape
-    mk_rows, ora_rows = [], []
-    top50_sets = [set(np.argsort(h_bar[p])[-50:].tolist()) for p in range(k_prog)]
+    k_prog = h_bar.shape[0]
+    mk_rows = []
     for p in range(k_prog):
         order = np.argsort(h_bar[p])[::-1]
         top12 = [str(gene_names[i]) for i in order[:12]]
         mk_rows.append({"dataset": dataset_name, "program": p, "top_genes": ",".join(top12), "top1_weight": round(float(h_bar[p, order[0]]), 5)})
-    for db, terms in libs.items():
-        if not terms:
-            continue
-        pvals, meta = [], []
-        tn_list = list(terms.keys())
-        for p in range(k_prog):
-            gs = top50_sets[p]
-            for tn in tn_list:
-                ts = terms[tn]
-                ov = len(gs & ts)
-                if ov >= 2:
-                    pvals.append(float(hypergeom.sf(ov - 1, n_bg, len(ts), len(gs))))
-                    meta.append((db, p, tn, ov))
-        if pvals:
-            _, qvals, _, _ = multipletests(np.asarray(pvals), method="fdr_bh")
-            for (d, pi, tn, ov), qv in zip(meta, qvals):
-                if qv < 0.05:
-                    ora_rows.append({"dataset": dataset_name, "database": d, "program": pi, "term": tn, "overlap": ov, "q_value": float(qv)})
+    _, ora_rows = run_traceable_ora(h_bar, gene_names, libs, top_l=50, q_thresh=0.05, dataset_name=dataset_name, return_details=True)
     return mk_rows, ora_rows
 
 
@@ -883,9 +874,8 @@ def run_timing_freeze(fit_kkt_42: dict | None = None, x_te_p: np.ndarray | None 
                 x_tr, None, latent_dim=16, graph=gr,
                 gamma_c=float(vp3["gamma_c"]),
                 y_mix=float(vp3["y_mix"]), w_geo=float(vp3["w_geo"]),
-                w_loc=float(vp3["w_loc"]), w_anc=float(vp3["w_anc"]),
-                w_rec=float(vp3["w_rec"]), heat_steps=int(vp3["heat_steps"]),
-                seed=42, device=DEV,
+                w_loc=float(vp3["w_loc"]), w_rec=float(vp3["w_rec"]),
+                heat_steps=int(vp3["heat_steps"]), seed=42, device=DEV,
             )
         else:
             fit_kkt_42 = fit_graph_kkt_mu(x_tr, x_va, latent_dim=16, graph=gr, graph_gamma=gamma_c, ortho_beta=beta, seed=42, device=DEV)
@@ -909,18 +899,19 @@ def run_timing_freeze(fit_kkt_42: dict | None = None, x_te_p: np.ndarray | None 
     print(df_tm.to_string(index=False))
 
 
-def run_fair_kplus1(version: str = "v3") -> None:
+def run_fair_kplus1(version: str = "v3", only_ours: bool = False) -> None:
     """Reviewer fairness audit: compare Graph-KKT-MU (rank K) vs K+1 baselines on Sim-RealSpan-HK, BoneMarrow & PBMC68k."""
     gamma_c, beta = _load_best_hyperparams()
     vp3 = _load_v3_hyperparams()
-    print(f"\n=== [FAIRNESS AUDIT ({version})] Graph-KKT-MU (rank K) vs K+1 baselines ===", flush=True)
+    use_cached_base = only_ours and (RES_DIR / "fair_kplus1_audit.csv").exists()
+    print(f"\n=== [FAIRNESS AUDIT ({version}, only_ours={use_cached_base})] Graph-KKT-MU (rank K) vs K+1 baselines ===", flush=True)
     rows = []
 
     for sd in (100, 101, 102, 103, 104):
         ds = generate_manifold_sim("sim_realspan_hk", seed=sd)
         gr = build_train_cell_graph(ds["x_tr"], k_nbr=15, n_pcs=50, seed=sd)
         k_true = ds["k_true"]
-        specs = [("Graph-KKT-MU", k_true), ("cNMF", k_true + 1), ("GNMF", k_true + 1), ("NMF-CD", k_true + 1), ("NNDSVD-Ortho", k_true + 1)]
+        specs = [("Graph-KKT-MU", k_true)] if use_cached_base else [("Graph-KKT-MU", k_true), ("cNMF", k_true + 1), ("GNMF", k_true + 1), ("NMF-CD", k_true + 1), ("NNDSVD-Ortho", k_true + 1)]
         for m, k_eff in specs:
             ver = version if m == "Graph-KKT-MU" else "v1"
             fit, inf = _run_one_method(m, ds["x_tr"], ds["x_va"], ds["x_te"], k_eff, gr, gamma_c, beta, sd, cnt_tr=ds["cnt_tr"], cnt_va=ds["cnt_va"], cnt_te=ds["cnt_te"], cnmf_restarts=20, version=ver, v3_params=vp3)
@@ -930,29 +921,129 @@ def run_fair_kplus1(version: str = "v3") -> None:
             rows.append(ev)
 
     for rnm, k_base in (("bonemarrow", 12), ("pbmc68k", 16)):
-        ds = load_real_dataset(rnm, load_counts=True)
+        ds = load_real_dataset(rnm, load_counts=not use_cached_base)
         tr, va, te = ds["split"] == "train", ds["split"] == "validation", ds["split"] == "test"
         x_tr, x_va, x_te = ds["x_log1p"][tr], ds["x_log1p"][va], ds["x_log1p"][te]
-        cnt_tr, cnt_va, cnt_te = ds["counts"][tr], ds["counts"][va], ds["counts"][te]
+        cnt_tr = ds["counts"][tr] if "counts" in ds and ds["counts"] is not None else None
+        cnt_va = ds["counts"][va] if "counts" in ds and ds["counts"] is not None else None
+        cnt_te = ds["counts"][te] if "counts" in ds and ds["counts"] is not None else None
         z_tr, z_te = _reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42)
         gr = build_train_cell_graph(x_tr, k_nbr=15, n_pcs=50, seed=42)
         libs = load_pathway_libraries(ds["gene_names"])
-        for m, k_eff in (("Graph-KKT-MU", k_base), ("cNMF", k_base + 1), ("GNMF", k_base + 1), ("NMF-CD", k_base + 1), ("NNDSVD-Ortho", k_base + 1)):
+        specs_r = (("Graph-KKT-MU", k_base),) if use_cached_base else (("Graph-KKT-MU", k_base), ("cNMF", k_base + 1), ("GNMF", k_base + 1), ("NMF-CD", k_base + 1), ("NNDSVD-Ortho", k_base + 1))
+        for m, k_eff in specs_r:
             ver = version if m == "Graph-KKT-MU" else "v1"
             fit, inf = _run_one_method(m, x_tr, x_va, x_te, k_eff, gr, gamma_c, beta, 42, cnt_tr=cnt_tr, cnt_va=cnt_va, cnt_te=cnt_te, cnmf_restarts=20, version=ver, v3_params=vp3)
             ev = _eval_model_on_split(fit, inf, fit["c_bar"], z_tr, z_te, ds["dpt_pseudotime"][tr] if ds["dpt_pseudotime"] is not None else None, ds["dpt_pseudotime"][te] if ds["dpt_pseudotime"] is not None else None, ds["y_all"][tr], ds["y_all"][te], gene_names=ds["gene_names"], libs=libs, seed=42)
             ev.update({"dataset": rnm, "model": f"{m} (K={k_eff})", "seed": 42})
             rows.append(ev)
 
-    df = _save_csv(rows, RES_DIR / "fair_kplus1_audit.csv")
+    df = pd.DataFrame(rows)
+    if use_cached_base:
+        df = _merge_with_frozen(df, "fair_kplus1_audit.csv", replace_model=("Graph-KKT-MU (K=10)", "Graph-KKT-MU (K=12)", "Graph-KKT-MU (K=16)"), prefer_res_dir=True)
+    df = _save_csv(df, RES_DIR / "fair_kplus1_audit.csv")
     summ = df.groupby(["dataset", "model"], sort=False)[[c for c in ("knn_pres", "trust", "geodesic_r", "knn_stage_acc", "oos_knn_acc", "offdiag_cos", "ora_uniq", "hk_contam", "cos_mean", "collapsed") if c in df.columns]].mean().reset_index()
     print(summ.round(4).to_string(index=False))
+
+
+def run_baseline_fair_audit() -> None:
+    """Validation-tune GNMF, NNDSVD-Ortho, and NN-AE-Ortho independently on split='validation', then blind-test on 7 real benchmarks."""
+    print("\n=== [SUITE: BASELINE_FAIR_AUDIT] Independent validation tuning for GNMF / NNDSVD-Ortho / NN-AE-Ortho ===", flush=True)
+    val_ds_spec = (("paul15", 12), ("pancreas", 10), ("bonemarrow", 12), ("baron2016", 14))
+    tune_rows = []
+    for rnm, k in val_ds_spec:
+        ds = load_real_dataset(rnm)
+        tr, va = ds["split"] == "train", ds["split"] == "validation"
+        x_tr, x_va = ds["x_log1p"][tr], ds["x_log1p"][va]
+        z_tr, z_va = _reference_pca_coords(x_tr, x_va, n_pcs=30, seed=42)
+        gr = build_train_cell_graph(x_tr, k_nbr=15, n_pcs=50, seed=42)
+        libs = load_pathway_libraries(ds["gene_names"])
+        t_tr = ds["dpt_pseudotime"][tr] if ds["dpt_pseudotime"] is not None else None
+        t_va = ds["dpt_pseudotime"][va] if ds["dpt_pseudotime"] is not None else None
+
+        for gc in (0.20, 1.0, 4.0):
+            for bt in (0.10, 0.25, 0.40):
+                fit = fit_gnmf_or_ortho_baseline(x_tr, x_va, latent_dim=k, graph=gr, graph_gamma=gc, ortho_beta=bt, seed=42, device=DEV)
+                inf = solve_nnls_fixed_h_gpu(x_va, fit["h_raw"], steps=300, device=DEV)
+                ev = _eval_model_on_split(fit, inf, fit["c_bar"], z_tr, z_va, t_tr, t_va, ds["y_all"][tr], ds["y_all"][va], gene_names=ds["gene_names"], libs=libs, seed=42)
+                ev.update({"dataset": rnm, "model": "GNMF", "gamma_c": gc, "beta": bt, "val_mse": inf["test_mse"]})
+                tune_rows.append(ev)
+        for bt in (0.0, 0.10, 0.25, 0.40):
+            fit = fit_gnmf_or_ortho_baseline(x_tr, x_va, latent_dim=k, graph=None, graph_gamma=0.0, ortho_beta=bt, seed=42, device=DEV)
+            inf = solve_nnls_fixed_h_gpu(x_va, fit["h_raw"], steps=300, device=DEV)
+            ev = _eval_model_on_split(fit, inf, fit["c_bar"], z_tr, z_va, t_tr, t_va, ds["y_all"][tr], ds["y_all"][va], gene_names=ds["gene_names"], libs=libs, seed=42)
+            ev.update({"dataset": rnm, "model": "NNDSVD-Ortho", "gamma_c": 0.0, "beta": bt, "val_mse": inf["test_mse"]})
+            tune_rows.append(ev)
+        for bt in (0.10, 0.25, 0.40):
+            fit = fit_nn_ae_ortho_baseline(x_tr, x_va, latent_dim=k, ortho_beta=bt, anchor_steps=60, seed=42, device=DEV)
+            inf = infer_linear_oos(fit, x_va)
+            ev = _eval_model_on_split(fit, inf, fit["c_bar"], z_tr, z_va, t_tr, t_va, ds["y_all"][tr], ds["y_all"][va], gene_names=ds["gene_names"], libs=libs, seed=42)
+            ev.update({"dataset": rnm, "model": "NN-AE-Ortho", "gamma_c": 0.0, "beta": bt, "val_mse": inf["test_mse"]})
+            tune_rows.append(ev)
+        print(f"  [FAIR_TUNE] finished {rnm}", flush=True)
+
+    df_t = pd.DataFrame(tune_rows)
+    min_mse = df_t.groupby(["dataset", "model"])["val_mse"].min().to_dict()
+    df_t["rel_mse_loss"] = [max(0.0, (r["val_mse"] - min_mse[(r["dataset"], r["model"])]) / max(min_mse[(r["dataset"], r["model"])], 1e-8)) for _, r in df_t.iterrows()]
+    df_t["score_row"] = (
+        1.35 * df_t["knn_pres"].fillna(0.0)
+        + 0.90 * df_t["geodesic_r"].fillna(0.0)
+        + 0.50 * df_t["trust"].fillna(0.0)
+        + 0.65 * df_t["c_dpt_rho"].fillna(df_t["oos_t_rho"].fillna(0.0))
+        + 0.35 * (df_t["ora_uniq"].fillna(0.0) / 300.0)
+        - 0.35 * df_t["offdiag_cos"].fillna(0.0)
+        - 0.50 * df_t["rel_mse_loss"].fillna(0.0)
+    )
+    _save_csv(df_t, RES_DIR / "baseline_fair_tune.csv")
+
+    agg = df_t.groupby(["model", "gamma_c", "beta"], as_index=False)[["knn_pres", "geodesic_r", "offdiag_cos", "ora_uniq", "score_row"]].mean()
+    best_cfg: dict[str, tuple[float, float]] = {}
+    for bmod in ("GNMF", "NNDSVD-Ortho", "NN-AE-Ortho"):
+        sub = agg[agg["model"] == bmod].sort_values("score_row", ascending=False).iloc[0]
+        best_cfg[bmod] = (float(sub["gamma_c"]), float(sub["beta"]))
+    print("  Selected baseline hyperparams (validation-only):", best_cfg, flush=True)
+
+    test_specs = (("paul15", 12), ("pancreas", 10), ("bonemarrow", 12), ("baron2016", 14), ("hca", 16), ("kang2018", 12), ("pbmc68k", 16))
+    rows = []
+    for rnm, k in test_specs:
+        ds = load_real_dataset(rnm)
+        tr, va, te = ds["split"] == "train", ds["split"] == "validation", ds["split"] == "test"
+        x_tr, x_va, x_te = ds["x_log1p"][tr], ds["x_log1p"][va], ds["x_log1p"][te]
+        z_tr, z_te = _reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42)
+        libs = load_pathway_libraries(ds["gene_names"])
+        t_tr = ds["dpt_pseudotime"][tr] if ds["dpt_pseudotime"] is not None else None
+        t_te = ds["dpt_pseudotime"][te] if ds["dpt_pseudotime"] is not None else None
+        specs = [
+            ("GNMF-Tuned", best_cfg["GNMF"][0], best_cfg["GNMF"][1]),
+            ("GNMF-Default(0.2,0.15)", 0.20, 0.15),
+            ("NNDSVD-Ortho-Tuned", 0.0, best_cfg["NNDSVD-Ortho"][1]),
+            ("NN-AE-Ortho-Tuned", 0.0, best_cfg["NN-AE-Ortho"][1]),
+        ]
+        for sd in (42, 43, 44):
+            gr = build_train_cell_graph(x_tr, k_nbr=15, n_pcs=50, seed=sd)
+            for label, gc_v, bt_v in specs:
+                if label.startswith("NN-AE-Ortho"):
+                    fit = fit_nn_ae_ortho_baseline(x_tr, x_va, latent_dim=k, ortho_beta=bt_v, anchor_steps=60, seed=sd, device=DEV)
+                    inf = infer_linear_oos(fit, x_te)
+                else:
+                    fit = fit_gnmf_or_ortho_baseline(x_tr, x_va, latent_dim=k, graph=(gr if gc_v > 0.0 else None), graph_gamma=gc_v, ortho_beta=bt_v, seed=sd, device=DEV)
+                    inf = solve_nnls_fixed_h_gpu(x_te, fit["h_raw"], steps=300, device=DEV)
+                ev = _eval_model_on_split(fit, inf, fit["c_bar"], z_tr, z_te, t_tr, t_te, ds["y_all"][tr], ds["y_all"][te], gene_names=ds["gene_names"], libs=libs, seed=sd)
+                ev.update({"dataset": rnm, "model": label, "seed": sd, "gamma_c": gc_v, "beta": bt_v})
+                rows.append(ev)
+        print(f"  [FAIR_TEST] finished {rnm}", flush=True)
+
+    df_te = pd.DataFrame(rows)
+    num_cols = [c for c in df_te.columns if c not in ("dataset", "model", "seed")]
+    summ = df_te.groupby(["dataset", "model"], sort=False)[num_cols].mean().reset_index()
+    _save_csv(summ, RES_DIR / "baseline_fair_audit.csv")
+    print(summ[["dataset", "model", "knn_pres", "geodesic_r", "offdiag_cos", "ora_uniq", "hk_contam", "gamma_c", "beta"]].round(4).to_string(index=False))
 
 
 def main() -> None:
     global RES_DIR
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", choices=["tune", "sim", "ablation", "ablation_sweeps", "traj_real", "atlas_real", "fair_kplus1", "timing_freeze", "all"], default="all")
+    parser.add_argument("--suite", choices=["tune", "sim", "ablation", "ablation_sweeps", "traj_real", "atlas_real", "fair_kplus1", "baseline_fair_audit", "timing_freeze", "all"], default="all")
     parser.add_argument("--version", choices=["v1", "v3"], default="v3")
     parser.add_argument("--only-ours", action="store_true", help="Read frozen real baselines from results/ and only evaluate our model into results_v3/")
     parser.add_argument("--results-dir", type=str, default=None, help="Custom output directory relative to scManifold-NMF root")
@@ -969,7 +1060,7 @@ def main() -> None:
     if args.suite in ("tune", "all"):
         run_tune(version=args.version)
     if args.suite in ("sim", "all"):
-        run_sim(version=args.version, only_ours=(args.only_ours and args.version != "v3"))
+        run_sim(version=args.version, only_ours=args.only_ours)
     if args.suite in ("ablation", "all"):
         run_ablation(version=args.version, only_ours=args.only_ours, run_components=True, run_sweeps=False)
     if args.suite == "ablation_sweeps":
@@ -979,7 +1070,9 @@ def main() -> None:
     if args.suite in ("atlas_real", "all"):
         run_atlas_real(version=args.version, only_ours=args.only_ours, include_timing=(args.suite == "all"))
     if args.suite == "fair_kplus1":
-        run_fair_kplus1(version=args.version)
+        run_fair_kplus1(version=args.version, only_ours=args.only_ours)
+    if args.suite == "baseline_fair_audit":
+        run_baseline_fair_audit()
     if args.suite == "timing_freeze":
         run_timing_freeze(version=args.version)
     print("\nALL REQUESTED SUITES COMPLETE.", flush=True)

@@ -89,96 +89,32 @@ def _chunked_val_mse(
     return max(0.0, sq / max(float(x_val.numel()), 1.0))
 
 
-@torch.no_grad()
-def _chunked_clean_mm(
-    xt: torch.Tensor,
-    b_sub: torch.Tensor | None,
-    mat_r: torch.Tensor,
-    chunk: int = 16384,
-) -> torch.Tensor:
-    """Compute ((xt - b_sub).clamp_min(0) @ mat_r) without duplicating full N x G tensor on GPU."""
+def _chunked_mm(xt: torch.Tensor, mat_r: torch.Tensor, chunk: int = 16384) -> torch.Tensor:
+    """Multiply N x G matrix by G x K right matrix in chunks to bound 6 GB VRAM."""
     n_rows = xt.shape[0]
-    if b_sub is None:
-        if n_rows <= chunk:
-            return xt @ mat_r
-        return torch.cat([xt[s : min(n_rows, s + chunk)] @ mat_r for s in range(0, n_rows, chunk)], dim=0)
     if n_rows <= chunk:
-        return (xt - b_sub).clamp_min(0.0) @ mat_r
+        return xt @ mat_r
     out = torch.empty((n_rows, mat_r.shape[1]), device=xt.device, dtype=xt.dtype)
     for s in range(0, n_rows, chunk):
         e = min(n_rows, s + chunk)
-        out[s:e] = (xt[s:e] - b_sub).clamp_min(0.0) @ mat_r
+        out[s:e] = xt[s:e] @ mat_r
     return out
 
 
-@torch.no_grad()
-def _chunked_clean_cross(
-    xt: torch.Tensor,
-    b_sub: torch.Tensor | None,
-    c_mat: torch.Tensor,
-    chunk: int = 16384,
-) -> torch.Tensor:
-    """Compute (c_mat.T @ (xt - b_sub).clamp_min(0)) in row chunks to keep 6 GB VRAM bounded."""
-    n_rows = xt.shape[0]
-    if b_sub is None:
-        if n_rows <= chunk:
-            return c_mat.T @ xt
-        acc = torch.zeros((c_mat.shape[1], xt.shape[1]), device=xt.device, dtype=xt.dtype)
-        for s in range(0, n_rows, chunk):
-            e = min(n_rows, s + chunk)
-            acc.add_(c_mat[s:e].T @ xt[s:e])
-        return acc
-    if n_rows <= chunk:
-        return c_mat.T @ (xt - b_sub).clamp_min(0.0)
-    acc = torch.zeros((c_mat.shape[1], xt.shape[1]), device=xt.device, dtype=xt.dtype)
-    for s in range(0, n_rows, chunk):
-        e = min(n_rows, s + chunk)
-        acc.add_(c_mat[s:e].T @ (xt[s:e] - b_sub).clamp_min(0.0))
-    return acc
-
-
-@torch.no_grad()
-def _mu_step_h_and_bias(
-    xt: torch.Tensor,
+def _mu_step_b_hk(
     x_col_mean: torch.Tensor,
     c_mat: torch.Tensor,
     h_mat: torch.Tensor,
-    b_hk: torch.Tensor | None,
-    ortho_beta: float,
-    use_bias: bool = True,
-    lambda_b: float = 1e-4,
-    h_steps: int = 1,
-    b_steps: int = 1,
+    b_hk: torch.Tensor,
+    spec_pen: torch.Tensor,
 ) -> None:
-    """Alternating strictly monotone Lee-Seung MU on orthogonal H and shared non-negative gene offset b >= 0."""
-    n_cells = float(xt.shape[0])
-    b_sub = b_hk if (use_bias and b_hk is not None) else None
-    if b_sub is not None and h_steps > 0:
-        ctc = (c_mat.T @ c_mat) / n_cells
-        ctx = _chunked_clean_cross(xt, b_sub, c_mat) / n_cells
-        for _ in range(h_steps):
-            num = ctx
-            den = ctc @ h_mat
-            if ortho_beta > 0.0:
-                num = num + ortho_beta * h_mat
-                den = den + ortho_beta * ((h_mat @ h_mat.T) @ h_mat)
-            ratio = torch.ones_like(den)
-            valid = den > 0.0
-            ratio[valid] = num[valid] / den[valid]
-            h_mat.mul_(ratio).clamp_min_(EPS_H)
-    elif h_steps > 0:
-        for _ in range(h_steps):
-            _mu_step_h(xt, c_mat, h_mat, ortho_beta=ortho_beta)
-
-    if use_bias and b_hk is not None and b_steps > 0:
-        c_mean_h = ((c_mat.mean(dim=0, keepdim=True) @ h_mat)).view(-1)
-        for _ in range(b_steps):
-            b_flat = b_hk.view(-1)
-            den_b = c_mean_h + (1.0 + lambda_b) * b_flat
-            ratio_b = torch.ones_like(den_b)
-            vb = den_b > 0.0
-            ratio_b[vb] = x_col_mean[vb] / den_b[vb]
-            b_hk.mul_(ratio_b.unsqueeze(0)).clamp_min_(EPS_PARAM)
+    """Monotone Lee-Seung multiplicative update for non-negative housekeeping offset b >= 0."""
+    c_mean_h = c_mat.mean(dim=0, keepdim=True) @ h_mat
+    den_b = c_mean_h + (1.0 + 0.05 * spec_pen) * b_hk
+    rb = torch.ones_like(den_b)
+    vb = den_b > 0.0
+    rb[vb] = x_col_mean[vb] / den_b[vb]
+    b_hk.mul_(rb).clamp_min_(EPS_PARAM)
 
 
 @torch.no_grad()
@@ -539,7 +475,7 @@ def infer_encoder_oos(fit_res: dict, x_test: np.ndarray, device: str | torch.dev
 
 
 def infer_sparse_csr_cpu(fit_res: dict, x_csr: sparse.csr_matrix, n_repeats: int = 20) -> dict:
-    """Single-thread CPU sparse CSR OOS projection benchmark (supports v1, v2, and v3 Graph-KKT encoders)."""
+    """Single-thread CPU sparse CSR OOS projection benchmark (supports v1 and v3 Graph-KKT encoders)."""
     enc = fit_res["encoder"]
     if isinstance(enc, GraphKKTv3Encoder):
         k = enc.h_ref.shape[0]
@@ -588,37 +524,14 @@ def infer_sparse_csr_cpu(fit_res: dict, x_csr: sparse.csr_matrix, n_repeats: int
     h_t = fit_res["h_raw"].T.astype(np.float32, copy=False)
     hh = h_t.T @ h_t
     kkt_steps = int(getattr(enc, "kkt_steps", 2 if getattr(enc, "use_kkt", True) else 0))
-    is_v2 = hasattr(enc, "b_hk")
-    b_flat = enc.b_hk.detach().cpu().numpy().astype(np.float32).ravel() if is_v2 else None
-    use_bias = bool(is_v2 and getattr(enc, "use_bias", False) and b_flat is not None and float(b_flat.max()) > 1e-12)
-    use_log_res = bool(is_v2 and getattr(enc, "use_log_res", False))
-    if use_log_res:
-        a_np = enc.A.detach().cpu().numpy().astype(np.float32, copy=False)
-        b_np = enc.B.detach().cpu().numpy().astype(np.float32, copy=False)
-        alpha_np = enc.alpha_res.detach().cpu().numpy().astype(np.float32, copy=False)
-    omegas = enc.omega_raw.detach().cpu().numpy().astype(np.float32).tolist() if is_v2 else [1.0] * kkt_steps
 
     def _run_once(mat: sparse.csr_matrix) -> np.ndarray:
-        if use_bias:
-            # Because X >= 0 and b >= 0, max(X - 1*b^T, 0) preserves the exact CSR sparsity pattern!
-            new_data = np.maximum(mat.data - b_flat[mat.indices], 0.0).astype(np.float32, copy=False)
-            mat_eff = sparse.csr_matrix((new_data, mat.indices, mat.indptr), shape=mat.shape)
-        else:
-            mat_eff = mat
-        c = np.asarray(mat_eff @ w, dtype=np.float32)
-        if use_log_res:
-            c = c + alpha_np * (np.log1p(np.maximum(np.asarray(mat_eff @ a_np, dtype=np.float32), 0.0)) @ b_np)
-        c = np.maximum(c, 1e-8)
+        c = np.maximum(np.asarray(mat @ w, dtype=np.float32), 1e-8)
         if kkt_steps <= 0:
             return c
-        xh = np.asarray(mat_eff @ h_t, dtype=np.float32)
-        for s_idx in range(kkt_steps):
-            om = float(omegas[s_idx]) if s_idx < len(omegas) else 1.0
-            ratio = xh / np.maximum(c @ hh, 1e-8)
-            if om < 0.9999:
-                c = np.maximum(c * ((1.0 - om) + om * ratio), 1e-8)
-            else:
-                c = np.maximum(c * ratio, 1e-8)
+        xh = np.asarray(mat @ h_t, dtype=np.float32)
+        for _ in range(kkt_steps):
+            c = np.maximum(c * (xh / np.maximum(c @ hh, 1e-8)), 1e-8)
         return c
 
     _run_once(x_csr[: min(1000, x_csr.shape[0])])
@@ -878,11 +791,7 @@ def _stage1_v3_core(
 
         if use_bias:
             spec_pen = 0.06 / (hk_weight.clamp_min(1e-3))
-            den_b = c_mean @ h_mat + (1.0 + 0.05 * spec_pen) * b_vec
-            rb = torch.ones_like(den_b)
-            vb = den_b > 0.0
-            rb[vb] = x_col_mean[vb] / den_b[vb]
-            b_vec.mul_(rb).clamp_min_(EPS_PARAM)
+            _mu_step_b_hk(x_col_mean, c_mat, h_mat, b_vec, spec_pen)
 
     return w_mat, h_mat, b_vec, spatial_cv, cv_med
 
@@ -994,7 +903,6 @@ def fit_graph_kkt_v3(
     w_loc: float = 1.15,
     w_lap: float = 0.38,
     w_geo: float = 0.36,
-    w_anc: float = 0.18,
     w_rec: float = 1.00,
     y_mix: float = 0.65,
     heat_steps: int = 2,
@@ -1055,11 +963,9 @@ def fit_graph_kkt_v3(
         gd_norm = torch.linalg.norm(gd_c).clamp_min(1e-6)
 
         with torch.no_grad():
-            xh_tr = _chunked_clean_mm(xt, None, enc.h_ref.T)
+            xh_tr = _chunked_mm(xt, enc.h_ref.T)
             cs = [enc.forward_with_xh(xt[s : min(n_cells, s + 8192)] @ enc.W_enc, xh_tr[s : min(n_cells, s + 8192)]) for s in range(0, n_cells, 8192)]
             c_all = torch.cat(cs, dim=0)
-            u_s1_tr = enc.cone_unit_repr(c_all)
-            u_s1_col_std = torch.std(u_s1_tr, dim=0).mean().clamp_min(1e-4)
             b_dec = b_vec if use_bias else 0.0
             rec_s1 = _chunked_val_mse(xt, c_all, h_mat, b_hk=(b_vec if use_bias else None), chunk=8192)
             xh_lm = xh_tr[lm_idx_t]
@@ -1184,12 +1090,10 @@ def fit_graph_kkt_v3(
                 dc_c = dc_lm - dc_lm.mean()
                 loss_geo = 1.0 - (dc_c * gd_c).sum() / (torch.linalg.norm(dc_c) * gd_norm).clamp_min(1e-6)
 
-            loss_anc = ((u_b - u_s1_tr[idx_b]) ** 2).mean() if w_anc > 0.0 else torch.zeros((), device=dev)
             rec_b = ((c_out @ h_mat + b_dec - xb) ** 2).mean()
             loss_rec = 2.0 * torch.relu(rec_b / x_mean_sq - (rec_s1 / x_mean_sq) * 1.002) + 0.55 * (rec_b / x_mean_sq)
-            loss_var = torch.relu(0.85 * u_s1_col_std - torch.std(u_b, dim=0)).mean()
 
-            loss = w_loc * loss_loc + w_lap * loss_lap + w_geo * loss_geo + w_anc * loss_anc + w_rec * loss_rec + 0.20 * loss_var
+            loss = w_loc * loss_loc + w_lap * loss_lap + w_geo * loss_geo + w_rec * loss_rec
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(enc.parameters(), max_norm=5.0)
@@ -1197,7 +1101,7 @@ def fit_graph_kkt_v3(
             sched.step()
             enc.project_nonnegative_()
 
-        del xh_tr, u_s1_tr, nbr_i_t, nbr_w_t, lm_idx_t, iu_r_t, iu_c_t, gd_fin_t
+        del xh_tr, nbr_i_t, nbr_w_t, lm_idx_t, iu_r_t, iu_c_t, gd_fin_t
         if st_t is not None:
             del st_t
 
@@ -1278,18 +1182,19 @@ def verify_graph_kkt_math() -> dict:
             incs += 1
         prev = cur
 
-    # Prepare synthetic positive data with constitutive bias + check b_hk MM monotonicity
+    # Check actual Stage-1 V3 _mu_step_b_hk monotonicity under its penalized least-squares objective
     x_v3 = rng.uniform(0.0, 3.0, size=(48, g)).astype(np.float32) + np.full((1, g), 0.4, dtype=np.float32)
     xt_f = torch.as_tensor(x_v3, dtype=torch.float32)
     cf = torch.rand(48, k) + 0.1
     hf = torch.rand(k, g) + 0.1
     bf = torch.rand(1, g) + 0.1
-    xm = xt_f.mean(dim=0)
+    sp_pen = torch.rand(1, g) + 0.5
+    xm = xt_f.mean(dim=0, keepdim=True)
     b_incs = 0
     for _ in range(15):
-        b_prev_full = 0.5 * float(((cf @ hf + bf - xt_f) ** 2).sum().item()) / 48.0 + 0.5 * 1e-4 * float((bf ** 2).sum().item())
-        _mu_step_h_and_bias(xt_f, xm, cf, hf, bf, ortho_beta=0.0, use_bias=True, lambda_b=1e-4, h_steps=0, b_steps=1)
-        b_cur_full = 0.5 * float(((cf @ hf + bf - xt_f) ** 2).sum().item()) / 48.0 + 0.5 * 1e-4 * float((bf ** 2).sum().item())
+        b_prev_full = 0.5 * float(((cf @ hf + bf - xt_f) ** 2).sum().item()) / 48.0 + 0.5 * float(((0.05 * sp_pen) * (bf ** 2)).sum().item())
+        _mu_step_b_hk(xm, cf, hf, bf, sp_pen)
+        b_cur_full = 0.5 * float(((cf @ hf + bf - xt_f) ** 2).sum().item()) / 48.0 + 0.5 * float(((0.05 * sp_pen) * (bf ** 2)).sum().item())
         if b_cur_full > b_prev_full + 1e-7:
             b_incs += 1
 

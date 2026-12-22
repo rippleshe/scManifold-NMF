@@ -370,10 +370,6 @@ def infer_linear_scvi_oos(fit_res: dict, cnt_test: np.ndarray) -> dict:
     }
 
 
-fit_ldvae_baseline = fit_linear_scvi_baseline
-infer_ldvae_oos = infer_linear_scvi_oos
-
-
 # =============================================================================
 # 4b. Classic NMF-CD (scikit-learn NNDSVDA + Coordinate Descent on log1p)
 # =============================================================================

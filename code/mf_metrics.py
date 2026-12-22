@@ -273,7 +273,9 @@ def run_traceable_ora(
     libs: dict[str, dict[str, set[int]]],
     top_l: int = 50,
     q_thresh: float = 0.05,
-) -> dict:
+    dataset_name: str | None = None,
+    return_details: bool = False,
+) -> dict | tuple[dict, list[dict]]:
     k_prog, n_bg = h_bar.shape
     p_mat = np.zeros((k_prog, n_bg), dtype=np.int32)
     for p_idx in range(k_prog):
@@ -314,18 +316,23 @@ def run_traceable_ora(
         _, qvals, _, _ = multipletests(pvals, method="fdr_bh")
         sig = np.where(qvals < q_thresh)[0]
         for idx in sig:
-            rows.append({
+            row = {
                 "database": db,
                 "program": int(p_hits[idx]),
                 "term": term_names[int(t_hits[idx])],
                 "overlap": int(ovs[idx]),
                 "q_value": float(qvals[idx]),
-            })
+            }
+            if dataset_name is not None:
+                row["dataset"] = dataset_name
+            rows.append(row)
     df = pd.DataFrame(rows)
     if not len(df):
-        return {"ora_uniq": 0, "ora_dup": 0.0}
+        summ = {"ora_uniq": 0, "ora_dup": 0.0}
+        return (summ, rows) if return_details else summ
     uniq = int(df["term"].nunique())
-    return {"ora_uniq": uniq, "ora_dup": round(len(df) / max(uniq, 1), 2)}
+    summ = {"ora_uniq": uniq, "ora_dup": round(len(df) / max(uniq, 1), 2)}
+    return (summ, rows) if return_details else summ
 
 
 def stability_j50(h_runs: list[np.ndarray]) -> dict:

@@ -43,7 +43,7 @@ def fit_ablation_variant(
     """Run controlled single-component ablation for v1 and v3 Graph-KKT-MU variants."""
     if variant == "Graph-KKT-v1":
         return fit_graph_kkt_mu(x_train, x_val, latent_dim, graph=graph, graph_gamma=graph_gamma, ortho_beta=ortho_beta, kkt_steps=2, joint_rounds=joint_rounds, eval_every=eval_every, seed=seed, device=device)
-    if variant in ("Graph-KKT-v3", "v3-NoStage2", "v3-NoKKT", "v3-NoBias", "v3-NoGeo", "v3-NoLoc", "v3-SeedNNDSVD"):
+    if variant in ("Graph-KKT-v3", "v3-NoStage2", "v3-NoKKT", "v3-NoBias", "v3-NoGeo", "v3-NoLoc", "v3-NoLap", "v3-SeedNNDSVD"):
         vp3 = v3_params or {}
         return fit_graph_kkt_v3(
             x_train,
@@ -54,7 +54,7 @@ def fit_ablation_variant(
             y_mix=float(vp3.get("y_mix", 0.65)),
             w_geo=0.0 if variant == "v3-NoGeo" else float(vp3.get("w_geo", 0.36)),
             w_loc=0.0 if variant == "v3-NoLoc" else float(vp3.get("w_loc", 1.15)),
-            w_anc=float(vp3.get("w_anc", 0.18)),
+            w_lap=0.0 if variant == "v3-NoLap" else 0.38,
             w_rec=float(vp3.get("w_rec", 1.00)),
             heat_steps=int(vp3.get("heat_steps", 2)),
             use_stage2=(variant != "v3-NoStage2"),
