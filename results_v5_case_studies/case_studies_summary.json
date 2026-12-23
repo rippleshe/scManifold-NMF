@@ -1,0 +1,107 @@
+{
+  "pancreas": {
+    "metrics": {
+      "scManifold-NMF (v5)": {
+        "knn_pres": 0.5405,
+        "geodesic_r": 0.8752,
+        "dpt_rho": 0.9388,
+        "off_cos": 0.1378,
+        "hk_top50_ge4": 0,
+        "hk_top50_mass": 0.0093,
+        "ora_uniq": 357,
+        "ora_dup": 1.21,
+        "train_s": 6.103
+      },
+      "cNMF": {
+        "knn_pres": 0.4332,
+        "geodesic_r": 0.7275,
+        "dpt_rho": 0.9514,
+        "off_cos": 0.2088,
+        "hk_top50_ge4": 4,
+        "hk_top50_mass": 0.0219,
+        "ora_uniq": 188,
+        "ora_dup": 1.93,
+        "train_s": 18.37
+      },
+      "scPNMF": {
+        "knn_pres": 0.3959,
+        "geodesic_r": 0.8733,
+        "dpt_rho": 0.9282,
+        "off_cos": 0.0441,
+        "hk_top50_ge4": 0,
+        "hk_top50_mass": 0.0067,
+        "ora_uniq": 313,
+        "ora_dup": 1.15,
+        "train_s": 1.139
+      }
+    },
+    "basal_top10": [
+      "Ctrb1",
+      "Gnas",
+      "Ptma",
+      "Clps",
+      "Rps12",
+      "Ybx1",
+      "Pnliprp1",
+      "Npm1",
+      "Sec61b",
+      "Rpl12"
+    ]
+  },
+  "kang2018_donor": {
+    "metrics": {
+      "scManifold-NMF (v5)": {
+        "knn_pres": 0.3766,
+        "geodesic_r": 0.7716,
+        "off_cos": 0.0789,
+        "ifn_idx": 1,
+        "ifn_auc": 0.9986,
+        "ifn_ct_eta2": 0.0718,
+        "ctrl_margin": 0.0658,
+        "hk_top50_ge4": 0,
+        "ora_uniq": 283,
+        "top_ifn_markers": "ISG15, IFI6, IFIT3, ISG20, LY6E, IFIT1, MX1, IFIT2, OAS1, IRF7",
+        "train_s": 14.5
+      },
+      "cNMF": {
+        "knn_pres": 0.1902,
+        "geodesic_r": 0.6195,
+        "off_cos": 0.3557,
+        "ifn_idx": 1,
+        "ifn_auc": 0.9654,
+        "ifn_ct_eta2": 0.634,
+        "ctrl_margin": 0.1459,
+        "hk_top50_ge4": 0,
+        "ora_uniq": 398,
+        "top_ifn_markers": "ISG15, CXCL10, FTL, ISG20, CCL8, APOBEC3A, IFITM3, SAT1, IFIT3, TNFSF10",
+        "train_s": 13.54
+      },
+      "NMF-CD": {
+        "knn_pres": 0.3636,
+        "geodesic_r": 0.7676,
+        "off_cos": 0.22,
+        "ifn_idx": 2,
+        "ifn_auc": 0.9842,
+        "ifn_ct_eta2": 0.634,
+        "ctrl_margin": 0.1392,
+        "hk_top50_ge4": 0,
+        "ora_uniq": 321,
+        "top_ifn_markers": "ISG15, IFI6, IFIT3, ISG20, IFIT1, MX1, LY6E, IFIT2, OAS1, TNFSF10",
+        "train_s": 7.458
+      },
+      "scPNMF": {
+        "knn_pres": 0.336,
+        "geodesic_r": 0.7889,
+        "off_cos": 0.0192,
+        "ifn_idx": 2,
+        "ifn_auc": 0.9978,
+        "ifn_ct_eta2": 0.222,
+        "ctrl_margin": 0.0421,
+        "hk_top50_ge4": 0,
+        "ora_uniq": 261,
+        "top_ifn_markers": "ISG15, ISG20, IFI6, IFIT3, LY6E, IFIT1, MX1, IFIT2, IRF7, TNFSF10",
+        "train_s": 12.126
+      }
+    }
+  }
+}

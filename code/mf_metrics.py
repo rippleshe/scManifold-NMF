@@ -213,6 +213,43 @@ def h_intrinsic_summary(h_bar: np.ndarray, gene_names: np.ndarray) -> dict:
     }
 
 
+def strict_hk_audit(h_bar: np.ndarray, gene_names: np.ndarray, b_hk: np.ndarray | None = None) -> dict:
+    """Strict housekeeping (ge2, ge4, mass fraction) and dissociation-stress (HSP/FOS/JUN) audit."""
+    k_prog, _ = h_bar.shape
+    upper_names = [str(g).upper() for g in gene_names]
+    is_hk = np.asarray([gn.startswith(("MT-", "RPL", "RPS")) for gn in upper_names], dtype=bool)
+    is_stress = np.asarray([gn.startswith(("HSP", "FOS", "JUN")) for gn in upper_names], dtype=bool)
+
+    top_sets = [np.argsort(h_bar[p])[-50:].tolist() for p in range(k_prog)]
+    freq: dict[int, int] = {}
+    for ts in top_sets:
+        for gi in ts:
+            freq[gi] = freq.get(gi, 0) + 1
+    hk_ge4 = sum(1 for gi, cnt in freq.items() if cnt >= 4 and is_hk[gi])
+    hk_ge2 = sum(1 for gi, cnt in freq.items() if cnt >= 2 and is_hk[gi])
+    hk_ge1 = sum(1 for gi, cnt in freq.items() if cnt >= 1 and is_hk[gi])
+    stress_ge2 = sum(1 for gi, cnt in freq.items() if cnt >= 2 and is_stress[gi])
+    hk_h_mass = float(h_bar[:, is_hk].sum(axis=1).mean()) if is_hk.any() else 0.0
+
+    b_top50_frac = float("nan")
+    b_hk_mass = float("nan")
+    if b_hk is not None and is_hk.any():
+        bv = np.maximum(b_hk.ravel(), 0.0)
+        b_top = np.argsort(bv)[-50:]
+        b_top50_frac = float(is_hk[b_top].mean())
+        b_hk_mass = float(bv[is_hk].sum() / max(float(bv.sum()), 1e-12))
+
+    return {
+        "hk_contam_ge4": int(hk_ge4),
+        "hk_contam_ge2": int(hk_ge2),
+        "hk_top50_unique": int(hk_ge1),
+        "stress_contam_ge2": int(stress_ge2),
+        "hk_h_mass_frac": round(hk_h_mass, 4),
+        "b_top50_hk_frac": round(b_top50_frac, 4) if np.isfinite(b_top50_frac) else float("nan"),
+        "b_hk_mass_frac": round(b_hk_mass, 4) if np.isfinite(b_hk_mass) else float("nan"),
+    }
+
+
 def align_and_score_synthetic(c_te: np.ndarray, h_est: np.ndarray, c_star_te: np.ndarray, h_star: np.ndarray) -> dict:
     c_bar, h_bar, dead = l1_normalize_ch(c_te, h_est)
     c_ref, h_ref, _ = l1_normalize_ch(c_star_te, h_star)

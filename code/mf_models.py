@@ -475,8 +475,49 @@ def infer_encoder_oos(fit_res: dict, x_test: np.ndarray, device: str | torch.dev
 
 
 def infer_sparse_csr_cpu(fit_res: dict, x_csr: sparse.csr_matrix, n_repeats: int = 20) -> dict:
-    """Single-thread CPU sparse CSR OOS projection benchmark (supports v1 and v3 Graph-KKT encoders)."""
+    """Single-thread CPU sparse CSR OOS projection benchmark (supports v1, v3, and v4 minimal Graph-KKT encoders)."""
     enc = fit_res["encoder"]
+    if isinstance(enc, MinimalGraphKKTEncoder):
+        k = enc.k
+        with torch.no_grad():
+            h_np = enc.h_unit().detach().cpu().numpy().astype(np.float32)
+            w_all = np.concatenate([enc.W_enc.detach().cpu().numpy().astype(np.float32), h_np.T], axis=1)
+            gp = float(enc.gamma_prox)
+            hh_reg = (h_np @ h_np.T + gp * np.eye(k, dtype=np.float32)).astype(np.float32)
+            bh = (enc.b_hk.detach().cpu().numpy().astype(np.float32) @ h_np.T).astype(np.float32)
+            steps = int(enc.kkt_steps)
+
+        def _run_min(mat: sparse.csr_matrix) -> np.ndarray:
+            out = np.asarray(mat @ w_all, dtype=np.float32)
+            c0 = np.maximum(out[:, :k], EPS_PARAM)
+            c = c0.copy()
+            if steps <= 0:
+                return c
+            num_p = out[:, k:] + gp * c0
+            tmp = np.empty_like(c)
+            for _ in range(steps):
+                np.dot(c, hh_reg, out=tmp)
+                tmp += bh
+                np.maximum(tmp, 1e-8, out=tmp)
+                np.divide(num_p, tmp, out=tmp)
+                c *= tmp
+                np.maximum(c, EPS_PARAM, out=c)
+            return c
+
+        _run_min(x_csr[: min(500, x_csr.shape[0])])
+        times, out_c = [], None
+        for _ in range(n_repeats):
+            t0 = time.perf_counter()
+            out_c = _run_min(x_csr)
+            times.append(time.perf_counter() - t0)
+        times_arr = np.asarray(times, dtype=np.float64)
+        c_bar, _, _ = l1_normalize_ch(out_c, fit_res["h_raw"])
+        return {
+            "c_bar": c_bar,
+            "median_s": float(np.median(times_arr)),
+            "iqr_s": float(np.quantile(times_arr, 0.75) - np.quantile(times_arr, 0.25)),
+        }
+
     if isinstance(enc, GraphKKTv3Encoder):
         k = enc.h_ref.shape[0]
         w_all = torch.cat([enc.W_enc, enc.h_ref.T], dim=1).detach().cpu().numpy().astype(np.float32)
@@ -1141,6 +1182,659 @@ def _chunked_enc_forward(enc: nn.Module, x_tensor: torch.Tensor, chunk: int = 16
     return torch.cat(parts, dim=0)
 
 
+# =============================================================================
+# Route A Minimal Zero-PCA Single-Stage Graph-KKT-MU (Pure 3 Hyperparameters)
+# =============================================================================
+class MinimalGraphKKTEncoder(nn.Module):
+    """Minimal inductive 4-step proximal KKT encoder with unit-normalized H and constitutive offset b."""
+
+    def __init__(
+        self,
+        w_init: torch.Tensor,
+        h_init: torch.Tensor,
+        b_init: torch.Tensor,
+        kkt_steps: int = 4,
+        gamma_prox: float = 0.25,
+        joint_hb: bool = False,
+    ) -> None:
+        super().__init__()
+        self.k = int(h_init.shape[0])
+        self.kkt_steps = int(kkt_steps)
+        self.gamma_prox = float(gamma_prox)
+        self.joint_hb = bool(joint_hb)
+
+        self.W_enc = nn.Parameter(w_init.detach().clone().clamp_min(EPS_PARAM))
+        if joint_hb:
+            self.H_raw = nn.Parameter(h_init.detach().clone().clamp_min(EPS_H))
+            self.b_hk = nn.Parameter(b_init.detach().clone().clamp_min(EPS_PARAM))
+        else:
+            self.register_buffer("H_raw", h_init.detach().clone().clamp_min(EPS_H))
+            self.register_buffer("b_hk", b_init.detach().clone().clamp_min(EPS_PARAM))
+        self.register_buffer("eye_k", torch.eye(self.k, device=w_init.device, dtype=w_init.dtype))
+
+    def h_unit(self) -> torch.Tensor:
+        if not self.joint_hb:
+            return self.H_raw
+        return self.H_raw / torch.linalg.norm(self.H_raw, dim=1, keepdim=True).clamp_min(1e-8)
+
+    @torch.no_grad()
+    def project_nonnegative_(self) -> None:
+        self.W_enc.clamp_min_(EPS_PARAM)
+        if self.joint_hb:
+            self.H_raw.clamp_min_(EPS_H)
+            self.b_hk.clamp_min_(EPS_PARAM)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        c = (x @ self.W_enc).clamp_min(EPS_PARAM)
+        if self.kkt_steps <= 0:
+            return c
+        h_eff = self.h_unit()
+        xh = x @ h_eff.T
+        hh_reg = h_eff @ h_eff.T + self.gamma_prox * self.eye_k
+        bh = self.b_hk @ h_eff.T
+        num_p = xh + self.gamma_prox * c
+        for _ in range(self.kkt_steps):
+            c = (c * (num_p / (c @ hh_reg + bh).clamp_min(1e-8))).clamp_min(EPS_PARAM)
+        return c
+
+    def cone_unit_repr(self, c_raw: torch.Tensor) -> torch.Tensor:
+        h_eff = self.h_unit()
+        h_l1 = torch.linalg.norm(h_eff, ord=1, dim=1).clamp_min(1e-8).view(1, self.k)
+        c_sc = c_raw * h_l1
+        return c_sc / torch.linalg.norm(c_sc, dim=1, keepdim=True).clamp_min(1e-8)
+
+
+def _knn_shat_from_coords(coords: np.ndarray, k_nbr: int = 15, dev: torch.device | None = None) -> sparse.csr_matrix:
+    """Exact 15-NN symmetric affinity from centered L2-normalized coordinates (GPU-chunked when N > 2500)."""
+    n_cells = coords.shape[0]
+    k_eff = min(k_nbr, max(1, n_cells - 1))
+    if dev is not None and dev.type == "cuda" and n_cells > 2500:
+        x_g = torch.as_tensor(coords, dtype=torch.float32, device=dev)
+        row_sq = (x_g * x_g).sum(dim=1)
+        nbr_d = np.empty((n_cells, k_eff), dtype=np.float32)
+        nbr_i_raw = np.empty((n_cells, k_eff), dtype=np.int64)
+        chunk = 2048
+        with torch.no_grad():
+            for s in range(0, n_cells, chunk):
+                e = min(n_cells, s + chunk)
+                neg_d2 = 2.0 * (x_g[s:e] @ x_g.T) - row_sq[s:e, None] - row_sq[None, :]
+                neg_d2[torch.arange(e - s, device=dev), torch.arange(s, e, device=dev)] = -1e9
+                top_v, top_i = torch.topk(neg_d2, k=k_eff, dim=1, largest=True)
+                nbr_d[s:e] = torch.sqrt((-top_v).clamp_min(0.0)).cpu().numpy()
+                nbr_i_raw[s:e] = top_i.cpu().numpy()
+        del x_g, row_sq
+        torch.cuda.empty_cache()
+    else:
+        nn_fit = NearestNeighbors(n_neighbors=k_eff + 1, metric="euclidean", n_jobs=1).fit(coords)
+        dists, idx = nn_fit.kneighbors(coords)
+        nbr_d, nbr_i_raw = dists[:, 1:], idx[:, 1:]
+
+    sigma = np.maximum(nbr_d[:, -1], 1e-4)
+    sig_j = sigma[nbr_i_raw]
+    w_vals = np.exp(-(nbr_d ** 2) / np.maximum(sigma[:, None] * sig_j, 1e-8)).ravel()
+    rows = np.repeat(np.arange(n_cells), k_eff)
+    cols = nbr_i_raw.ravel()
+
+    w_sp = sparse.csr_matrix((w_vals.astype(np.float64), (rows, cols)), shape=(n_cells, n_cells))
+    w_sym = 0.5 * (w_sp + w_sp.T)
+    w_sym.setdiag(0.0)
+    w_sym.eliminate_zeros()
+
+    deg_raw = np.maximum(np.asarray(w_sym.sum(axis=1)).ravel(), 1e-12)
+    d_inv_sqrt = sparse.diags(1.0 / np.sqrt(deg_raw))
+    return (d_inv_sqrt @ w_sym @ d_inv_sqrt).tocsr().astype(np.float32)
+
+
+def build_minimal_graph_bundle_from_shat(
+    x_train: np.ndarray,
+    s_hat: sparse.csr_matrix,
+    xu: np.ndarray,
+    k_nbr: int = 15,
+    n_lm: int = 256,
+    seed: int = 42,
+) -> dict:
+    """Build top-k neighbor table, 1-step smoothed X_tilde, landmark geodesics & gene spatial dispersion."""
+    n_cells = x_train.shape[0]
+    s_csr = s_hat.tocsr()
+    indptr, indices, data = s_csr.indptr, s_csr.indices, s_csr.data
+
+    nbr_i = np.zeros((n_cells, k_nbr), dtype=np.int64)
+    nbr_w = np.zeros((n_cells, k_nbr), dtype=np.float32)
+    for i in range(n_cells):
+        s, e = indptr[i], indptr[i + 1]
+        if e <= s:
+            nbr_i[i] = i
+            nbr_w[i] = 1.0 / float(k_nbr)
+        else:
+            order = np.argsort(data[s:e])[::-1]
+            cols, ws = indices[s:e][order], data[s:e][order]
+            m = min(k_nbr, len(cols))
+            nbr_i[i, :m] = cols[:m]
+            nbr_w[i, :m] = ws[:m]
+            if m < k_nbr:
+                nbr_i[i, m:] = cols[0]
+                nbr_w[i, m:] = ws[0]
+    nbr_w /= np.maximum(nbr_w.sum(axis=1, keepdims=True), 1e-8)
+
+    x_sm = (0.5 * xu + 0.5 * (s_csr @ xu)).astype(np.float32)
+    x_tilde = (x_sm / np.maximum(np.linalg.norm(x_sm, axis=1, keepdims=True), 1e-8)).astype(np.float32)
+
+    rng = np.random.default_rng(seed)
+    m_lm = min(n_lm, n_cells)
+    lm_idx = np.sort(rng.choice(n_cells, size=m_lm, replace=False)) if n_cells > m_lm else np.arange(n_cells)
+    iu_r, iu_c = np.triu_indices(m_lm, k=1)
+
+    if n_cells <= 6000:
+        rows_e, cols_e = s_csr.nonzero()
+        elen = np.sqrt(np.maximum(np.sum((x_tilde[rows_e] - x_tilde[cols_e]) ** 2, axis=1), 1e-6)).astype(np.float32)
+        g_len = sparse.csr_matrix((elen, (rows_e, cols_e)), shape=(n_cells, n_cells))
+        g_len = 0.5 * (g_len + g_len.T)
+        gd_vec = shortest_path(g_len, directed=False, indices=lm_idx)[:, lm_idx][iu_r, iu_c]
+        fin = np.isfinite(gd_vec)
+    else:
+        fin = np.zeros(len(iu_r), dtype=bool)
+        gd_vec = np.zeros(len(iu_r), dtype=np.float32)
+
+    if fin.mean() < 0.80:
+        m_sk = min(3072, n_cells)
+        pool = np.setdiff1d(np.arange(n_cells), lm_idx, assume_unique=True)
+        extra = rng.choice(pool, size=max(0, m_sk - m_lm), replace=False) if len(pool) > max(0, m_sk - m_lm) else pool
+        skel = np.sort(np.concatenate([lm_idx, extra]))
+        lm_pos = np.searchsorted(skel, lm_idx)
+        k_sk = min(k_nbr, max(2, len(skel) - 2))
+        d_sk, i_sk = NearestNeighbors(n_neighbors=k_sk + 1, metric="euclidean", n_jobs=1).fit(x_tilde[skel]).kneighbors(x_tilde[skel])
+        rows_f = np.repeat(np.arange(len(skel)), k_sk)
+        g_sk = sparse.csr_matrix((np.maximum(d_sk[:, 1:].ravel(), 1e-6), (rows_f, i_sk[:, 1:].ravel())), shape=(len(skel), len(skel)))
+        g_sk = 0.5 * (g_sk + g_sk.T)
+        gd_vec = shortest_path(g_sk, directed=False, indices=lm_pos)[:, lm_pos][iu_r, iu_c]
+        fin = np.isfinite(gd_vec)
+
+    # Row-stochastic Markov smoothing P_rw = D_S^{-1} S ensures P_rw @ 1 = 1 with zero degree inflation on r_disp
+    s_deg = np.maximum(np.asarray(s_csr.sum(axis=1)).ravel(), 1e-8)
+    p_rw = sparse.diags(1.0 / s_deg) @ s_csr
+    sx_np = (p_rw @ x_train).astype(np.float32, copy=False)
+    spatial_cv = sx_np.std(axis=0) / np.maximum(sx_np.mean(axis=0), 1e-6)
+    r_disp = (spatial_cv / max(float(np.median(spatial_cv)), 1e-4)).astype(np.float32)
+
+    return {
+        "s_hat": s_csr,
+        "sx_np": sx_np,
+        "x_tilde": x_tilde,
+        "nbr_i": nbr_i,
+        "nbr_w": nbr_w,
+        "lm_idx": lm_idx,
+        "iu_r": iu_r[fin],
+        "iu_c": iu_c[fin],
+        "gd_fin": gd_vec[fin].astype(np.float32),
+        "r_disp": r_disp,
+    }
+
+
+def build_zero_pca_2pass_graph_bundle(
+    x_train: np.ndarray,
+    k_nbr: int = 15,
+    n_lm: int = 256,
+    two_pass: bool = True,
+    seed: int = 42,
+    device: str | None = None,
+) -> dict:
+    """Zero-PCA 2-pass (or 1-pass ablation) self-denoised Pearson-cosine 15-NN graph bundle."""
+    dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    x_tr = np.asarray(x_train, dtype=np.float32)
+    xc = x_tr - x_tr.mean(axis=0, keepdims=True)
+    xu = (xc / np.maximum(np.linalg.norm(xc, axis=1, keepdims=True), 1e-12)).astype(np.float32)
+    s0 = _knn_shat_from_coords(xu, k_nbr=k_nbr, dev=dev)
+    if not two_pass:
+        return build_minimal_graph_bundle_from_shat(x_tr, s0, xu, k_nbr=k_nbr, n_lm=n_lm, seed=seed)
+    x_sm0 = (0.5 * xu + 0.5 * (s0 @ xu)).astype(np.float32)
+    xu_den = (x_sm0 / np.maximum(np.linalg.norm(x_sm0, axis=1, keepdims=True), 1e-8)).astype(np.float32)
+    s_hat = _knn_shat_from_coords(xu_den, k_nbr=k_nbr, dev=dev)
+    return build_minimal_graph_bundle_from_shat(x_tr, s_hat, xu_den, k_nbr=k_nbr, n_lm=n_lm, seed=seed)
+
+
+def _pearson_loss(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+    ac = a - a.mean()
+    bc = b - b.mean()
+    return 1.0 - (ac * bc).sum() / (torch.linalg.norm(ac) * torch.linalg.norm(bc)).clamp_min(1e-6)
+
+
+@torch.no_grad()
+def _mu_update_hb_once(
+    xt: torch.Tensor,
+    c_mat: torch.Tensor,
+    h_mat: torch.Tensor,
+    b_vec: torch.Tensor | None,
+    x_col_mean: torch.Tensor,
+    r_disp_sq_t: torch.Tensor,
+    phi_hk_t: torch.Tensor | None,
+    off_mask: torch.Tensor,
+    beta_mu: float,
+    alpha_mu: float,
+    lambda_b: float,
+) -> torch.Tensor:
+    """Single monotone MU update for (H, b) under unified objective; returns H row norms."""
+    n_f = float(xt.shape[0])
+    ctc = (c_mat.T @ c_mat) / n_f
+    ctx = (c_mat.T @ xt) / n_f
+    c_mean = c_mat.mean(dim=0, keepdim=True)
+
+    hh = h_mat @ h_mat.T
+    den_h = ctc @ h_mat + beta_mu * ((hh * off_mask) @ h_mat)
+    if b_vec is not None:
+        den_h = den_h + c_mean.T @ b_vec
+    if alpha_mu > 0.0 and phi_hk_t is not None:
+        den_h = den_h + alpha_mu * ((off_mask @ h_mat) * phi_hk_t)
+    h_mat.mul_(ctx / den_h.clamp_min(1e-12)).clamp_min_(EPS_H)
+    h_norms = torch.linalg.norm(h_mat, dim=1, keepdim=True).clamp_min(1e-8)
+    h_mat.div_(h_norms)
+
+    if b_vec is not None:
+        den_b = c_mean @ h_mat + (1.0 + lambda_b * r_disp_sq_t) * b_vec
+        b_vec.mul_(x_col_mean / den_b.clamp_min(1e-12)).clamp_min_(EPS_PARAM)
+    return h_norms
+
+
+@torch.no_grad()
+def _unified_dict_objective(
+    xt: torch.Tensor,
+    c_mat: torch.Tensor,
+    h_mat: torch.Tensor,
+    b_vec: torch.Tensor | None,
+    r_disp_sq_t: torch.Tensor,
+    phi_hk_t: torch.Tensor | None,
+    off_mask: torch.Tensor,
+    x_mean_sq: float,
+    ortho_beta: float,
+    alpha_hk: float,
+    lambda_b: float,
+) -> float:
+    """Exact normalized unified dictionary objective J(C, H, b) in chunked memory."""
+    n_cells, n_genes = xt.shape
+    k = h_mat.shape[0]
+    denom_pairs = max(float(k * (k - 1)), 1.0)
+    sq = 0.0
+    b_dec = b_vec if b_vec is not None else 0.0
+    for s in range(0, n_cells, 8192):
+        e = min(n_cells, s + 8192)
+        diff = c_mat[s:e] @ h_mat + b_dec - xt[s:e]
+        sq += float((diff * diff).sum(dtype=torch.float64).item())
+    loss_rec = 0.5 * (sq / max(float(n_cells * n_genes) * x_mean_sq, 1e-12))
+
+    hh = h_mat @ h_mat.T
+    loss_ortho = 0.25 * ortho_beta * float(((hh * off_mask) ** 2).sum().item()) / denom_pairs
+    loss_hk_rep = 0.0
+    if alpha_hk > 0.0 and phi_hk_t is not None:
+        loss_hk_rep = 0.5 * alpha_hk * float((((off_mask @ h_mat) * h_mat) * phi_hk_t).sum().item()) / denom_pairs
+    loss_hk_b = 0.5 * lambda_b * float((r_disp_sq_t * (b_vec ** 2)).mean().item()) / x_mean_sq if b_vec is not None else 0.0
+    return loss_rec + loss_ortho + loss_hk_rep + loss_hk_b
+
+
+@torch.no_grad()
+def _warmup_and_select_seed(
+    x_tr: np.ndarray,
+    xt: torch.Tensor,
+    sx_np: np.ndarray,
+    b_init_np: np.ndarray | None,
+    latent_dim: int,
+    x_col_mean: torch.Tensor,
+    r_disp_sq_t: torch.Tensor,
+    phi_hk_t: torch.Tensor | None,
+    off_mask: torch.Tensor,
+    x_mean_sq: float,
+    ortho_beta: float,
+    alpha_hk: float,
+    lambda_b: float,
+    seed_mode: str = "auto",
+    warmup_rounds: int = 35,
+    seed: int = 42,
+) -> tuple[torch.Tensor, torch.Tensor, str]:
+    """Run short identical MU warmups from NNDSVD & SPA, picking lower unified dictionary objective."""
+    dev = xt.device
+    n_genes = xt.shape[1]
+    denom_pairs = max(float(latent_dim * (latent_dim - 1)), 1.0)
+    beta_mu = ortho_beta * float(n_genes) * x_mean_sq / denom_pairs
+    alpha_mu = alpha_hk * float(n_genes) * x_mean_sq / denom_pairs
+
+    if b_init_np is not None:
+        x_res_np = np.maximum(x_tr - b_init_np[None, :], 0.0).astype(np.float32)
+        sx_res_np = np.maximum(sx_np - b_init_np[None, :], 0.0).astype(np.float32)
+        x_res_t = torch.as_tensor(x_res_np, dtype=torch.float32, device=dev)
+        b_start = torch.as_tensor(b_init_np[None, :], dtype=torch.float32, device=dev)
+    else:
+        x_res_np, sx_res_np, x_res_t = x_tr, sx_np, xt
+        b_start = torch.zeros((1, n_genes), dtype=torch.float32, device=dev)
+
+    cand_list: list[tuple[str, torch.Tensor]] = []
+    if seed_mode != "spa":
+        h_a = _anchor_h_nndsvd(x_res_np, x_res_t, latent_dim, seed=seed, dev=dev, anchor_steps=40, ortho_beta=0.08, n_iter=7)
+        cand_list.append(("NNDSVD", h_a))
+    if seed_mode != "nndsvd":
+        h_b = _spa_cone_init_v3(sx_res_np, x_res_t, latent_dim, dev=dev)
+        cand_list.append(("SPA", h_b))
+
+    if b_init_np is not None:
+        del x_res_np, sx_res_np, x_res_t
+        if dev.type == "cuda":
+            torch.cuda.empty_cache()
+
+    best_obj = float("inf")
+    best_h = cand_list[0][1]
+    best_b = b_start.clone()
+    best_name = cand_list[0][0]
+
+    for sname, h_start in cand_list:
+        h_c = (h_start / torch.linalg.norm(h_start, dim=1, keepdim=True).clamp_min(1e-8)).clone()
+        b_c = b_start.clone() if b_init_np is not None else None
+        xh0 = _chunked_mm(xt, h_c.T) - (b_c @ h_c.T if b_c is not None else 0.0)
+        c_c = xh0.clamp_min(EPS_PARAM)
+        _scale_match_init_fast(c_c, h_c @ h_c.T, c_c, c_c)
+
+        for _ in range(warmup_rounds):
+            hh = h_c @ h_c.T
+            xh = _chunked_mm(xt, h_c.T)
+            bh = (b_c @ h_c.T) if b_c is not None else 0.0
+            for _ in range(2):
+                c_c = (c_c * (xh / (c_c @ hh + bh).clamp_min(1e-8))).clamp_min(EPS_PARAM)
+            h_norms = _mu_update_hb_once(
+                xt, c_c, h_c, b_c, x_col_mean, r_disp_sq_t, phi_hk_t, off_mask,
+                beta_mu, alpha_mu, lambda_b,
+            )
+            c_c.mul_(h_norms.T)
+
+        obj = _unified_dict_objective(
+            xt, c_c, h_c, b_c, r_disp_sq_t, phi_hk_t, off_mask,
+            x_mean_sq, ortho_beta, alpha_hk, lambda_b,
+        )
+        if obj < best_obj:
+            best_obj = obj
+            best_h = h_c.clone()
+            best_b = b_c.clone() if b_c is not None else torch.zeros((1, n_genes), dtype=torch.float32, device=dev)
+            best_name = sname
+        del c_c
+
+    return best_h, best_b, best_name
+
+
+def fit_scmanifold_minimal(
+    x_train: np.ndarray,
+    x_val: np.ndarray | None = None,
+    latent_dim: int = 10,
+    bundle: dict | None = None,
+    graph: dict | None = None,
+    graph_mode: str = "zero_pca_2pass",
+    k_nbr: int = 15,
+    lambda_man: float = 0.85,
+    ortho_beta: float = 0.40,
+    lambda_b: float = 1.0,
+    alpha_hk: float = 0.0,
+    w_loc: float = 1.0,
+    w_geo: float = 1.0,
+    w_lap: float = 1.0,
+    use_bias: bool = True,
+    use_kkt: bool = True,
+    seed_mode: str = "auto",
+    kkt_steps: int = 4,
+    gamma_prox: float = 0.25,
+    steps: int = 280,
+    hb_stop_frac: float = 0.65,
+    record_history: bool = False,
+    seed: int = 42,
+    device: str | None = None,
+) -> dict:
+    """Zero-PCA, zero-magic-constant single-stage scManifold-NMF (3 core hyperparameters: lambda_man, ortho_beta, lambda_b)."""
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+    dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+
+    x_tr = np.asarray(x_train, dtype=np.float32)
+    n_cells, n_genes = x_tr.shape
+    if dev.type == "cuda":
+        torch.cuda.synchronize(dev)
+    t0 = time.perf_counter()
+
+    if bundle is None:
+        if graph is not None and graph_mode == "pca50":
+            xc = x_tr - x_tr.mean(axis=0, keepdims=True)
+            xu = (xc / np.maximum(np.linalg.norm(xc, axis=1, keepdims=True), 1e-12)).astype(np.float32)
+            bundle = build_minimal_graph_bundle_from_shat(x_tr, graph["s_hat"], xu, k_nbr=k_nbr, n_lm=256, seed=seed)
+        elif graph_mode == "pca50":
+            xc = x_tr - x_tr.mean(axis=0, keepdims=True)
+            xu = (xc / np.maximum(np.linalg.norm(xc, axis=1, keepdims=True), 1e-12)).astype(np.float32)
+            gr = build_train_cell_graph(x_tr, k_nbr=k_nbr, n_pcs=min(50, n_cells - 2, n_genes - 2), seed=seed)
+            bundle = build_minimal_graph_bundle_from_shat(x_tr, gr["s_hat"], xu, k_nbr=k_nbr, n_lm=256, seed=seed)
+        else:
+            bundle = build_zero_pca_2pass_graph_bundle(
+                x_tr, k_nbr=k_nbr, n_lm=256, two_pass=(graph_mode != "zero_pca_1pass"), seed=seed, device=str(dev),
+            )
+
+    xt = torch.as_tensor(x_tr, dtype=torch.float32, device=dev)
+    x_mean_sq = max(float((xt * xt).mean(dtype=torch.float64).item()), 1e-8)
+    x_col_mean = xt.mean(dim=0, keepdim=True)
+    eye_k = torch.eye(latent_dim, device=dev, dtype=torch.float32)
+    off_mask = 1.0 - eye_k
+
+    r_disp = bundle["r_disp"]
+    r_disp_t = torch.as_tensor(r_disp[None, :], dtype=torch.float32, device=dev)
+    r_disp_sq_t = r_disp_t * r_disp_t
+    phi_hk_t = torch.clamp(1.0 - r_disp_t, min=0.0, max=1.0) if alpha_hk > 0.0 else None
+
+    b_init_np = None
+    if use_bias:
+        q10_sx = np.quantile(bundle["sx_np"], 0.10, axis=0).astype(np.float32)
+        b_init_np = np.maximum(q10_sx / (1.0 + lambda_b * (r_disp ** 2)), EPS_PARAM).astype(np.float32)
+
+    h_init, b_init, picked_seed = _warmup_and_select_seed(
+        x_tr, xt, bundle["sx_np"], b_init_np, latent_dim,
+        x_col_mean, r_disp_sq_t, phi_hk_t, off_mask,
+        x_mean_sq, ortho_beta, alpha_hk, lambda_b,
+        seed_mode=seed_mode, warmup_rounds=35, seed=seed,
+    )
+
+    with torch.no_grad():
+        w_init = h_init.T.clamp_min(1e-4).contiguous()
+        xh_init = _chunked_mm(xt, h_init.T) - (b_init @ h_init.T if use_bias else 0.0)
+        _scale_match_init_fast(xh_init.clamp_min(0.0), h_init @ h_init.T, _chunked_mm(xt, w_init), w_init)
+
+    enc = MinimalGraphKKTEncoder(
+        w_init=w_init,
+        h_init=h_init,
+        b_init=b_init,
+        kkt_steps=(kkt_steps if use_kkt else 0),
+        gamma_prox=gamma_prox,
+        joint_hb=False,
+    ).to(dev)
+
+    nbr_i_t = torch.as_tensor(bundle["nbr_i"], dtype=torch.long, device=dev)
+    nbr_w_t = torch.as_tensor(bundle["nbr_w"], dtype=torch.float32, device=dev).clamp_min(1e-8)
+    x_tilde_t = torch.as_tensor(bundle["x_tilde"], dtype=torch.float32, device=dev)
+    lm_idx_t = torch.as_tensor(bundle["lm_idx"], dtype=torch.long, device=dev)
+    iu_r_t = torch.as_tensor(bundle["iu_r"], dtype=torch.long, device=dev)
+    iu_c_t = torch.as_tensor(bundle["iu_c"], dtype=torch.long, device=dev)
+    gd_fin_t = torch.as_tensor(bundle["gd_fin"], dtype=torch.float32, device=dev)
+
+    xv = torch.as_tensor(x_val, dtype=torch.float32, device=dev) if (record_history and x_val is not None) else None
+    hist: list[dict] = []
+
+    w_scale = float(w_init.abs().mean().item())
+    lr_w = max(2e-4, min(2.5e-3, 0.16 * w_scale))
+    opt = torch.optim.AdamW([{"params": [enc.W_enc], "lr": lr_w, "weight_decay": 1e-3}])
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=0.1 * lr_w)
+
+    n_anc = min(96, max(48, n_cells // 28))
+    k_pos = min(5, nbr_i_t.shape[1])
+    n_pos = n_anc * k_pos
+    n_rand = min(192, max(96, n_cells // 15))
+    n_mix = n_anc + n_pos + n_rand
+    k_hard = min(20, n_rand)
+
+    denom_pairs = max(float(latent_dim * (latent_dim - 1)), 1.0)
+    beta_mu = ortho_beta * float(n_genes) * x_mean_sq / denom_pairs
+    alpha_mu = alpha_hk * float(n_genes) * x_mean_sq / denom_pairs
+    hb_stop_step = int(round(hb_stop_frac * steps))
+
+    active_man = float((w_lap > 0.0) + (w_geo > 0.0) + (w_loc > 0.0))
+    for step_idx in range(steps):
+        enc.train()
+        anc = torch.randint(0, n_cells, (n_anc,), device=dev)
+        cols = torch.multinomial(nbr_w_t[anc], num_samples=k_pos, replacement=False)
+        pos = torch.gather(nbr_i_t[anc], 1, cols).reshape(-1)
+        rand_b = torch.randint(0, n_cells, (n_rand,), device=dev)
+
+        idx_all = torch.cat([anc, pos, rand_b, lm_idx_t], dim=0)
+        x_all = xt[idx_all]
+        c_all = enc(x_all)
+        u_all = enc.cone_unit_repr(c_all)
+
+        u_anc = u_all[:n_anc]
+        u_pos = u_all[n_anc : n_anc + n_pos].view(n_anc, k_pos, latent_dim)
+        u_rand = u_all[n_anc + n_pos : n_mix]
+        u_lm = u_all[n_mix:]
+
+        c_rec = torch.cat([c_all[:n_anc], c_all[n_anc + n_pos : n_mix]], dim=0)
+        x_rec = torch.cat([xt[anc], xt[rand_b]], dim=0)
+        b_dec = enc.b_hk if use_bias else 0.0
+        loss_rec = ((c_rec @ enc.H_raw + b_dec - x_rec) ** 2).mean() / x_mean_sq
+
+        loss_lap = torch.zeros((), device=dev)
+        if w_lap > 0.0:
+            w_p = torch.gather(nbr_w_t[anc], 1, cols)
+            w_p = w_p / w_p.sum(dim=1, keepdim=True).clamp_min(1e-6)
+            spread_u = torch.sum(torch.var(u_rand, dim=0)).clamp_min(1e-4)
+            loss_lap = (w_p * ((u_anc.unsqueeze(1) - u_pos) ** 2).sum(dim=2)).sum(dim=1).mean() / spread_u
+
+        loss_geo = torch.zeros((), device=dev)
+        if w_geo > 0.0 and len(iu_r_t) > 10:
+            d_u_lm = torch.sqrt(((u_lm[iu_r_t] - u_lm[iu_c_t]) ** 2).sum(dim=1) + 1e-6)
+            loss_geo = _pearson_loss(d_u_lm, gd_fin_t)
+
+        loss_loc = torch.zeros((), device=dev)
+        if w_loc > 0.0:
+            x_anc_t = x_tilde_t[anc]
+            x_pos_t = x_tilde_t[pos].view(n_anc, k_pos, -1)
+            x_rand_t = x_tilde_t[rand_b]
+            d_x_pos = torch.sqrt(((x_anc_t.unsqueeze(1) - x_pos_t) ** 2).sum(dim=2) + 1e-6)
+            d_u_pos = torch.sqrt(((u_anc.unsqueeze(1) - u_pos) ** 2).sum(dim=2) + 1e-6)
+            d_x_neg = torch.cdist(x_anc_t, x_rand_t, p=2.0, compute_mode="donot_use_mm_for_euclid_dist").clamp_min(1e-6)
+            d_u_neg = torch.cdist(u_anc, u_rand, p=2.0, compute_mode="donot_use_mm_for_euclid_dist").clamp_min(1e-6)
+            is_nbr = (rand_b.view(1, 1, -1) == nbr_i_t[anc].unsqueeze(2)).any(dim=1) | (rand_b.view(1, -1) == anc.view(-1, 1))
+            d_x_hard, hard_idx = torch.topk(d_x_neg.masked_fill(is_nbr, 1e6), k=k_hard, dim=1, largest=False)
+            d_u_hard = torch.gather(d_u_neg, 1, hard_idx)
+            d_u_cat = torch.cat([d_u_pos, d_u_hard], dim=1)
+            d_x_cat = torch.cat([d_x_pos, d_x_hard], dim=1)
+            ec = d_u_cat - d_u_cat.mean(dim=1, keepdim=True)
+            xc_loc = d_x_cat - d_x_cat.mean(dim=1, keepdim=True)
+            loc_r = (ec * xc_loc).sum(dim=1) / (torch.linalg.norm(ec, dim=1) * torch.linalg.norm(xc_loc, dim=1)).clamp_min(1e-6)
+            loss_loc = (1.0 - loc_r).mean()
+
+        loss_man = (w_lap * loss_lap + w_geo * loss_geo + w_loc * loss_loc) / max(active_man, 1.0)
+        loss = loss_rec + lambda_man * loss_man
+
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        if record_history and ((step_idx + 1) % 10 == 0 or step_idx == 0 or step_idx == steps - 1):
+            with torch.no_grad():
+                gw = enc.W_enc.grad
+                w_norm = float(torch.linalg.norm(enc.W_enc).item())
+                gw_norm = float(torch.linalg.norm(gw).item()) if gw is not None else 0.0
+                comp_w = float(torch.linalg.norm(enc.W_enc * gw).item()) / max(w_norm * gw_norm, 1e-12) if gw is not None else 0.0
+        torch.nn.utils.clip_grad_norm_(enc.parameters(), max_norm=5.0)
+        opt.step()
+        sched.step()
+        enc.project_nonnegative_()
+
+        if step_idx < hb_stop_step:
+            with torch.no_grad():
+                c_full = _chunked_enc_forward(enc, xt)
+                h_norms = _mu_update_hb_once(
+                    xt, c_full, enc.H_raw, enc.b_hk if use_bias else None, x_col_mean,
+                    r_disp_sq_t, phi_hk_t, off_mask, beta_mu, alpha_mu, lambda_b,
+                )
+                enc.W_enc.mul_(h_norms.T).clamp_min_(EPS_PARAM)
+
+        if record_history and ((step_idx + 1) % 10 == 0 or step_idx == 0 or step_idx == steps - 1):
+            with torch.no_grad():
+                enc.eval()
+                if step_idx >= hb_stop_step:
+                    c_full = _chunked_enc_forward(enc, xt)
+                ctc = (c_full.T @ c_full) / float(n_cells)
+                ctx = (c_full.T @ xt) / float(n_cells)
+                grad_h = ctc @ enc.H_raw - ctx + beta_mu * (((enc.H_raw @ enc.H_raw.T) * off_mask) @ enc.H_raw)
+                if use_bias:
+                    grad_h = grad_h + c_full.mean(dim=0, keepdim=True).T @ enc.b_hk
+                comp_h = float(torch.linalg.norm(enc.H_raw * grad_h).item()) / max(
+                    float(torch.linalg.norm(enc.H_raw).item()) * float(torch.linalg.norm(grad_h).item()), 1e-12
+                )
+                vmse = _chunked_val_mse(xv, _chunked_enc_forward(enc, xv), enc.H_raw, enc.b_hk if use_bias else None) if xv is not None else float(loss_rec.item())
+                hist.append({
+                    "round": step_idx + 1,
+                    "val_mse": round(vmse, 6),
+                    "comp_slack_w": round(comp_w, 6),
+                    "comp_slack_h": round(comp_h, 6),
+                    "loss_rec": round(float(loss_rec.item()), 6),
+                    "loss_man": round(float(loss_man.item()), 6),
+                })
+
+    enc.eval()
+    if dev.type == "cuda":
+        torch.cuda.synchronize(dev)
+    elapsed = round(time.perf_counter() - t0, 3)
+
+    with torch.no_grad():
+        c_tr_raw = _chunked_enc_forward(enc, xt).cpu().numpy().astype(np.float32)
+        h_raw = enc.H_raw.cpu().numpy().astype(np.float32)
+        b_np = enc.b_hk.cpu().numpy().astype(np.float32) if use_bias else None
+
+    del xt, x_tilde_t, nbr_i_t, nbr_w_t
+    if xv is not None:
+        del xv
+    if dev.type == "cuda":
+        torch.cuda.empty_cache()
+
+    c_bar, h_bar, dead = l1_normalize_ch(c_tr_raw, h_raw)
+    out = {
+        "encoder": enc,
+        "h_raw": h_raw,
+        "h_bar": h_bar,
+        "b_hk": b_np,
+        "c_bar": c_bar,
+        "c_tr_raw": c_tr_raw,
+        "dead_factors": dead,
+        "picked_seed": picked_seed,
+        "elapsed_seconds": elapsed,
+        "device": dev,
+    }
+    if record_history:
+        out["history"] = hist
+    return out
+
+
+def verify_minimal_math() -> dict:
+    """Verify Route A Minimal Zero-PCA 3-hyperparameter encoder invariants, gradients, OOS & CSR parity."""
+    rng = np.random.default_rng(7)
+    x_np = rng.uniform(0.05, 2.5, size=(48, 24)).astype(np.float32)
+    res = fit_scmanifold_minimal(x_np[:36], latent_dim=5, steps=16, seed=7, device="cpu")
+    enc = res["encoder"]
+    for nm, p in enc.named_parameters():
+        assert float(p.min().item()) >= EPS_PARAM - 1e-12, f"Negative {nm}"
+    for nm, buf in enc.named_buffers():
+        if nm != "eye_k":
+            assert float(buf.min().item()) >= 0.0, f"Negative buffer {nm}"
+    enc.zero_grad(set_to_none=True)
+    ((enc(torch.as_tensor(x_np[:12], dtype=torch.float32)) ** 2).sum()).backward()
+    assert enc.W_enc.grad is not None and float(enc.W_enc.grad.abs().sum().item()) > 0.0
+    with torch.no_grad():
+        enc.eval()
+        xt_te = torch.as_tensor(x_np[36:], dtype=torch.float32)
+        oos_diff = float((enc(xt_te)[0:1] - enc(xt_te[0:1])).abs().max().item())
+        assert oos_diff < 1e-6, f"Minimal single-cell OOS invariance violated: {oos_diff}"
+    csr_res = infer_sparse_csr_cpu(res, sparse.csr_matrix(x_np[36:]), n_repeats=1)
+    dense_res = infer_encoder_oos(res, x_np[36:], device="cpu")
+    csr_diff = float(np.max(np.abs(csr_res["c_bar"] - dense_res["c_bar"])))
+    assert csr_diff < 1e-5, f"Minimal CSR vs dense mismatch: {csr_diff}"
+    return {"min_oos_single_diff": oos_diff, "min_csr_diff": csr_diff, "picked_seed": res["picked_seed"]}
+
+
 def verify_graph_kkt_math() -> dict:
     """Verify v1 analytic grad/MM monotonicity AND v3 unrolled autograd, strict non-negativity, b_hk MM, & OOS invariance."""
     torch.manual_seed(7)
@@ -1231,12 +1925,14 @@ def verify_graph_kkt_math() -> dict:
     assert rel_err < 1e-12, f"Gradient error too large: {rel_err}"
     assert incs == 0, f"MM monotonicity failed: {incs}"
     assert b_incs == 0, f"b_hk MM monotonicity failed: {b_incs}"
+    min_chk = verify_minimal_math()
     return {
         "grad_rel_err": rel_err,
         "mm_increases": incs,
         "v3_oos_single_diff": v3_oos_diff,
         "v3_csr_diff": v3_csr_diff,
         "b_hk_mm_increases": b_incs,
+        **min_chk,
     }
 
 

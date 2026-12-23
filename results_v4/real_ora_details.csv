@@ -1,0 +1,865 @@
+﻿database,program,term,overlap,q_value,dataset
+GO_BP,0,Cellular Respiration (GO:0045333),3,0.03567332117639988,paul15
+GO_BP,0,Circulatory System Development (GO:0072359),3,0.04278459683279614,paul15
+GO_BP,1,Cellular Response To Organic Substance (GO:0071310),3,0.02503650753196118,paul15
+GO_BP,1,Regulation Of Interleukin-2 Production (GO:0032663),3,0.01705761800772833,paul15
+GO_BP,1,Vesicle Organization (GO:0016050),3,0.020548767719232683,paul15
+GO_BP,2,Cellular Response To UV (GO:0034644),4,0.004890092193234006,paul15
+GO_BP,2,Cytoplasmic Translational Initiation (GO:0002183),3,0.03567332117639988,paul15
+GO_BP,2,Formation Of Cytoplasmic Translation Initiation Complex (GO:0001732),3,0.01705761800772833,paul15
+GO_BP,2,Intracellular Iron Ion Homeostasis (GO:0006879),3,0.01705761800772833,paul15
+GO_BP,2,Positive Regulation Of miRNA Metabolic Process (GO:2000630),3,0.02503650753196118,paul15
+GO_BP,2,Positive Regulation Of miRNA Transcription (GO:1902895),3,0.02503650753196118,paul15
+GO_BP,2,Regulation Of miRNA Transcription (GO:1902893),3,0.04278459683279614,paul15
+GO_BP,2,Regulation Of Stress-Activated MAPK Cascade (GO:0032872),3,0.01705761800772833,paul15
+GO_BP,3,DNA Damage Response (GO:0006974),7,0.01218369597280983,paul15
+GO_BP,3,DNA Repair (GO:0006281),5,0.03336485160583156,paul15
+GO_BP,3,RNA Processing (GO:0006396),5,0.03567332117639988,paul15
+GO_BP,3,Chromatin Organization (GO:0006325),8,0.001461710411394041,paul15
+GO_BP,3,Chromatin Remodeling (GO:0006338),6,0.02216610134113107,paul15
+GO_BP,3,mRNA Metabolic Process (GO:0016071),4,0.018078480289338172,paul15
+GO_BP,3,mRNA Processing (GO:0006397),5,0.03336485160583156,paul15
+GO_BP,3,Nucleosome Assembly (GO:0006334),3,0.020548767719232683,paul15
+GO_BP,3,Nucleosome Organization (GO:0034728),5,0.0007058091657997934,paul15
+GO_BP,3,Positive Regulation Of Peptidyl-Lysine Acetylation (GO:2000758),3,0.01705761800772833,paul15
+GO_BP,3,Positive Regulation Of Transcription By RNA Polymerase I (GO:0045943),3,0.03567332117639988,paul15
+GO_BP,3,protein-DNA Complex Assembly (GO:0065004),3,0.02503650753196118,paul15
+GO_BP,3,Regulation Of DNA-templated Transcription (GO:0006355),12,0.04278459683279614,paul15
+GO_BP,3,Regulation Of Histone Acetylation (GO:0035065),3,0.01705761800772833,paul15
+GO_BP,3,Regulation Of Transcription By RNA Polymerase I (GO:0006356),3,0.020548767719232683,paul15
+GO_BP,3,Regulation Of Transcription By RNA Polymerase III (GO:0006359),3,0.020548767719232683,paul15
+GO_BP,4,Proteolysis (GO:0006508),5,0.03567332117639988,paul15
+GO_BP,4,Response To Endoplasmic Reticulum Stress (GO:0034976),4,0.020548767719232683,paul15
+GO_BP,5,Cytoskeleton-Dependent Cytokinesis (GO:0061640),6,6.294429846812978e-05,paul15
+GO_BP,5,Metaphase Plate Congression (GO:0051310),5,4.6701877934413155e-05,paul15
+GO_BP,5,Microtubule Cytoskeleton Organization Involved In Mitosis (GO:1902850),10,9.66083746668746e-10,paul15
+GO_BP,5,Mitotic Cell Cycle Phase Transition (GO:0044772),5,0.004263528632214327,paul15
+GO_BP,5,Mitotic Cytokinesis (GO:0000281),6,6.294429846812978e-05,paul15
+GO_BP,5,Mitotic Metaphase Plate Congression (GO:0007080),3,0.01705761800772833,paul15
+GO_BP,5,Mitotic Nuclear Division (GO:0140014),4,0.00372159819152929,paul15
+GO_BP,5,Mitotic Sister Chromatid Segregation (GO:0000070),12,1.0983936424884741e-10,paul15
+GO_BP,5,Mitotic Spindle Assembly (GO:0090307),8,1.202272683279351e-07,paul15
+GO_BP,5,Mitotic Spindle Organization (GO:0007052),11,4.047805651777849e-10,paul15
+GO_BP,5,Phosphorylation (GO:0016310),6,0.037630197450776205,paul15
+GO_BP,5,Positive Regulation Of Cell Cycle Process (GO:0090068),9,5.462437803494083e-06,paul15
+GO_BP,5,Positive Regulation Of Chromosome Organization (GO:2001252),5,0.00048810737071269805,paul15
+GO_BP,5,Positive Regulation Of Chromosome Segregation (GO:0051984),4,0.0017209810977748532,paul15
+GO_BP,5,Positive Regulation Of Chromosome Separation (GO:1905820),6,2.843207875228288e-06,paul15
+GO_BP,5,Positive Regulation Of Cytokinesis (GO:0032467),4,0.006516928069619127,paul15
+GO_BP,5,Positive Regulation Of Mitotic Cell Cycle Phase Transition (GO:1901992),4,0.020548767719232683,paul15
+GO_BP,5,Regulation Of Cell Cycle Process (GO:0010564),7,9.6314812614478e-05,paul15
+GO_BP,5,Regulation Of Chromosome Segregation (GO:0051983),4,0.0010833545632549918,paul15
+GO_BP,5,Regulation Of Cytokinesis (GO:0032465),4,0.014768243628823119,paul15
+GO_BP,5,Regulation Of Metaphase/Anaphase Transition Of Cell Cycle (GO:1902099),3,0.02503650753196118,paul15
+GO_BP,5,Regulation Of Mitotic Cell Cycle Phase Transition (GO:1901990),5,0.004890092193234006,paul15
+GO_BP,5,Regulation Of Mitotic Metaphase/Anaphase Transition (GO:0030071),5,0.00048810737071269805,paul15
+GO_BP,5,Sister Chromatid Segregation (GO:0000819),4,0.0026027827753988078,paul15
+GO_BP,8,Lysosomal Transport (GO:0007041),3,0.020548767719232683,paul15
+GO_BP,8,Positive Regulation Of Cytokine Production (GO:0001819),7,0.00372159819152929,paul15
+GO_BP,8,Positive Regulation Of Defense Response (GO:0031349),4,0.03567332117639988,paul15
+GO_BP,8,Positive Regulation Of Phagocytosis (GO:0050766),3,0.04278459683279614,paul15
+GO_BP,8,Positive Regulation Of Reactive Oxygen Species Metabolic Process (GO:2000379),3,0.03567332117639988,paul15
+GO_BP,8,Positive Regulation Of Response To Biotic Stimulus (GO:0002833),3,0.02503650753196118,paul15
+GO_BP,8,Positive Regulation Of Response To External Stimulus (GO:0032103),5,0.01705761800772833,paul15
+GO_BP,9,DNA Damage Response (GO:0006974),6,0.03567332117639988,paul15
+GO_BP,9,DNA Duplex Unwinding (GO:0032508),5,7.138022915012997e-05,paul15
+GO_BP,9,DNA Metabolic Process (GO:0006259),11,8.468277128660708e-06,paul15
+GO_BP,9,DNA Replication (GO:0006260),7,1.981263033008494e-05,paul15
+GO_BP,9,DNA Replication Initiation (GO:0006270),5,0.00034438814395960465,paul15
+GO_BP,9,DNA-templated DNA Replication (GO:0006261),6,0.00034438814395960465,paul15
+GO_BP,9,Double-Strand Break Repair Via Homologous Recombination (GO:0000724),6,6.294429846812978e-05,paul15
+GO_BP,9,"Negative Regulation Of Gene Expression, Epigenetic (GO:0045814)",3,0.03567332117639988,paul15
+GO_BP,10,Golgi Vesicle Transport (GO:0048193),3,0.03567332117639988,paul15
+GO_BP,10,Cell Cycle G1/S Phase Transition (GO:0044843),3,0.03567332117639988,paul15
+GO_BP,10,Negative Regulation Of Apoptotic Process (GO:0043066),9,0.0026027827753988078,paul15
+GO_BP,10,Negative Regulation Of Programmed Cell Death (GO:0043069),9,0.0010833545632549918,paul15
+GO_BP,10,Positive Regulation Of Cell Cycle G1/S Phase Transition (GO:1902808),3,0.03567332117639988,paul15
+GO_BP,10,Protein Stabilization (GO:0050821),5,0.020548767719232683,paul15
+GO_BP,10,Regulation Of Apoptotic Process (GO:0042981),10,0.01705761800772833,paul15
+GO_BP,11,Cytoplasmic Translational Initiation (GO:0002183),3,0.03567332117639988,paul15
+GO_BP,11,Formation Of Cytoplasmic Translation Initiation Complex (GO:0001732),3,0.01705761800772833,paul15
+GO_BP,11,Positive Regulation Of Translation (GO:0045727),4,0.02216610134113107,paul15
+GO_BP,11,protein-RNA Complex Assembly (GO:0022618),5,0.020548767719232683,paul15
+GO_BP,11,Regulation Of Translation (GO:0006417),7,0.004587356922680554,paul15
+Reactome,0,Cytoprotection By HMOX1 R-HSA-9707564,3,0.023913005133261906,paul15
+Reactome,0,Metabolism Of Nucleotides R-HSA-15869,3,0.04705786530080591,paul15
+Reactome,0,Mitochondrial Protein Import R-HSA-1268020,4,0.0037590917236071815,paul15
+Reactome,0,Protein Localization R-HSA-9609507,4,0.018486667212625953,paul15
+Reactome,1,Association Of TriC/CCT With Target Proteins During Biosynthesis R-HSA-390471,3,0.014541942589948004,paul15
+Reactome,1,Chaperonin-mediated Protein Folding R-HSA-390466,3,0.04705786530080591,paul15
+Reactome,1,Immune System R-HSA-168256,15,0.03750126322554397,paul15
+Reactome,1,Innate Immune System R-HSA-168249,11,0.03265677812450633,paul15
+Reactome,1,Interleukin-1 Family Signaling R-HSA-446652,4,0.027978074591187552,paul15
+Reactome,1,Leishmania Infection R-HSA-9658195,4,0.03665032126603842,paul15
+Reactome,1,Post-translational Protein Phosphorylation R-HSA-8957275,4,0.007903712295541715,paul15
+Reactome,1,Protein Folding R-HSA-391251,3,0.04705786530080591,paul15
+Reactome,1,Regulation Of IGF Transport And Uptake By IGFBPs R-HSA-381426,5,0.000860293481145903,paul15
+Reactome,1,Signaling By Interleukins R-HSA-449147,7,0.04624518827379838,paul15
+Reactome,2,"mRNA Activation Upon Binding Of Cap-Binding Complex And eIFs, Subsequent Binding To 43S R-HSA-72662",4,0.006596053781906975,paul15
+Reactome,2,Cap-dependent Translation Initiation R-HSA-72737,5,0.002470672389589155,paul15
+Reactome,2,Chaperonin-mediated Protein Folding R-HSA-390466,3,0.04705786530080591,paul15
+Reactome,2,Cooperation Of Prefoldin And TriC/CCT In Actin And Tubulin Folding R-HSA-389958,3,0.029236587244872592,paul15
+Reactome,2,Formation Of A Pool Of Free 40S Subunits R-HSA-72689,5,0.00032581026993703377,paul15
+Reactome,2,"Formation Of Ternary Complex, And Subsequently, 43S Complex R-HSA-72695",4,0.002988600547341863,paul15
+Reactome,2,Formation Of Tubulin Folding Intermediates By CCT/TriC R-HSA-389960,3,0.023913005133261906,paul15
+Reactome,2,GTP Hydrolysis And Joining Of 60S Ribosomal Subunit R-HSA-72706,5,0.0015227061370067271,paul15
+Reactome,2,L13a-mediated Translational Silencing Of Ceruloplasmin Expression R-HSA-156827,5,0.000860293481145903,paul15
+Reactome,2,Protein Folding R-HSA-391251,3,0.04705786530080591,paul15
+Reactome,2,RNA Polymerase II Transcription R-HSA-73857,9,0.04705786530080591,paul15
+Reactome,2,Ribosomal Scanning And Start Codon Recognition R-HSA-72702,4,0.006596053781906975,paul15
+Reactome,2,Translation R-HSA-72766,5,0.03470620091236997,paul15
+Reactome,2,Translation Initiation Complex Formation R-HSA-72649,4,0.005084035756226383,paul15
+Reactome,2,mRNA Splicing - Minor Pathway R-HSA-72165,3,0.03332952165882968,paul15
+Reactome,3,B-WICH Complex Positively Regulates rRNA Expression R-HSA-5250924,3,0.01089336466595486,paul15
+Reactome,3,Estrogen-dependent Gene Expression R-HSA-9018519,3,0.0447802617977855,paul15
+Reactome,3,Metabolism Of RNA R-HSA-8953854,8,0.03332952165882968,paul15
+Reactome,3,Positive Epigenetic Regulation Of rRNA Expression R-HSA-5250913,3,0.029236587244872592,paul15
+Reactome,3,Processing Of Capped Intron-Containing Pre-mRNA R-HSA-72203,5,0.03332952165882968,paul15
+Reactome,4,Antimicrobial Peptides R-HSA-6803157,3,0.023913005133261906,paul15
+Reactome,4,Cellular Responses To Stimuli R-HSA-8953897,10,0.007736019712989522,paul15
+Reactome,4,Cellular Responses To Stress R-HSA-2262752,10,0.007736019712989522,paul15
+Reactome,4,Detoxification Of Reactive Oxygen Species R-HSA-3299685,4,0.0037590917236071815,paul15
+Reactome,4,Extracellular Matrix Organization R-HSA-1474244,4,0.0447802617977855,paul15
+Reactome,4,Immune System R-HSA-168256,18,0.003405313811225668,paul15
+Reactome,4,Innate Immune System R-HSA-168249,15,0.0003048652699152896,paul15
+Reactome,4,Neutrophil Degranulation R-HSA-6798695,10,0.003486128583492426,paul15
+Reactome,4,Platelet Degranulation R-HSA-114608,4,0.03665032126603842,paul15
+Reactome,4,Post-translational Protein Phosphorylation R-HSA-8957275,5,0.0006698566882005905,paul15
+Reactome,4,Regulation Of IGF Transport And Uptake By IGFBPs R-HSA-381426,6,5.909170996930899e-05,paul15
+Reactome,4,Response To Elevated Platelet Cytosolic Ca2+ R-HSA-76005,4,0.03750126322554397,paul15
+Reactome,4,Signaling By Interleukins R-HSA-449147,7,0.04624518827379838,paul15
+Reactome,4,Toll-like Receptor Cascades R-HSA-168898,4,0.0242293214719174,paul15
+Reactome,4,Unfolded Protein Response (UPR) R-HSA-381119,3,0.0447802617977855,paul15
+Reactome,5,APC/C-mediated Degradation Of Cell Cycle Proteins R-HSA-174143,6,0.0003247381034687362,paul15
+Reactome,5,APC/C:Cdc20 Mediated Degradation Of Mitotic Proteins R-HSA-176409,4,0.013620840473674602,paul15
+Reactome,5,APC/C:Cdh1 Mediated Degradation Of Cdc20 And APC/C:Cdh1 Targets In Late Mitosis/Early G1 R-HSA-174178,3,0.04705786530080591,paul15
+Reactome,5,APC:Cdc20 Mediated Degradation Of Cell Cycle Proteins Before Cycle Checkpoint Satisfied R-HSA-179419,4,0.013620840473674602,paul15
+Reactome,5,AURKA Activation By TPX2 R-HSA-8854518,3,0.03605037966724426,paul15
+Reactome,5,Activation Of APC/C And APC/C:Cdc20 Mediated Degradation Of Mitotic Proteins R-HSA-176814,4,0.013620840473674602,paul15
+Reactome,5,Adaptive Immune System R-HSA-1280218,8,0.032518747384635255,paul15
+Reactome,5,Unattached Kinetochores Signal Amplification Via A MAD2 Inhibitory Signal R-HSA-141444,10,4.139210127275105e-09,paul15
+Reactome,5,COPI-dependent Golgi-to-ER Retrograde Traffic R-HSA-6811434,5,0.00015790114308283177,paul15
+Reactome,5,Cdc20:Phospho-APC/C Mediated Degradation Of Cyclin A R-HSA-174184,4,0.013620840473674602,paul15
+Reactome,5,Cell Cycle Checkpoints R-HSA-69620,13,6.285542689760137e-08,paul15
+Reactome,5,Cell Cycle R-HSA-1640170,22,2.8479983414410518e-12,paul15
+Reactome,5,"Cell Cycle, Mitotic R-HSA-69278",22,6.650341446501392e-13,paul15
+Reactome,5,EML4 And NUDC In Mitotic Spindle Formation R-HSA-9648025,10,1.0256689946220812e-08,paul15
+Reactome,5,Factors Involved In Megakaryocyte Development And Platelet Production R-HSA-983231,5,0.0070520304514198676,paul15
+Reactome,5,G2/M Transition R-HSA-69275,5,0.016212720962441807,paul15
+Reactome,5,Golgi-to-ER Retrograde Transport R-HSA-8856688,6,4.143370835883477e-05,paul15
+Reactome,5,Intra-Golgi And Retrograde Golgi-to-ER Traffic R-HSA-6811442,6,0.0002040306356730775,paul15
+Reactome,5,Kinesins R-HSA-983189,5,1.677646785239077e-05,paul15
+Reactome,5,M Phase R-HSA-68886,19,9.001543534143542e-13,paul15
+Reactome,5,MHC Class II Antigen Presentation R-HSA-2132295,6,0.00011776435775988001,paul15
+Reactome,5,Membrane Trafficking R-HSA-199991,6,0.04705786530080591,paul15
+Reactome,5,Metabolism Of Proteins R-HSA-392499,13,0.03750126322554397,paul15
+Reactome,5,Mitotic Anaphase R-HSA-68882,17,1.087973971645986e-12,paul15
+Reactome,5,Mitotic G2-G2/M Phases R-HSA-453274,5,0.016212720962441807,paul15
+Reactome,5,Mitotic Metaphase And Anaphase R-HSA-2555396,17,1.1279228286402037e-12,paul15
+Reactome,5,Mitotic Prometaphase R-HSA-68877,14,2.1468226084463482e-11,paul15
+Reactome,5,Mitotic Spindle Checkpoint R-HSA-69618,11,3.5950165333011475e-10,paul15
+Reactome,5,Nuclear Envelope (NE) Reassembly R-HSA-2995410,6,8.447601887779402e-05,paul15
+Reactome,5,Post-translational Protein Modification R-HSA-597592,13,0.0031045480932194156,paul15
+Reactome,5,RHO GTPase Effectors R-HSA-195258,11,4.786360323465878e-07,paul15
+Reactome,5,RHO GTPases Activate Formins R-HSA-5663220,10,2.125689356308344e-08,paul15
+Reactome,5,Regulation Of APC/C Activators Between G1/S And Early Anaphase R-HSA-176408,4,0.016130974204918942,paul15
+Reactome,5,Regulation Of PLK1 Activity At G2/M Transition R-HSA-2565942,3,0.03605037966724426,paul15
+Reactome,5,Regulation Of TP53 Activity R-HSA-5633007,4,0.03750126322554397,paul15
+Reactome,5,Regulation Of TP53 Activity Thru Phosphorylation R-HSA-6804756,3,0.0447802617977855,paul15
+Reactome,5,Resolution Of Sister Chromatid Cohesion R-HSA-2500257,12,8.930618247134997e-11,paul15
+Reactome,5,SUMO E3 Ligases SUMOylate Target Proteins R-HSA-3108232,7,0.000860293481145903,paul15
+Reactome,5,SUMOylation R-HSA-2990846,7,0.000860293481145903,paul15
+Reactome,5,SUMOylation Of DNA Replication Proteins R-HSA-4615885,7,3.560172409209664e-07,paul15
+Reactome,5,Separation Of Sister Chromatids R-HSA-2467813,12,1.7642841075007034e-08,paul15
+Reactome,5,Signal Transduction R-HSA-162582,16,0.033776299464370864,paul15
+Reactome,5,Signaling By Rho GTPases R-HSA-194315,13,4.143370835883477e-05,paul15
+Reactome,5,"Signaling By Rho GTPases, Miro GTPases And RHOBTB3 R-HSA-9716542",13,4.97737950625415e-05,paul15
+Reactome,6,DNA Replication R-HSA-69306,4,0.04705786530080591,paul15
+Reactome,6,G1/S Transition R-HSA-69206,5,0.026862223034228996,paul15
+Reactome,6,Metabolism R-HSA-1430728,16,0.0037590917236071815,paul15
+Reactome,6,Mitotic G1 Phase And G1/S Transition R-HSA-453279,5,0.03332952165882968,paul15
+Reactome,6,Pyruvate Metabolism And Citric Acid (TCA) Cycle R-HSA-71406,4,0.0021063157533826125,paul15
+Reactome,6,Regulation Of PTEN Stability And Activity R-HSA-8948751,3,0.04705786530080591,paul15
+Reactome,6,S Phase R-HSA-69242,5,0.03332952165882968,paul15
+Reactome,6,SLC-mediated Transmembrane Transport R-HSA-425407,3,0.04705786530080591,paul15
+Reactome,6,Synthesis Of DNA R-HSA-69239,4,0.0447802617977855,paul15
+Reactome,6,Citric Acid (TCA) Cycle And Respiratory Electron Transport R-HSA-1428517,5,0.0036003351910632976,paul15
+Reactome,8,Axon Guidance R-HSA-422475,6,0.04155283628929794,paul15
+Reactome,8,Immune System R-HSA-168256,20,0.00031179573361366067,paul15
+Reactome,8,Innate Immune System R-HSA-168249,15,0.0003048652699152896,paul15
+Reactome,8,Nervous System Development R-HSA-9675108,6,0.0447802617977855,paul15
+Reactome,8,Neutrophil Degranulation R-HSA-6798695,12,0.00015790114308283177,paul15
+Reactome,8,"Respiratory Electron Transport, ATP Synthesis By Chemiosmotic Coupling, Heat Production By Uncoupling Proteins R-HSA-163200",3,0.03332952165882968,paul15
+Reactome,8,Signaling By ROBO Receptors R-HSA-376176,4,0.0447802617977855,paul15
+Reactome,9,ABC Transporter Disorders R-HSA-5619084,3,0.04705786530080591,paul15
+Reactome,9,APC/C:Cdc20 Mediated Degradation Of Securin R-HSA-174154,3,0.04155283628929794,paul15
+Reactome,9,APC/C:Cdh1 Mediated Degradation Of Cdc20 And APC/C:Cdh1 Targets In Late Mitosis/Early G1 R-HSA-174178,3,0.04705786530080591,paul15
+Reactome,9,AUF1 (hnRNP D0) Binds And Destabilizes mRNA R-HSA-450408,4,0.007903712295541715,paul15
+Reactome,9,Activation Of ATR In Response To Replication Stress R-HSA-176187,5,0.00015790114308283177,paul15
+Reactome,9,Activation Of NF-kappaB In B Cells R-HSA-1169091,3,0.0447802617977855,paul15
+Reactome,9,Activation Of Pre-Replicative Complex R-HSA-68962,6,1.7801943201752214e-05,paul15
+Reactome,9,Apoptosis R-HSA-109581,4,0.04155283628929794,paul15
+Reactome,9,Assembly Of Pre-Replicative Complex R-HSA-68867,8,3.9226598005879675e-06,paul15
+Reactome,9,Asymmetric Localization Of PCP Proteins R-HSA-4608870,3,0.03605037966724426,paul15
+Reactome,9,Autodegradation Of Cdh1 By Cdh1:APC/C R-HSA-174084,3,0.04155283628929794,paul15
+Reactome,9,Autodegradation Of E3 Ubiquitin Ligase COP1 R-HSA-349425,3,0.03605037966724426,paul15
+Reactome,9,Base Excision Repair R-HSA-73884,3,0.01089336466595486,paul15
+Reactome,9,CDK-mediated Phosphorylation And Removal Of Cdc6 R-HSA-69017,3,0.04705786530080591,paul15
+Reactome,9,CLEC7A (Dectin-1) Signaling R-HSA-5607764,3,0.04705786530080591,paul15
+Reactome,9,Cell Cycle Checkpoints R-HSA-69620,9,0.0003048652699152896,paul15
+Reactome,9,Cell Cycle R-HSA-1640170,16,9.65753374715472e-07,paul15
+Reactome,9,"Cell Cycle, Mitotic R-HSA-69278",15,1.071030866801507e-06,paul15
+Reactome,9,Cross-presentation Of Soluble Exogenous Antigens (Endosomes) R-HSA-1236978,3,0.03605037966724426,paul15
+Reactome,9,DNA Double-Strand Break Repair R-HSA-5693532,4,0.009867991682114179,paul15
+Reactome,9,DNA Repair R-HSA-73894,5,0.01980142223524506,paul15
+Reactome,9,DNA Replication Pre-Initiation R-HSA-69002,9,1.117782209611327e-06,paul15
+Reactome,9,DNA Replication R-HSA-69306,10,1.9344032069527446e-07,paul15
+Reactome,9,DNA Strand Elongation R-HSA-69190,6,7.56555912240693e-07,paul15
+Reactome,9,Dectin-1 Mediated Noncanonical NF-kB Signaling R-HSA-5607761,3,0.03605037966724426,paul15
+Reactome,9,Defective CFTR Causes Cystic Fibrosis R-HSA-5678895,3,0.03750126322554397,paul15
+Reactome,9,Degradation Of AXIN R-HSA-4641257,3,0.03750126322554397,paul15
+Reactome,9,Degradation Of DVL R-HSA-4641258,3,0.03605037966724426,paul15
+Reactome,9,Degradation Of GLI1 By Proteasome R-HSA-5610780,3,0.03750126322554397,paul15
+Reactome,9,Degradation Of GLI2 By Proteasome R-HSA-5610783,3,0.04155283628929794,paul15
+Reactome,9,Disorders Of Transmembrane Transporters R-HSA-5619115,4,0.03332952165882968,paul15
+Reactome,9,Downstream TCR Signaling R-HSA-202424,3,0.0447802617977855,paul15
+Reactome,9,Downstream Signaling Events Of B Cell Receptor (BCR) R-HSA-1168372,3,0.0447802617977855,paul15
+Reactome,9,Epigenetic Regulation Of Gene Expression R-HSA-212165,4,0.018486667212625953,paul15
+Reactome,9,FBXL7 Down-Regulates AURKA During Mitotic Entry And In Early Mitosis R-HSA-8854050,3,0.03750126322554397,paul15
+Reactome,9,FCERI Mediated NF-kB Activation R-HSA-2871837,3,0.04155283628929794,paul15
+Reactome,9,G1/S DNA Damage Checkpoints R-HSA-69615,3,0.04155283628929794,paul15
+Reactome,9,G1/S Transition R-HSA-69206,11,6.285542689760137e-08,paul15
+Reactome,9,G1/S-Specific Transcription R-HSA-69205,3,0.01089336466595486,paul15
+Reactome,9,G2/M Checkpoints R-HSA-69481,8,3.524269049523846e-05,paul15
+Reactome,9,GLI3 Is Processed To GLI3R By Proteasome R-HSA-5610785,3,0.04155283628929794,paul15
+Reactome,9,GSK3B And BTRC:CUL1-mediated-degradation Of NFE2L2 R-HSA-9762114,3,0.03750126322554397,paul15
+Reactome,9,Gene Expression (Transcription) R-HSA-74160,12,0.01089336466595486,paul15
+Reactome,9,HIV Infection R-HSA-162906,6,0.006993030285665107,paul15
+Reactome,9,Hedgehog On State R-HSA-5632684,3,0.04155283628929794,paul15
+Reactome,9,Hedgehog Ligand Biogenesis R-HSA-5358346,3,0.04155283628929794,paul15
+Reactome,9,Hh Mutants Abrogate Ligand Secretion R-HSA-5387390,3,0.03750126322554397,paul15
+Reactome,9,Hh Mutants Are Degraded By ERAD R-HSA-5362768,3,0.03750126322554397,paul15
+Reactome,9,Homology Directed Repair R-HSA-5693538,3,0.03332952165882968,paul15
+Reactome,9,Host Interactions Of HIV Factors R-HSA-162909,4,0.03750126322554397,paul15
+Reactome,9,Infectious Disease R-HSA-5663205,9,0.03750126322554397,paul15
+Reactome,9,Influenza Viral RNA Transcription And Replication R-HSA-168273,3,0.04155283628929794,paul15
+Reactome,9,Interleukin-1 Signaling R-HSA-9020702,3,0.0447802617977855,paul15
+Reactome,9,Metabolism Of Nucleotides R-HSA-15869,4,0.01165632204198534,paul15
+Reactome,9,Metabolism Of Polyamines R-HSA-351202,3,0.04155283628929794,paul15
+Reactome,9,Mitotic Anaphase R-HSA-68882,6,0.029236587244872592,paul15
+Reactome,9,Mitotic G1 Phase And G1/S Transition R-HSA-453279,11,1.190865557281424e-07,paul15
+Reactome,9,Mitotic Metaphase And Anaphase R-HSA-2555396,6,0.03094617242903693,paul15
+Reactome,9,NIK To Noncanonical NF-kB Signaling R-HSA-5676590,3,0.03605037966724426,paul15
+Reactome,9,Negative Regulation Of NOTCH4 Signaling R-HSA-9604323,3,0.03605037966724426,paul15
+Reactome,9,Orc1 Removal From Chromatin R-HSA-68949,8,1.4075141527723464e-06,paul15
+Reactome,9,Oxygen-dependent Proline Hydroxylation Of Hypoxia-inducible Factor Alpha R-HSA-1234176,3,0.0447802617977855,paul15
+Reactome,9,Regulation Of Apoptosis R-HSA-169911,3,0.03750126322554397,paul15
+Reactome,9,Regulation Of PTEN Stability And Activity R-HSA-8948751,3,0.04705786530080591,paul15
+Reactome,9,Regulation Of RAS By GAPs R-HSA-5658442,3,0.0447802617977855,paul15
+Reactome,9,Regulation Of RUNX2 Expression And Activity R-HSA-8939902,3,0.0447802617977855,paul15
+Reactome,9,Regulation Of RUNX3 Expression And Activity R-HSA-8941858,3,0.03750126322554397,paul15
+Reactome,9,Regulation Of Activated PAK-2p34 By Proteasome Mediated Degradation R-HSA-211733,3,0.03750126322554397,paul15
+Reactome,9,Regulation Of mRNA Stability By Proteins That Bind AU-rich Elements R-HSA-450531,4,0.021247154596689962,paul15
+Reactome,9,Regulation Of Ornithine Decarboxylase (ODC) R-HSA-350562,3,0.04155283628929794,paul15
+Reactome,9,S Phase R-HSA-69242,11,1.190865557281424e-07,paul15
+Reactome,9,SCF(Skp2)-mediated Degradation Of P27/P21 R-HSA-187577,3,0.0447802617977855,paul15
+Reactome,9,SCF-beta-TrCP Mediated Degradation Of Emi1 R-HSA-174113,3,0.03750126322554397,paul15
+Reactome,9,SUMOylation Of DNA Damage Response And Repair Proteins R-HSA-3108214,3,0.0447802617977855,paul15
+Reactome,9,Separation Of Sister Chromatids R-HSA-2467813,5,0.03605037966724426,paul15
+Reactome,9,Signaling By NOTCH4 R-HSA-9013694,3,0.03750126322554397,paul15
+Reactome,9,Stabilization Of P53 R-HSA-69541,3,0.03605037966724426,paul15
+Reactome,9,Switching Of Origins To A Post-Replicative State R-HSA-69052,8,3.9226598005879675e-06,paul15
+Reactome,9,Synthesis Of DNA R-HSA-69239,10,1.185229683499227e-07,paul15
+Reactome,9,TNFR2 Non-Canonical NF-kB Pathway R-HSA-5668541,3,0.04705786530080591,paul15
+Reactome,9,Role Of GTSE1 In G2/M Progression After G2 Checkpoint R-HSA-8852276,3,0.04705786530080591,paul15
+Reactome,9,UCH Proteinases R-HSA-5689603,3,0.04705786530080591,paul15
+Reactome,9,Ub-specific Processing Proteases R-HSA-5689880,4,0.03750126322554397,paul15
+Reactome,9,Ubiquitin Mediated Degradation Of Phosphorylated Cdc25A R-HSA-69601,3,0.03605037966724426,paul15
+Reactome,9,Ubiquitin-dependent Degradation Of Cyclin D R-HSA-75815,3,0.03750126322554397,paul15
+Reactome,9,Vif-mediated Degradation Of APOBEC3G R-HSA-180585,3,0.03605037966724426,paul15
+Reactome,9,Vpu Mediated Degradation Of CD4 R-HSA-180534,3,0.03605037966724426,paul15
+Reactome,9,p53-Dependent G1 DNA Damage Response R-HSA-69563,3,0.04155283628929794,paul15
+Reactome,10,Chaperonin-mediated Protein Folding R-HSA-390466,3,0.04705786530080591,paul15
+Reactome,10,Cooperation Of PDCL (PhLP1) And TRiC/CCT In G-protein Beta Folding R-HSA-6814122,3,0.014541942589948004,paul15
+Reactome,10,Metabolism Of RNA R-HSA-8953854,8,0.03332952165882968,paul15
+Reactome,10,Metabolism Of Proteins R-HSA-392499,14,0.01976542726963709,paul15
+Reactome,10,Mitochondrial Protein Import R-HSA-1268020,3,0.03332952165882968,paul15
+Reactome,10,Protein Folding R-HSA-391251,3,0.04705786530080591,paul15
+Reactome,10,TCF Dependent Signaling In Response To WNT R-HSA-201681,4,0.040276584761428945,paul15
+Reactome,10,Ub-specific Processing Proteases R-HSA-5689880,4,0.03750126322554397,paul15
+Reactome,11,"mRNA Activation Upon Binding Of Cap-Binding Complex And eIFs, Subsequent Binding To 43S R-HSA-72662",3,0.03750126322554397,paul15
+Reactome,11,Apoptosis R-HSA-109581,4,0.04155283628929794,paul15
+Reactome,11,Cap-dependent Translation Initiation R-HSA-72737,4,0.018486667212625953,paul15
+Reactome,11,Diseases Of Programmed Cell Death R-HSA-9645723,3,0.0188564231514478,paul15
+Reactome,11,Formation Of A Pool Of Free 40S Subunits R-HSA-72689,3,0.03605037966724426,paul15
+Reactome,11,"Formation Of Ternary Complex, And Subsequently, 43S Complex R-HSA-72695",3,0.029236587244872592,paul15
+Reactome,11,GTP Hydrolysis And Joining Of 60S Ribosomal Subunit R-HSA-72706,4,0.013620840473674602,paul15
+Reactome,11,L13a-mediated Translational Silencing Of Ceruloplasmin Expression R-HSA-156827,3,0.0447802617977855,paul15
+Reactome,11,Nuclear Envelope (NE) Reassembly R-HSA-2995410,3,0.04705786530080591,paul15
+Reactome,11,Ribosomal Scanning And Start Codon Recognition R-HSA-72702,3,0.03750126322554397,paul15
+Reactome,11,Translation R-HSA-72766,6,0.008365755215675482,paul15
+Reactome,11,Translation Initiation Complex Formation R-HSA-72649,3,0.03605037966724426,paul15
+Hallmark,0,MYC_TARGETS_V1,7,0.0058465724954643,paul15
+Hallmark,0,OXIDATIVE_PHOSPHORYLATION,5,0.0226295437397421,paul15
+Hallmark,1,MYC_TARGETS_V1,7,0.0058465724954643,paul15
+Hallmark,3,MYC_TARGETS_V1,6,0.026151802227193717,paul15
+Hallmark,5,E2F_TARGETS,21,2.0917858666325722e-16,paul15
+Hallmark,5,G2M_CHECKPOINT,23,5.1433845235002604e-20,paul15
+Hallmark,5,MITOTIC_SPINDLE,17,1.2749446181420561e-14,paul15
+Hallmark,5,SPERMATOGENESIS,3,0.03130417860313944,paul15
+Hallmark,6,MTORC1_SIGNALING,7,0.00394481687159786,paul15
+Hallmark,6,MYC_TARGETS_V1,6,0.026151802227193717,paul15
+Hallmark,6,OXIDATIVE_PHOSPHORYLATION,6,0.00394481687159786,paul15
+Hallmark,7,HEME_METABOLISM,12,2.225965379240361e-06,paul15
+Hallmark,8,KRAS_SIGNALING_UP,7,0.0003009015341415988,paul15
+Hallmark,9,DNA_REPAIR,5,0.00394481687159786,paul15
+Hallmark,9,E2F_TARGETS,21,2.0917858666325722e-16,paul15
+Hallmark,9,G2M_CHECKPOINT,6,0.047064612918382286,paul15
+Hallmark,9,MYC_TARGETS_V1,12,3.0117492868477614e-07,paul15
+Hallmark,9,MYC_TARGETS_V2,4,0.011071911926173005,paul15
+Hallmark,10,MYC_TARGETS_V1,11,2.225965379240361e-06,paul15
+Hallmark,10,MYC_TARGETS_V2,5,0.0013228688086118082,paul15
+Hallmark,11,MYC_TARGETS_V1,11,2.225965379240361e-06,paul15
+GO_BP,0,Antimicrobial Humoral Response (GO:0019730),3,0.021327366594730904,pancreas
+GO_BP,0,Cellular Response To Lipid (GO:0071396),4,0.04016680811966098,pancreas
+GO_BP,0,Negative Regulation Of Amide Metabolic Process (GO:0034249),3,0.04016680811966098,pancreas
+GO_BP,0,Negative Regulation Of Translation (GO:0017148),3,0.02995105966400423,pancreas
+GO_BP,0,Pyruvate Metabolic Process (GO:0006090),4,0.0007290186143758664,pancreas
+GO_BP,0,Regulation Of Translation (GO:0006417),5,0.0014649642140332972,pancreas
+GO_BP,1,Positive Regulation Of Insulin Secretion (GO:0032024),3,0.017856597706457582,pancreas
+GO_BP,2,T Cell Activation (GO:0042110),3,0.011229700639581225,pancreas
+GO_BP,2,Axonogenesis (GO:0007409),4,0.03459033500089341,pancreas
+GO_BP,2,Gene Expression (GO:0010467),4,0.006519001290113338,pancreas
+GO_BP,2,Macromolecule Biosynthetic Process (GO:0009059),3,0.011229700639581225,pancreas
+GO_BP,2,Regulation Of Translation (GO:0006417),4,0.012136555865518105,pancreas
+GO_BP,3,G2/M Transition Of Mitotic Cell Cycle (GO:0000086),5,0.00021085168101686946,pancreas
+GO_BP,3,Cell Cycle G2/M Phase Transition (GO:0044839),6,1.3549493939729603e-05,pancreas
+GO_BP,3,Chromosome Condensation (GO:0030261),5,2.416851947399156e-05,pancreas
+GO_BP,3,Cytoskeleton-Dependent Cytokinesis (GO:0061640),8,2.8196625746237353e-07,pancreas
+GO_BP,3,Establishment Of Mitotic Spindle Localization (GO:0040001),4,0.0014649642140332972,pancreas
+GO_BP,3,Establishment Of Mitotic Spindle Orientation (GO:0000132),3,0.011229700639581225,pancreas
+GO_BP,3,Establishment Of Spindle Orientation (GO:0051294),3,0.011229700639581225,pancreas
+GO_BP,3,Metaphase Plate Congression (GO:0051310),5,0.0005720534104454222,pancreas
+GO_BP,3,Microtubule Cytoskeleton Organization Involved In Mitosis (GO:1902850),10,9.085287407398832e-09,pancreas
+GO_BP,3,Mitotic Cell Cycle Phase Transition (GO:0044772),6,0.0014649642140332972,pancreas
+GO_BP,3,Mitotic Chromosome Condensation (GO:0007076),4,0.0004668964217285635,pancreas
+GO_BP,3,Mitotic Cytokinesis (GO:0000281),8,3.7674825759578213e-07,pancreas
+GO_BP,3,Mitotic Metaphase Plate Congression (GO:0007080),3,0.02995105966400423,pancreas
+GO_BP,3,Mitotic Nuclear Division (GO:0140014),3,0.02995105966400423,pancreas
+GO_BP,3,Mitotic Sister Chromatid Segregation (GO:0000070),9,6.546370935218121e-07,pancreas
+GO_BP,3,Mitotic Spindle Assembly (GO:0090307),7,9.576515473356492e-08,pancreas
+GO_BP,3,Mitotic Spindle Assembly Checkpoint Signaling (GO:0007094),7,2.8196625746237353e-07,pancreas
+GO_BP,3,Mitotic Spindle Checkpoint Signaling (GO:0071174),7,2.8196625746237353e-07,pancreas
+GO_BP,3,Mitotic Spindle Organization (GO:0007052),11,1.859203590922964e-09,pancreas
+GO_BP,3,Negative Regulation Of Mitotic Metaphase/Anaphase Transition (GO:0045841),7,4.950378294612787e-07,pancreas
+GO_BP,3,Negative Regulation Of Protein Ubiquitination (GO:0031397),3,0.01396966208293165,pancreas
+GO_BP,3,Negative Regulation Of Transferase Activity (GO:0051348),3,0.011229700639581225,pancreas
+GO_BP,3,Non-Membrane-Bounded Organelle Assembly (GO:0140694),4,0.011229700639581225,pancreas
+GO_BP,3,Nuclear Chromosome Segregation (GO:0098813),3,0.011229700639581225,pancreas
+GO_BP,3,Peptidyl-Serine Modification (GO:0018209),4,0.01571825829223862,pancreas
+GO_BP,3,Peptidyl-Serine Phosphorylation (GO:0018105),4,0.012136555865518105,pancreas
+GO_BP,3,Phosphorylation (GO:0016310),7,0.0007290186143758664,pancreas
+GO_BP,3,Positive Regulation Of Cell Cycle Process (GO:0090068),10,2.8196625746237353e-07,pancreas
+GO_BP,3,Positive Regulation Of Chromosome Organization (GO:2001252),4,0.0014649642140332972,pancreas
+GO_BP,3,Positive Regulation Of Chromosome Segregation (GO:0051984),4,0.001114888810054071,pancreas
+GO_BP,3,Positive Regulation Of Chromosome Separation (GO:1905820),5,2.416851947399156e-05,pancreas
+GO_BP,3,Positive Regulation Of Cytokinesis (GO:0032467),4,0.0020435117335888607,pancreas
+GO_BP,3,Positive Regulation Of Mitotic Cell Cycle Phase Transition (GO:1901992),3,0.04016680811966098,pancreas
+GO_BP,3,Positive Regulation Of Mitotic Nuclear Division (GO:0045840),3,0.01396966208293165,pancreas
+GO_BP,3,Positive Regulation Of Mitotic Sister Chromatid Separation (GO:1901970),5,1.2802849567485816e-05,pancreas
+GO_BP,3,Positive Regulation Of Phosphorylation (GO:0042327),5,0.014820254504577962,pancreas
+GO_BP,3,Positive Regulation Of Protein Modification Process (GO:0031401),5,0.012329519679105594,pancreas
+GO_BP,3,Positive Regulation Of Protein Phosphorylation (GO:0001934),7,0.0070831155566334954,pancreas
+GO_BP,3,Protein Modification Process (GO:0036211),8,0.0018742348715801065,pancreas
+GO_BP,3,Protein Phosphorylation (GO:0006468),8,0.00045375694658824435,pancreas
+GO_BP,3,protein-DNA Complex Organization (GO:0071824),3,0.011229700639581225,pancreas
+GO_BP,3,Regulation Of G2/M Transition Of Mitotic Cell Cycle (GO:0010389),3,0.021327366594730904,pancreas
+GO_BP,3,Regulation Of Cell Cycle Process (GO:0010564),6,0.0013792889016004733,pancreas
+GO_BP,3,Regulation Of Cell Division (GO:0051302),4,0.0027992651086537076,pancreas
+GO_BP,3,Regulation Of Chromosome Segregation (GO:0051983),3,0.021327366594730904,pancreas
+GO_BP,3,Regulation Of Cyclin-Dependent Protein Serine/Threonine Kinase Activity (GO:0000079),4,0.022721099181425633,pancreas
+GO_BP,3,Regulation Of Cytokinesis (GO:0032465),5,0.0007290186143758664,pancreas
+GO_BP,3,Regulation Of Mitotic Cell Cycle (GO:0007346),8,2.416851947399156e-05,pancreas
+GO_BP,3,Regulation Of Mitotic Cell Cycle Phase Transition (GO:1901990),4,0.012136555865518105,pancreas
+GO_BP,3,Regulation Of Mitotic Cell Cycle Spindle Assembly Checkpoint (GO:0090266),6,5.629265843416811e-07,pancreas
+GO_BP,3,Regulation Of Mitotic Metaphase/Anaphase Transition (GO:0030071),4,0.0027992651086537076,pancreas
+GO_BP,3,Regulation Of Mitotic Nuclear Division (GO:0007088),4,0.008102751420605457,pancreas
+GO_BP,3,Regulation Of Protein Binding (GO:0043393),3,0.025490475394845377,pancreas
+GO_BP,3,Regulation Of Protein Phosphorylation (GO:0001932),5,0.022941392986050645,pancreas
+GO_BP,3,Sister Chromatid Segregation (GO:0000819),4,0.0020435117335888607,pancreas
+GO_BP,3,Spindle Assembly Checkpoint Signaling (GO:0071173),7,2.8196625746237353e-07,pancreas
+GO_BP,4,ERAD Pathway (GO:0036503),5,2.416851947399156e-05,pancreas
+GO_BP,4,Peptide Metabolic Process (GO:0006518),3,0.01396966208293165,pancreas
+GO_BP,4,Proteasome-Mediated Ubiquitin-Dependent Protein Catabolic Process (GO:0043161),5,0.00031236697695402035,pancreas
+GO_BP,4,Protein Processing (GO:0016485),4,0.011229700639581225,pancreas
+GO_BP,4,Protein Secretion (GO:0009306),3,0.021327366594730904,pancreas
+GO_BP,4,Response To Endoplasmic Reticulum Stress (GO:0034976),6,4.872830320612986e-06,pancreas
+GO_BP,4,Ubiquitin-Dependent ERAD Pathway (GO:0030433),5,1.2802849567485816e-05,pancreas
+GO_BP,6,Negative Regulation Of Protein Kinase Activity (GO:0006469),3,0.025490475394845377,pancreas
+GO_BP,6,Positive Regulation Of Wnt Signaling Pathway (GO:0030177),3,0.04016680811966098,pancreas
+GO_BP,6,Positive Regulation Of Apoptotic Process (GO:0043065),5,0.04016680811966098,pancreas
+GO_BP,6,Positive Regulation Of Canonical Wnt Signaling Pathway (GO:0090263),3,0.025490475394845377,pancreas
+GO_BP,6,Positive Regulation Of Programmed Cell Death (GO:0043068),5,0.026829777291315436,pancreas
+GO_BP,6,Regulation Of DNA-templated Transcription (GO:0006355),12,0.009765057103626516,pancreas
+GO_BP,6,Regulation Of JNK Cascade (GO:0046328),3,0.01396966208293165,pancreas
+GO_BP,6,Regulation Of Protein Binding (GO:0043393),3,0.025490475394845377,pancreas
+GO_BP,7,Negative Regulation Of Defense Response (GO:0031348),3,0.01396966208293165,pancreas
+GO_BP,7,Negative Regulation Of Inflammatory Response (GO:0050728),4,0.0037828517848036954,pancreas
+GO_BP,7,Negative Regulation Of Response To External Stimulus (GO:0032102),3,0.03526403465980976,pancreas
+GO_BP,7,Positive Regulation Of Insulin Secretion (GO:0032024),3,0.017856597706457582,pancreas
+GO_BP,7,Positive Regulation Of Multicellular Organismal Process (GO:0051240),7,0.009765057103626516,pancreas
+GO_BP,7,Positive Regulation Of Peptide Hormone Secretion (GO:0090277),4,0.0014649642140332972,pancreas
+GO_BP,7,Regulation Of Inflammatory Response (GO:0050727),4,0.03789913097288134,pancreas
+GO_BP,7,Regulation Of Insulin Secretion (GO:0050796),4,0.01571825829223862,pancreas
+GO_BP,7,Regulation Of Interleukin-1 Beta Production (GO:0032651),3,0.02995105966400423,pancreas
+GO_BP,7,Regulation Of Interleukin-6 Production (GO:0032675),3,0.02995105966400423,pancreas
+GO_BP,7,Response To Endoplasmic Reticulum Stress (GO:0034976),3,0.021327366594730904,pancreas
+GO_BP,7,Substantia Nigra Development (GO:0021762),3,0.011229700639581225,pancreas
+GO_BP,8,DNA Damage Response (GO:0006974),8,0.00045375694658824435,pancreas
+GO_BP,8,DNA Duplex Unwinding (GO:0032508),7,1.2059070489569104e-08,pancreas
+GO_BP,8,DNA Metabolic Process (GO:0006259),19,3.279514482232843e-16,pancreas
+GO_BP,8,DNA Repair (GO:0006281),8,5.844241489284075e-05,pancreas
+GO_BP,8,DNA Replication (GO:0006260),13,1.3037293811959053e-14,pancreas
+GO_BP,8,DNA Replication Initiation (GO:0006270),6,1.2551781138212929e-06,pancreas
+GO_BP,8,DNA Strand Elongation (GO:0022616),6,2.8196625746237353e-07,pancreas
+GO_BP,8,DNA Strand Elongation Involved In DNA Replication (GO:0006271),7,3.5117548929932143e-09,pancreas
+GO_BP,8,DNA Unwinding Involved In DNA Replication (GO:0006268),7,3.5117548929932143e-09,pancreas
+GO_BP,8,DNA-templated DNA Replication (GO:0006261),15,3.200761031818225e-17,pancreas
+GO_BP,8,Base-Excision Repair (GO:0006284),3,0.009144518462527354,pancreas
+GO_BP,8,Chromatin Organization (GO:0006325),6,0.0004668964217285635,pancreas
+GO_BP,8,Double-Strand Break Repair Via Homologous Recombination (GO:0000724),8,2.2242871740968272e-07,pancreas
+GO_BP,8,Mitotic DNA Damage Checkpoint Signaling (GO:0044773),3,0.021327366594730904,pancreas
+GO_BP,8,Negative Regulation Of Gene Expression (GO:0010629),5,0.04016680811966098,pancreas
+GO_BP,8,Nucleosome Assembly (GO:0006334),4,0.001114888810054071,pancreas
+GO_BP,8,Nucleosome Organization (GO:0034728),4,0.0014649642140332972,pancreas
+GO_BP,8,Positive Regulation Of DNA Biosynthetic Process (GO:2000573),7,2.188432097005377e-06,pancreas
+GO_BP,8,Positive Regulation Of DNA Metabolic Process (GO:0051054),3,0.021327366594730904,pancreas
+GO_BP,8,Positive Regulation Of Transferase Activity (GO:0051347),6,0.0007032951309022784,pancreas
+GO_BP,8,protein-DNA Complex Assembly (GO:0065004),4,0.001114888810054071,pancreas
+GO_BP,8,Regulation Of DNA Repair (GO:0006282),3,0.009144518462527354,pancreas
+GO_BP,8,Regulation Of DNA Replication (GO:0006275),3,0.021327366594730904,pancreas
+GO_BP,8,Regulation Of DNA-templated DNA Replication (GO:0090329),9,3.56180887306339e-13,pancreas
+GO_BP,8,Response To UV (GO:0009411),3,0.025490475394845377,pancreas
+GO_BP,9,Actomyosin Structure Organization (GO:0031032),3,0.01396966208293165,pancreas
+GO_BP,9,Cellular Component Assembly (GO:0022607),4,0.049122489427126756,pancreas
+GO_BP,9,Cellular Response To Oxidative Stress (GO:0034599),3,0.021327366594730904,pancreas
+GO_BP,9,Cellular Response To Oxygen-Containing Compound (GO:1901701),5,0.04693148061620233,pancreas
+GO_BP,9,Cellular Response To Reactive Oxygen Species (GO:0034614),4,0.0014649642140332972,pancreas
+GO_BP,9,Myofibril Assembly (GO:0030239),3,0.011229700639581225,pancreas
+GO_BP,9,Negative Regulation Of DNA-templated Transcription (GO:0045892),8,0.049886358619538135,pancreas
+GO_BP,9,Positive Regulation Of Epithelial Cell Migration (GO:0010634),3,0.04016680811966098,pancreas
+GO_BP,9,Positive Regulation Of Nucleic Acid-Templated Transcription (GO:1903508),6,0.04186782144787604,pancreas
+GO_BP,9,Protein-Containing Complex Organization (GO:0043933),3,0.03526403465980976,pancreas
+GO_BP,9,Regulation Of Actin Cytoskeleton Organization (GO:0032956),3,0.02995105966400423,pancreas
+GO_BP,9,Regulation Of Cell Development (GO:0060284),3,0.03526403465980976,pancreas
+GO_BP,9,Regulation Of Cell Population Proliferation (GO:0042127),9,0.031495110383811385,pancreas
+GO_BP,9,Regulation Of miRNA Transcription (GO:1902893),3,0.04016680811966098,pancreas
+Reactome,0,Cellular Response To Chemical Stress R-HSA-9711123,3,0.04422024799096384,pancreas
+Reactome,0,Cellular Response To Starvation R-HSA-9711097,4,0.00014203807062360203,pancreas
+Reactome,0,Cellular Responses To Stimuli R-HSA-8953897,9,0.0003765063633242653,pancreas
+Reactome,0,Cellular Responses To Stress R-HSA-2262752,9,0.0003145171163746669,pancreas
+Reactome,0,Glucose Metabolism R-HSA-70326,2,0.045966957710234735,pancreas
+Reactome,0,Influenza Infection R-HSA-168255,4,0.0013754933467209742,pancreas
+Reactome,0,Influenza Viral RNA Transcription And Replication R-HSA-168273,4,0.00014203807062360203,pancreas
+Reactome,0,Metabolism R-HSA-1430728,17,8.98012745871636e-05,pancreas
+Reactome,0,Metabolism Of RNA R-HSA-8953854,6,0.0009775190302614817,pancreas
+Reactome,0,Metabolism Of Amino Acids And Derivatives R-HSA-71291,5,0.006445452666524748,pancreas
+Reactome,0,Signaling By ROBO Receptors R-HSA-376176,4,0.0003765063633242653,pancreas
+Reactome,0,Sphingolipid Metabolism R-HSA-428157,2,0.045966957710234735,pancreas
+Reactome,0,Translation R-HSA-72766,4,0.0005461636015202143,pancreas
+Reactome,0,rRNA Processing R-HSA-72312,5,1.356612752130537e-05,pancreas
+Reactome,0,rRNA Processing In Nucleus And Cytosol R-HSA-8868773,4,0.00024071850264128014,pancreas
+Reactome,2,Axon Guidance R-HSA-422475,7,0.0009001441624672058,pancreas
+Reactome,2,Cellular Response To Starvation R-HSA-9711097,4,0.00014203807062360203,pancreas
+Reactome,2,Cellular Responses To Stimuli R-HSA-8953897,6,0.03149101086928613,pancreas
+Reactome,2,Cellular Responses To Stress R-HSA-2262752,6,0.02892045767597215,pancreas
+Reactome,2,Developmental Biology R-HSA-1266738,12,0.00013171080992029218,pancreas
+Reactome,2,HIV Infection R-HSA-162906,3,0.012749379860225183,pancreas
+Reactome,2,Host Interactions Of HIV Factors R-HSA-162909,3,0.007810703576407275,pancreas
+Reactome,2,Infectious Disease R-HSA-5663205,10,0.00034460190585620595,pancreas
+Reactome,2,Influenza Infection R-HSA-168255,5,8.98012745871636e-05,pancreas
+Reactome,2,Influenza Viral RNA Transcription And Replication R-HSA-168273,5,3.6304409370907144e-06,pancreas
+Reactome,2,Metabolism Of RNA R-HSA-8953854,6,0.0009775190302614817,pancreas
+Reactome,2,Metabolism Of Amino Acids And Derivatives R-HSA-71291,4,0.035818652589016585,pancreas
+Reactome,2,Nervous System Development R-HSA-9675108,7,0.0019017527836955857,pancreas
+Reactome,2,Signaling By ROBO Receptors R-HSA-376176,5,1.356612752130537e-05,pancreas
+Reactome,2,Translation R-HSA-72766,5,2.3241925515111022e-05,pancreas
+Reactome,2,rRNA Processing R-HSA-72312,4,0.0003765063633242653,pancreas
+Reactome,2,rRNA Processing In Nucleus And Cytosol R-HSA-8868773,4,0.00024071850264128014,pancreas
+Reactome,3,APC/C-mediated Degradation Of Cell Cycle Proteins R-HSA-174143,9,3.7099690818514107e-10,pancreas
+Reactome,3,APC/C:Cdc20 Mediated Degradation Of Mitotic Proteins R-HSA-176409,6,3.463420827604185e-07,pancreas
+Reactome,3,APC:Cdc20 Mediated Degradation Of Cell Cycle Proteins Before Cycle Checkpoint Satisfied R-HSA-179419,5,7.473450855878744e-06,pancreas
+Reactome,3,AURKA Activation By TPX2 R-HSA-8854518,5,6.088650315516347e-05,pancreas
+Reactome,3,Activation Of APC/C And APC/C:Cdc20 Mediated Degradation Of Mitotic Proteins R-HSA-176814,7,1.801673120463325e-08,pancreas
+Reactome,3,Unattached Kinetochores Signal Amplification Via A MAD2 Inhibitory Signal R-HSA-141444,14,7.152707360350548e-14,pancreas
+Reactome,3,Anchoring Of Basal Body To Plasma Membrane R-HSA-5620912,3,0.007810703576407275,pancreas
+Reactome,3,Carboxyterminal Post-Translational Modifications Of Tubulin R-HSA-8955332,3,0.004484085891978228,pancreas
+Reactome,3,Cdc20:Phospho-APC/C Mediated Degradation Of Cyclin A R-HSA-174184,5,3.6304409370907144e-06,pancreas
+Reactome,3,Cell Cycle Checkpoints R-HSA-69620,18,6.539847483026401e-14,pancreas
+Reactome,3,Cell Cycle R-HSA-1640170,27,2.4792281466625504e-17,pancreas
+Reactome,3,"Cell Cycle, Mitotic R-HSA-69278",27,3.7455950978989306e-19,pancreas
+Reactome,3,Centrosome Maturation R-HSA-380287,3,0.006086301480561258,pancreas
+Reactome,3,Chaperonin-mediated Protein Folding R-HSA-390466,3,0.022976283396442462,pancreas
+Reactome,3,Cilium Assembly R-HSA-5617833,3,0.012749379860225183,pancreas
+Reactome,3,Cooperation Of Prefoldin And TriC/CCT In Actin And Tubulin Folding R-HSA-389958,3,0.003150027383803861,pancreas
+Reactome,3,Cyclin A/B1/B2 Associated Events During G2/M Transition R-HSA-69273,5,1.356612752130537e-05,pancreas
+Reactome,3,DNA Damage/Telomere Stress Induced Senescence R-HSA-2559586,2,0.045966957710234735,pancreas
+Reactome,3,Deubiquitination R-HSA-5688426,3,0.03426595612492743,pancreas
+Reactome,3,EML4 And NUDC In Mitotic Spindle Formation R-HSA-9648025,14,1.0774805970766359e-13,pancreas
+Reactome,3,Formation Of Tubulin Folding Intermediates By CCT/TriC R-HSA-389960,3,0.003150027383803861,pancreas
+Reactome,3,G0 And Early G1 R-HSA-1538133,3,0.004484085891978228,pancreas
+Reactome,3,G1/S Transition R-HSA-69206,4,0.023071451807876647,pancreas
+Reactome,3,G2/M Transition R-HSA-69275,9,9.26024091425395e-08,pancreas
+Reactome,3,Loss Of Nlp From Mitotic Centrosomes R-HSA-380259,3,0.006086301480561258,pancreas
+Reactome,3,M Phase R-HSA-68886,22,3.9354664065375634e-19,pancreas
+Reactome,3,Metabolism Of Proteins R-HSA-392499,13,0.002686534799870941,pancreas
+Reactome,3,Mitotic Anaphase R-HSA-68882,21,1.7603705913854283e-19,pancreas
+Reactome,3,Mitotic G1 Phase And G1/S Transition R-HSA-453279,5,0.007904509180339707,pancreas
+Reactome,3,Mitotic G2-G2/M Phases R-HSA-453274,9,1.2946087829145745e-07,pancreas
+Reactome,3,Mitotic Metaphase And Anaphase R-HSA-2555396,21,1.7603705913854283e-19,pancreas
+Reactome,3,Mitotic Prometaphase R-HSA-68877,19,5.66349484737847e-18,pancreas
+Reactome,3,Mitotic Prophase R-HSA-68875,6,7.234250294605298e-07,pancreas
+Reactome,3,Mitotic Spindle Checkpoint R-HSA-69618,14,1.0774805970766359e-13,pancreas
+Reactome,3,Nuclear Envelope (NE) Reassembly R-HSA-2995410,8,4.0027105596539406e-08,pancreas
+Reactome,3,Nuclear Envelope Breakdown R-HSA-2980766,5,7.473450855878744e-06,pancreas
+Reactome,3,Organelle Biogenesis And Maintenance R-HSA-1852241,3,0.030392478411752515,pancreas
+Reactome,3,Post-chaperonin Tubulin Folding Pathway R-HSA-389977,3,0.003150027383803861,pancreas
+Reactome,3,Post-translational Protein Modification R-HSA-597592,13,5.8270872941600545e-05,pancreas
+Reactome,3,Protein Folding R-HSA-391251,3,0.022976283396442462,pancreas
+Reactome,3,RHO GTPase Effectors R-HSA-195258,15,1.1747612120185532e-12,pancreas
+Reactome,3,RHO GTPases Activate Formins R-HSA-5663220,14,1.7004668001401344e-13,pancreas
+Reactome,3,Recruitment Of NuMA To Mitotic Centrosomes R-HSA-380320,3,0.006086301480561258,pancreas
+Reactome,3,Regulation Of APC/C Activators Between G1/S And Early Anaphase R-HSA-176408,7,3.770968290138865e-08,pancreas
+Reactome,3,Regulation Of PLK1 Activity At G2/M Transition R-HSA-2565942,6,9.421780930133195e-06,pancreas
+Reactome,3,Regulation Of TP53 Activity R-HSA-5633007,5,0.0009681864303152216,pancreas
+Reactome,3,Regulation Of TP53 Activity Thru Phosphorylation R-HSA-6804756,4,0.004998586807933455,pancreas
+Reactome,3,Resolution Of Sister Chromatid Cohesion R-HSA-2500257,17,2.1811375283118742e-17,pancreas
+Reactome,3,SUMO E3 Ligases SUMOylate Target Proteins R-HSA-3108232,7,2.2631813381888393e-06,pancreas
+Reactome,3,SUMOylation R-HSA-2990846,7,3.131733922123162e-06,pancreas
+Reactome,3,SUMOylation Of DNA Replication Proteins R-HSA-4615885,7,2.5523183376756942e-09,pancreas
+Reactome,3,Sealing Of Nuclear Envelope (NE) By ESCRT-III R-HSA-9668328,3,0.003150027383803861,pancreas
+Reactome,3,Separation Of Sister Chromatids R-HSA-2467813,14,6.712307084531615e-13,pancreas
+Reactome,3,Signal Transduction R-HSA-162582,19,0.0009721835137705031,pancreas
+Reactome,3,Signaling By Rho GTPases R-HSA-194315,18,9.925996579947306e-12,pancreas
+Reactome,3,"Signaling By Rho GTPases, Miro GTPases And RHOBTB3 R-HSA-9716542",18,1.4438437805792733e-11,pancreas
+Reactome,3,TP53 Regulates Transcription Of Cell Cycle Genes R-HSA-6791312,4,0.003390548873886841,pancreas
+Reactome,3,Role Of GTSE1 In G2/M Progression After G2 Checkpoint R-HSA-8852276,4,0.00014203807062360203,pancreas
+Reactome,3,Transcriptional Regulation By TP53 R-HSA-3700989,7,0.0004976353947222338,pancreas
+Reactome,4,Antigen processing-Cross Presentation R-HSA-1236975,3,0.006086301480561258,pancreas
+Reactome,4,Asparagine N-linked Glycosylation R-HSA-446203,3,0.022976283396442462,pancreas
+Reactome,4,Carboxyterminal Post-Translational Modifications Of Tubulin R-HSA-8955332,3,0.004484085891978228,pancreas
+Reactome,4,Cellular Responses To Stimuli R-HSA-8953897,6,0.03149101086928613,pancreas
+Reactome,4,Cellular Responses To Stress R-HSA-2262752,6,0.02892045767597215,pancreas
+Reactome,4,Chaperonin-mediated Protein Folding R-HSA-390466,4,0.002284378595606519,pancreas
+Reactome,4,Class I MHC Mediated Antigen Processing And Presentation R-HSA-983169,4,0.006944525726412908,pancreas
+Reactome,4,Cooperation Of Prefoldin And TriC/CCT In Actin And Tubulin Folding R-HSA-389958,3,0.003150027383803861,pancreas
+Reactome,4,ER-Phagosome Pathway R-HSA-1236974,3,0.003150027383803861,pancreas
+Reactome,4,Formation Of Tubulin Folding Intermediates By CCT/TriC R-HSA-389960,3,0.003150027383803861,pancreas
+Reactome,4,HCMV Early Events R-HSA-9609690,2,0.045966957710234735,pancreas
+Reactome,4,Infectious Disease R-HSA-5663205,8,0.006236915658242818,pancreas
+Reactome,4,Metabolism Of Proteins R-HSA-392499,17,1.199370435529754e-05,pancreas
+Reactome,4,Nuclear Envelope (NE) Reassembly R-HSA-2995410,3,0.030392478411752515,pancreas
+Reactome,4,Post-chaperonin Tubulin Folding Pathway R-HSA-389977,3,0.003150027383803861,pancreas
+Reactome,4,Post-translational Protein Modification R-HSA-597592,11,0.0010926370281948133,pancreas
+Reactome,4,Post-translational Protein Phosphorylation R-HSA-8957275,4,0.025735466062431215,pancreas
+Reactome,4,Protein Folding R-HSA-391251,4,0.002284378595606519,pancreas
+Reactome,4,Regulation Of IGF Transport And Uptake By IGFBPs R-HSA-381426,4,0.03922055641841498,pancreas
+Reactome,4,Sealing Of Nuclear Envelope (NE) By ESCRT-III R-HSA-9668328,3,0.003150027383803861,pancreas
+Reactome,4,Translation R-HSA-72766,3,0.007810703576407275,pancreas
+Reactome,4,Unfolded Protein Response (UPR) R-HSA-381119,6,2.466939709794341e-06,pancreas
+Reactome,5,Glucagon-type Ligand Receptors R-HSA-420092,2,0.045966957710234735,pancreas
+Reactome,5,Integration Of Energy Metabolism R-HSA-163685,3,0.030392478411752515,pancreas
+Reactome,5,Peptide Hormone Metabolism R-HSA-2980736,5,0.001953211072063485,pancreas
+Reactome,5,Regulation Of Insulin Secretion R-HSA-422356,3,0.022976283396442462,pancreas
+Reactome,5,Transport To Golgi And Subsequent Modification R-HSA-948021,2,0.045966957710234735,pancreas
+Reactome,6,Binding And Uptake Of Ligands By Scavenger Receptors R-HSA-2173782,3,0.012749379860225183,pancreas
+Reactome,6,Cellular Responses To Stimuli R-HSA-8953897,6,0.03149101086928613,pancreas
+Reactome,6,Cellular Responses To Stress R-HSA-2262752,6,0.02892045767597215,pancreas
+Reactome,6,FOXO-mediated Transcription R-HSA-9614085,3,0.004484085891978228,pancreas
+Reactome,6,Platelet Degranulation R-HSA-114608,4,0.03277916155183999,pancreas
+Reactome,6,Response To Elevated Platelet Cytosolic Ca2+ R-HSA-76005,4,0.03277916155183999,pancreas
+Reactome,6,Transcriptional Regulation By RUNX3 R-HSA-8878159,2,0.045966957710234735,pancreas
+Reactome,7,G Alpha (Q) Signaling Events R-HSA-416476,4,0.0186157829668706,pancreas
+Reactome,7,Immune System R-HSA-168256,10,0.0417866166812377,pancreas
+Reactome,7,Interleukin-4 And Interleukin-13 Signaling R-HSA-6785807,3,0.04422024799096384,pancreas
+Reactome,7,Ion Transport By P-type ATPases R-HSA-936837,2,0.045966957710234735,pancreas
+Reactome,7,Peptide Hormone Metabolism R-HSA-2980736,5,0.001953211072063485,pancreas
+Reactome,8,Activation Of ATR In Response To Replication Stress R-HSA-176187,10,1.5093485344926223e-11,pancreas
+Reactome,8,Activation Of Pre-Replicative Complex R-HSA-68962,9,7.518059064525778e-11,pancreas
+Reactome,8,Assembly Of Pre-Replicative Complex R-HSA-68867,8,2.936054735523421e-10,pancreas
+Reactome,8,Base Excision Repair R-HSA-73884,7,7.631606304526521e-09,pancreas
+Reactome,8,Cell Cycle Checkpoints R-HSA-69620,10,1.9811242309998598e-05,pancreas
+Reactome,8,Cell Cycle R-HSA-1640170,23,6.758547701870848e-13,pancreas
+Reactome,8,"Cell Cycle, Mitotic R-HSA-69278",21,1.6549157597547632e-12,pancreas
+Reactome,8,Chromosome Maintenance R-HSA-73886,8,2.971445305785198e-06,pancreas
+Reactome,8,DNA Damage Bypass R-HSA-73893,7,3.770968290138865e-08,pancreas
+Reactome,8,DNA Double-Strand Break Repair R-HSA-5693532,7,1.356612752130537e-05,pancreas
+Reactome,8,DNA Repair R-HSA-73894,9,4.320848697757355e-07,pancreas
+Reactome,8,DNA Replication Pre-Initiation R-HSA-69002,9,3.7099690818514107e-10,pancreas
+Reactome,8,DNA Replication R-HSA-69306,16,7.764509223394692e-18,pancreas
+Reactome,8,DNA Strand Elongation R-HSA-69190,13,3.3561574040964384e-17,pancreas
+Reactome,8,Defective Homologous Recombination Repair (HRR) Due To BRCA2 Loss Of Function R-HSA-9701190,4,0.0007896915455599428,pancreas
+Reactome,8,Disease R-HSA-1643685,11,0.02892045767597215,pancreas
+Reactome,8,Diseases Of DNA Repair R-HSA-9675135,4,0.0010271624822384034,pancreas
+Reactome,8,Diseases Of Programmed Cell Death R-HSA-9645723,3,0.007810703576407275,pancreas
+Reactome,8,Dual Incision In GG-NER R-HSA-5696400,6,5.2338315710644516e-08,pancreas
+Reactome,8,Dual Incision In TC-NER R-HSA-6782135,6,5.2338315710644516e-08,pancreas
+Reactome,8,Extension Of Telomeres R-HSA-180786,8,2.4821179584243197e-08,pancreas
+Reactome,8,G1/S Transition R-HSA-69206,15,1.076074518039115e-15,pancreas
+Reactome,8,G1/S-Specific Transcription R-HSA-69205,6,2.466939709794341e-06,pancreas
+Reactome,8,G2/M Checkpoints R-HSA-69481,10,8.64478763957632e-09,pancreas
+Reactome,8,G2/M DNA Damage Checkpoint R-HSA-69473,4,0.0013754933467209742,pancreas
+Reactome,8,Gap-filling DNA Repair Synthesis And Ligation In GG-NER R-HSA-5696397,6,5.2338315710644516e-08,pancreas
+Reactome,8,Gap-filling DNA Repair Synthesis And Ligation In TC-NER R-HSA-6782210,6,5.2338315710644516e-08,pancreas
+Reactome,8,Gene Expression (Transcription) R-HSA-74160,12,0.00020516693699093494,pancreas
+Reactome,8,Generic Transcription Pathway R-HSA-212436,10,0.0013754933467209742,pancreas
+Reactome,8,Global Genome Nucleotide Excision Repair (GG-NER) R-HSA-5696399,6,5.2338315710644516e-08,pancreas
+Reactome,8,HCMV Early Events R-HSA-9609690,2,0.045966957710234735,pancreas
+Reactome,8,HDR Thru Homologous Recombination (HRR) R-HSA-5685942,6,1.9228151559578597e-05,pancreas
+Reactome,8,HDR Thru Homologous Recombination (HRR) Or Single Strand Annealing (SSA) R-HSA-5693567,7,4.313209215378539e-06,pancreas
+Reactome,8,HDR Thru Single Strand Annealing (SSA) R-HSA-5685938,4,0.0005461636015202143,pancreas
+Reactome,8,Homologous DNA Pairing And Strand Exchange R-HSA-5693579,4,0.0007896915455599428,pancreas
+Reactome,8,Homology Directed Repair R-HSA-5693538,7,5.99728311289815e-06,pancreas
+Reactome,8,Impaired BRCA2 Binding To RAD51 R-HSA-9709570,4,0.0005461636015202143,pancreas
+Reactome,8,Interconversion Of Nucleotide Di- And Triphosphates R-HSA-499943,5,7.473450855878744e-06,pancreas
+Reactome,8,Lagging Strand Synthesis R-HSA-69186,7,7.631606304526521e-09,pancreas
+Reactome,8,Leading Strand Synthesis R-HSA-69109,7,2.5523183376756942e-09,pancreas
+Reactome,8,Metabolism Of Nucleotides R-HSA-15869,6,1.9228151559578597e-05,pancreas
+Reactome,8,Mitotic G1 Phase And G1/S Transition R-HSA-453279,15,4.546045755794994e-14,pancreas
+Reactome,8,Nucleotide Excision Repair R-HSA-5696398,6,5.2338315710644516e-08,pancreas
+Reactome,8,Orc1 Removal From Chromatin R-HSA-68949,7,3.770968290138865e-08,pancreas
+Reactome,8,PCNA-Dependent Long Patch Base Excision Repair R-HSA-5651801,6,5.2338315710644516e-08,pancreas
+Reactome,8,Polymerase Switching On C-strand Of Telomere R-HSA-174411,7,7.631606304526521e-09,pancreas
+Reactome,8,Presynaptic Phase Of Homologous DNA Pairing And Strand Exchange R-HSA-5693616,4,0.0005461636015202143,pancreas
+Reactome,8,Processing Of DNA Double-Strand Break Ends R-HSA-5693607,5,0.00017672828243883623,pancreas
+Reactome,8,RNA Polymerase II Transcription R-HSA-73857,10,0.0019487181343187268,pancreas
+Reactome,8,Recognition Of DNA Damage By PCNA-containing Replication Complex R-HSA-110314,7,1.801673120463325e-08,pancreas
+Reactome,8,Regulation Of TP53 Activity R-HSA-5633007,5,0.0009681864303152216,pancreas
+Reactome,8,Regulation Of TP53 Activity Thru Phosphorylation R-HSA-6804756,5,0.0005261309211983919,pancreas
+Reactome,8,Resolution Of AP Sites Via Multiple-Nucleotide Patch Replacement Pathway R-HSA-110373,6,5.2338315710644516e-08,pancreas
+Reactome,8,Resolution Of Abasic Sites (AP Sites) R-HSA-73933,7,2.5523183376756942e-09,pancreas
+Reactome,8,S Phase R-HSA-69242,17,1.3477226564494787e-17,pancreas
+Reactome,8,Switching Of Origins To A Post-Replicative State R-HSA-69052,8,1.5201766811409535e-08,pancreas
+Reactome,8,Synthesis Of DNA R-HSA-69239,16,4.953191714370039e-18,pancreas
+Reactome,8,Telomere C-strand (Lagging Strand) Synthesis R-HSA-174417,7,1.801673120463325e-08,pancreas
+Reactome,8,Telomere Maintenance R-HSA-157579,8,2.4821179584243197e-08,pancreas
+Reactome,8,Termination Of Translesion DNA Synthesis R-HSA-5656169,6,1.43601249468561e-07,pancreas
+Reactome,8,Transcription-Coupled Nucleotide Excision Repair (TC-NER) R-HSA-6781827,6,5.2338315710644516e-08,pancreas
+Reactome,8,Transcriptional Regulation By TP53 R-HSA-3700989,6,0.0031057690633469483,pancreas
+Reactome,8,Translesion Synthesis By Y Family DNA Polymerases Bypasses Lesions On DNA Template R-HSA-110313,6,1.43601249468561e-07,pancreas
+Reactome,9,Diseases Of Glycosylation R-HSA-3781865,3,0.030392478411752515,pancreas
+Reactome,9,Extracellular Matrix Organization R-HSA-1474244,5,0.045966957710234735,pancreas
+Reactome,9,Hemostasis R-HSA-109582,11,6.188113207635143e-05,pancreas
+Reactome,9,Muscle Contraction R-HSA-397014,4,0.030392478411752515,pancreas
+Reactome,9,Non-integrin membrane-ECM Interactions R-HSA-3000171,3,0.007810703576407275,pancreas
+Reactome,9,"Platelet Activation, Signaling And Aggregation R-HSA-76002",7,0.0009001441624672058,pancreas
+Reactome,9,Platelet Degranulation R-HSA-114608,6,0.0008817413775602636,pancreas
+Reactome,9,Response To Elevated Platelet Cytosolic Ca2+ R-HSA-76005,6,0.0008817413775602636,pancreas
+Hallmark,0,FATTY_ACID_METABOLISM,4,0.030928652406520193,pancreas
+Hallmark,0,GLYCOLYSIS,6,0.00557901495729854,pancreas
+Hallmark,0,HYPOXIA,8,0.0008172204726337995,pancreas
+Hallmark,0,MTORC1_SIGNALING,8,0.0003017961669535587,pancreas
+Hallmark,0,OXIDATIVE_PHOSPHORYLATION,3,0.044270174882822706,pancreas
+Hallmark,3,E2F_TARGETS,21,2.7757719453449962e-14,pancreas
+Hallmark,3,G2M_CHECKPOINT,27,2.604146233179423e-24,pancreas
+Hallmark,3,MITOTIC_SPINDLE,15,1.0566786618512302e-13,pancreas
+Hallmark,4,MTORC1_SIGNALING,5,0.044270174882822706,pancreas
+Hallmark,4,PANCREAS_BETA_CELLS,6,0.0003017961669535587,pancreas
+Hallmark,4,UNFOLDED_PROTEIN_RESPONSE,7,1.9322658915889383e-05,pancreas
+Hallmark,5,KRAS_SIGNALING_UP,5,0.044270174882822706,pancreas
+Hallmark,5,PANCREAS_BETA_CELLS,5,0.002821183532672001,pancreas
+Hallmark,6,P53_PATHWAY,5,0.026808273328752266,pancreas
+Hallmark,7,OXIDATIVE_PHOSPHORYLATION,3,0.044270174882822706,pancreas
+Hallmark,8,DNA_REPAIR,11,1.1087655950633068e-12,pancreas
+Hallmark,8,E2F_TARGETS,28,7.148147803043643e-24,pancreas
+Hallmark,8,G2M_CHECKPOINT,11,4.841766257743256e-05,pancreas
+Hallmark,8,MTORC1_SIGNALING,6,0.01049982285617254,pancreas
+Hallmark,8,MYC_TARGETS_V1,15,8.518364259037186e-14,pancreas
+Hallmark,8,MYC_TARGETS_V2,4,0.002192630147582717,pancreas
+Hallmark,9,EPITHELIAL_MESENCHYMAL_TRANSITION,9,0.0007251660185337613,pancreas
+Hallmark,9,P53_PATHWAY,5,0.026808273328752266,pancreas
+Hallmark,9,TNFA_SIGNALING_VIA_NFKB,6,0.014881080820913467,pancreas
+GO_BP,0,DNA-templated Transcription (GO:0006351),4,0.01450966923785751,bonemarrow
+GO_BP,0,NADH Dehydrogenase Complex Assembly (GO:0010257),3,0.02014604417246456,bonemarrow
+GO_BP,0,Aerobic Electron Transport Chain (GO:0019646),8,4.161470764884866e-08,bonemarrow
+GO_BP,0,Aerobic Respiration (GO:0009060),4,0.002198589386349958,bonemarrow
+GO_BP,0,Cellular Respiration (GO:0045333),8,1.3355900226982673e-07,bonemarrow
+GO_BP,0,Energy Derivation By Oxidation Of Organic Compounds (GO:0015980),4,0.002198589386349958,bonemarrow
+GO_BP,0,Mitochondrial ATP Synthesis Coupled Electron Transport (GO:0042775),8,4.161470764884866e-08,bonemarrow
+GO_BP,0,Mitochondrial Gene Expression (GO:0140053),4,0.012785192735181918,bonemarrow
+GO_BP,0,Mitochondrial Respiratory Chain Complex I Assembly (GO:0032981),3,0.02014604417246456,bonemarrow
+GO_BP,0,Mitochondrial Respiratory Chain Complex Assembly (GO:0033108),3,0.028178526964441626,bonemarrow
+GO_BP,0,Mitochondrial Translation (GO:0032543),4,0.01450966923785751,bonemarrow
+GO_BP,0,Oxidative Phosphorylation (GO:0006119),4,0.0015554326435377756,bonemarrow
+GO_BP,0,Translation (GO:0006412),4,0.021546044569947,bonemarrow
+GO_BP,1,Cellular Response To Hormone Stimulus (GO:0032870),4,0.018113163462020025,bonemarrow
+GO_BP,1,Erythrocyte Differentiation (GO:0030218),4,0.01046760104865449,bonemarrow
+GO_BP,1,Hydrogen Peroxide Catabolic Process (GO:0042744),3,0.02014604417246456,bonemarrow
+GO_BP,1,Intracellular Iron Ion Homeostasis (GO:0006879),3,0.02487101689462197,bonemarrow
+GO_BP,2,Cellular Response To Metal Ion (GO:0071248),4,0.04896839733576249,bonemarrow
+GO_BP,2,Cellular Response To Oxidative Stress (GO:0034599),3,0.028178526964441626,bonemarrow
+GO_BP,3,B Cell Activation (GO:0042113),5,0.004542909040344611,bonemarrow
+GO_BP,3,B Cell Differentiation (GO:0030183),3,0.028178526964441626,bonemarrow
+GO_BP,3,B Cell Receptor Signaling Pathway (GO:0050853),6,5.604175643434574e-05,bonemarrow
+GO_BP,3,Antigen Receptor-Mediated Signaling Pathway (GO:0050851),6,0.0008207525182803198,bonemarrow
+GO_BP,3,Lymphocyte Differentiation (GO:0030098),4,0.01450966923785751,bonemarrow
+GO_BP,3,Regulation Of B Cell Proliferation (GO:0030888),3,0.04004145829833849,bonemarrow
+GO_BP,3,Regulation Of Insulin Receptor Signaling Pathway (GO:0046626),3,0.017866293595115535,bonemarrow
+GO_BP,3,Regulation Of Signal Transduction (GO:0009966),4,0.037877518465528906,bonemarrow
+GO_BP,4,RNA Metabolic Process (GO:0016070),3,0.028178526964441626,bonemarrow
+GO_BP,4,Antibacterial Humoral Response (GO:0019731),3,0.02014604417246456,bonemarrow
+GO_BP,4,Antimicrobial Humoral Response (GO:0019730),5,0.01046760104865449,bonemarrow
+GO_BP,4,Defense Response To Gram-negative Bacterium (GO:0050829),6,0.0002139721142336772,bonemarrow
+GO_BP,4,Defense Response To Gram-positive Bacterium (GO:0050830),4,0.0064495097480145895,bonemarrow
+GO_BP,4,Defense Response To Bacterium (GO:0042742),8,0.00021077369673280669,bonemarrow
+GO_BP,4,Macromolecule Catabolic Process (GO:0009057),4,0.0064495097480145895,bonemarrow
+GO_BP,4,Positive Regulation Of Tumor Necrosis Factor Production (GO:0032760),3,0.04004145829833849,bonemarrow
+GO_BP,4,Positive Regulation Of Tumor Necrosis Factor Superfamily Cytokine Production (GO:1903557),3,0.04004145829833849,bonemarrow
+GO_BP,4,Proteolysis (GO:0006508),7,0.001769615465167521,bonemarrow
+GO_BP,4,Response To Endoplasmic Reticulum Stress (GO:0034976),3,0.04004145829833849,bonemarrow
+GO_BP,5,Immunoglobulin Mediated Immune Response (GO:0016064),4,0.0015554326435377756,bonemarrow
+GO_BP,5,Phagocytosis (GO:0006909),4,0.02014604417246456,bonemarrow
+GO_BP,5,Positive Regulation Of Cytokine Production (GO:0001819),6,0.02487101689462197,bonemarrow
+GO_BP,5,Positive Regulation Of Interleukin-6 Production (GO:0032755),5,0.0008133487644639731,bonemarrow
+GO_BP,5,Regulation Of Interleukin-6 Production (GO:0032675),5,0.0036893444331208406,bonemarrow
+GO_BP,6,Central Nervous System Development (GO:0007417),4,0.02786636791004393,bonemarrow
+GO_BP,6,Negative Regulation Of DNA-templated Transcription (GO:0045892),8,0.03930279116605762,bonemarrow
+GO_BP,6,Negative Regulation Of Transcription By RNA Polymerase II (GO:0000122),7,0.04523010867141422,bonemarrow
+GO_BP,6,Positive Regulation Of DNA-templated Transcription (GO:0045893),10,0.028011956403531428,bonemarrow
+GO_BP,6,Positive Regulation Of Gene Expression (GO:0010628),6,0.04004145829833849,bonemarrow
+GO_BP,6,Positive Regulation Of Nucleic Acid-Templated Transcription (GO:1903508),7,0.018113163462020025,bonemarrow
+GO_BP,6,Regulation Of DNA-templated Transcription (GO:0006355),10,0.04467590308444139,bonemarrow
+GO_BP,6,Regulation Of Bone Mineralization (GO:0030500),3,0.017866293595115535,bonemarrow
+GO_BP,7,DNA Damage Response (GO:0006974),5,0.01450966923785751,bonemarrow
+GO_BP,7,DNA Metabolic Process (GO:0006259),6,0.0005537103327698166,bonemarrow
+GO_BP,7,DNA Repair (GO:0006281),6,0.00012586329269566936,bonemarrow
+GO_BP,7,Chromatin Organization (GO:0006325),4,0.021546044569947,bonemarrow
+GO_BP,7,"Negative Regulation Of Gene Expression, Epigenetic (GO:0045814)",3,0.017866293595115535,bonemarrow
+GO_BP,7,Regulation Of DNA Metabolic Process (GO:0051052),3,0.0357590312602565,bonemarrow
+GO_BP,8,Integrated Stress Response Signaling (GO:0140467),3,0.017866293595115535,bonemarrow
+GO_BP,8,Organelle Assembly (GO:0070925),4,0.04004145829833849,bonemarrow
+GO_BP,8,Positive Regulation Of miRNA Metabolic Process (GO:2000630),3,0.028178526964441626,bonemarrow
+GO_BP,8,Positive Regulation Of miRNA Transcription (GO:1902895),3,0.028178526964441626,bonemarrow
+GO_BP,8,Positive Regulation Of Nucleic Acid-Templated Transcription (GO:1903508),7,0.018113163462020025,bonemarrow
+GO_BP,8,Regulation Of DNA-templated Transcription (GO:0006355),11,0.02014604417246456,bonemarrow
+GO_BP,9,ERAD Pathway (GO:0036503),3,0.017866293595115535,bonemarrow
+GO_BP,9,mRNA Processing (GO:0006397),3,0.02014604417246456,bonemarrow
+GO_BP,9,"mRNA Splicing, Via Spliceosome (GO:0000398)",3,0.017866293595115535,bonemarrow
+GO_BP,9,Response To Endoplasmic Reticulum Stress (GO:0034976),4,0.008273800805496827,bonemarrow
+GO_BP,10,Apical Junction Assembly (GO:0043297),3,0.02487101689462197,bonemarrow
+GO_BP,10,Homotypic Cell-Cell Adhesion (GO:0034109),4,0.012785192735181918,bonemarrow
+GO_BP,10,Platelet Aggregation (GO:0070527),4,0.008273800805496827,bonemarrow
+GO_BP,10,Positive Regulation Of GTPase Activity (GO:0043547),5,0.02811508542301861,bonemarrow
+GO_BP,10,Positive Regulation Of Cytoskeleton Organization (GO:0051495),3,0.0357590312602565,bonemarrow
+GO_BP,10,Positive Regulation Of Hydrolase Activity (GO:0051345),5,0.02170662200212991,bonemarrow
+GO_BP,10,Positive Regulation Of Supramolecular Fiber Organization (GO:1902905),3,0.04004145829833849,bonemarrow
+GO_BP,10,Regulation Of GTPase Activity (GO:0043087),5,0.02014604417246456,bonemarrow
+GO_BP,10,Supramolecular Fiber Organization (GO:0097435),5,0.04523010867141422,bonemarrow
+GO_BP,11,Antigen Receptor-Mediated Signaling Pathway (GO:0050851),4,0.02786636791004393,bonemarrow
+Reactome,0,Chromosome Maintenance R-HSA-73886,3,0.038960929713442775,bonemarrow
+Reactome,0,Complex I Biogenesis R-HSA-6799198,4,0.0014768685232754535,bonemarrow
+Reactome,0,Metabolism R-HSA-1430728,14,0.007340196441444404,bonemarrow
+Reactome,0,Metabolism Of RNA R-HSA-8953854,5,0.015928679466910695,bonemarrow
+Reactome,0,Metabolism Of Nucleotides R-HSA-15869,3,0.022621984660020196,bonemarrow
+Reactome,0,Mitochondrial Translation R-HSA-5368287,4,0.0026427972466002685,bonemarrow
+Reactome,0,Mitochondrial Translation Elongation R-HSA-5389840,4,0.0026427972466002685,bonemarrow
+Reactome,0,Mitochondrial Translation Initiation R-HSA-5368286,4,0.002042436542057625,bonemarrow
+Reactome,0,Mitochondrial Translation Termination R-HSA-5419276,4,0.002042436542057625,bonemarrow
+Reactome,0,Respiratory Electron Transport R-HSA-611105,8,2.5930389127215283e-07,bonemarrow
+Reactome,0,"Respiratory Electron Transport, ATP Synthesis By Chemiosmotic Coupling, Heat Production By Uncoupling Proteins R-HSA-163200",8,3.6638638984488346e-07,bonemarrow
+Reactome,0,Telomere Maintenance R-HSA-157579,3,0.00855848016004305,bonemarrow
+Reactome,0,Citric Acid (TCA) Cycle And Respiratory Electron Transport R-HSA-1428517,8,4.956171116276077e-06,bonemarrow
+Reactome,0,Transcriptional Regulation By TP53 R-HSA-3700989,4,0.04170967291645769,bonemarrow
+Reactome,0,Translation R-HSA-72766,4,0.008933252404279333,bonemarrow
+Reactome,0,rRNA Processing R-HSA-72312,3,0.022621984660020196,bonemarrow
+Reactome,0,rRNA Processing In Nucleus And Cytosol R-HSA-8868773,3,0.022621984660020196,bonemarrow
+Reactome,2,ESR-mediated Signaling R-HSA-8939211,5,0.0005573275092771641,bonemarrow
+Reactome,2,Estrogen-dependent Gene Expression R-HSA-9018519,4,0.0006038196686175815,bonemarrow
+Reactome,2,Signaling By Nuclear Receptors R-HSA-9006931,6,0.0017976913537028165,bonemarrow
+Reactome,3,Antigen Activates B Cell Receptor Leading To Second Messenger Generation R-HSA-983695,3,0.00855848016004305,bonemarrow
+Reactome,3,Signaling By B Cell Receptor (BCR) R-HSA-983705,3,0.011307343414876773,bonemarrow
+Reactome,4,Antimicrobial Peptides R-HSA-6803157,5,0.0005573275092771641,bonemarrow
+Reactome,4,Cytokine Signaling In Immune System R-HSA-1280215,8,0.029155469563334247,bonemarrow
+Reactome,4,Immune System R-HSA-168256,22,5.7358962453214476e-06,bonemarrow
+Reactome,4,Innate Immune System R-HSA-168249,15,3.931309575628807e-05,bonemarrow
+Reactome,4,Neutrophil Degranulation R-HSA-6798695,13,5.7358962453214476e-06,bonemarrow
+Reactome,4,Signaling By Interleukins R-HSA-449147,7,0.018305205063324382,bonemarrow
+Reactome,5,Adaptive Immune System R-HSA-1280218,9,0.005075600476465871,bonemarrow
+Reactome,5,Cell Surface Interactions At Vascular Wall R-HSA-202733,5,0.01778624892060687,bonemarrow
+Reactome,5,Immune System R-HSA-168256,22,5.7358962453214476e-06,bonemarrow
+Reactome,5,Immunoregulatory Interactions Between A Lymphoid And A non-Lymphoid Cell R-HSA-198933,5,0.00855848016004305,bonemarrow
+Reactome,5,Innate Immune System R-HSA-168249,13,0.0008464530179063484,bonemarrow
+Reactome,5,Neutrophil Degranulation R-HSA-6798695,10,0.0012975563378509515,bonemarrow
+Reactome,7,Unattached Kinetochores Signal Amplification Via A MAD2 Inhibitory Signal R-HSA-141444,4,0.0032541550371438543,bonemarrow
+Reactome,7,Cell Cycle Checkpoints R-HSA-69620,6,0.0001323167032807793,bonemarrow
+Reactome,7,Cell Cycle R-HSA-1640170,12,1.208413154734279e-07,bonemarrow
+Reactome,7,"Cell Cycle, Mitotic R-HSA-69278",11,1.1900568522659715e-07,bonemarrow
+Reactome,7,Cellular Senescence R-HSA-2559583,3,0.018839246195841555,bonemarrow
+Reactome,7,Chromosome Maintenance R-HSA-73886,4,0.005170018446209378,bonemarrow
+Reactome,7,DNA Repair R-HSA-73894,3,0.03292826774086695,bonemarrow
+Reactome,7,EML4 And NUDC In Mitotic Spindle Formation R-HSA-9648025,4,0.0032541550371438543,bonemarrow
+Reactome,7,Epigenetic Regulation Of Gene Expression R-HSA-212165,3,0.018839246195841555,bonemarrow
+Reactome,7,Gene Expression (Transcription) R-HSA-74160,8,0.04563274358710849,bonemarrow
+Reactome,7,M Phase R-HSA-68886,8,5.7358962453214476e-06,bonemarrow
+Reactome,7,Mitotic Anaphase R-HSA-68882,8,4.43545654337171e-07,bonemarrow
+Reactome,7,Mitotic Metaphase And Anaphase R-HSA-2555396,8,4.43545654337171e-07,bonemarrow
+Reactome,7,Mitotic Prometaphase R-HSA-68877,4,0.008933252404279333,bonemarrow
+Reactome,7,Mitotic Spindle Checkpoint R-HSA-69618,5,0.00041852000786118406,bonemarrow
+Reactome,7,Processing Of Capped Intron-Containing Pre-mRNA R-HSA-72203,3,0.02773760529005933,bonemarrow
+Reactome,7,RHO GTPases Activate Formins R-HSA-5663220,4,0.012475393719631555,bonemarrow
+Reactome,7,Resolution Of Sister Chromatid Cohesion R-HSA-2500257,4,0.0032541550371438543,bonemarrow
+Reactome,7,Separation Of Sister Chromatids R-HSA-2467813,5,0.00041852000786118406,bonemarrow
+Reactome,7,Transcriptional Regulation By AP-2 (TFAP2) Family Of Transcription Factors R-HSA-8864260,3,0.00855848016004305,bonemarrow
+Reactome,8,ESR-mediated Signaling R-HSA-8939211,3,0.038960929713442775,bonemarrow
+Reactome,8,Estrogen-dependent Gene Expression R-HSA-9018519,3,0.00855848016004305,bonemarrow
+Reactome,8,Fc Epsilon Receptor (FCERI) Signaling R-HSA-2454202,3,0.02773760529005933,bonemarrow
+Reactome,8,Intracellular Signaling By Second Messengers R-HSA-9006925,4,0.03354394286736565,bonemarrow
+Reactome,8,NGF-stimulated Transcription R-HSA-9031628,4,0.0026427972466002685,bonemarrow
+Reactome,8,Nuclear Events (Kinase And Transcription Factor Activation) R-HSA-198725,4,0.006616437011595573,bonemarrow
+Reactome,8,Signaling By NTRK1 (TRKA) R-HSA-187037,5,0.002359581005165182,bonemarrow
+Reactome,8,Signaling By NTRKs R-HSA-166520,5,0.002643800952239136,bonemarrow
+Reactome,8,Signaling By Receptor Tyrosine Kinases R-HSA-9006934,7,0.011307343414876773,bonemarrow
+Reactome,8,Transcriptional Regulation By TP53 R-HSA-3700989,5,0.00855848016004305,bonemarrow
+Reactome,9,Cellular Response To Chemical Stress R-HSA-9711123,3,0.022621984660020196,bonemarrow
+Reactome,9,Cellular Responses To Stimuli R-HSA-8953897,7,0.005075600476465871,bonemarrow
+Reactome,9,Cellular Responses To Stress R-HSA-2262752,7,0.0034042221181409776,bonemarrow
+Reactome,9,EPH-Ephrin Signaling R-HSA-2682334,3,0.02773760529005933,bonemarrow
+Reactome,9,Interleukin-12 Family Signaling R-HSA-447115,3,0.022621984660020196,bonemarrow
+Reactome,9,Interleukin-12 Signaling R-HSA-9020591,3,0.022621984660020196,bonemarrow
+Reactome,9,Metabolism Of RNA R-HSA-8953854,5,0.015928679466910695,bonemarrow
+Reactome,9,Processing Of Capped Intron-Containing Pre-mRNA R-HSA-72203,4,0.0032541550371438543,bonemarrow
+Reactome,9,Smooth Muscle Contraction R-HSA-445355,3,0.03292826774086695,bonemarrow
+Reactome,9,Unfolded Protein Response (UPR) R-HSA-381119,4,0.0014768685232754535,bonemarrow
+Reactome,9,mRNA Splicing - Major Pathway R-HSA-72163,3,0.011307343414876773,bonemarrow
+Reactome,9,mRNA Splicing R-HSA-72172,3,0.015340627228126296,bonemarrow
+Reactome,10,Cell Junction Organization R-HSA-446728,4,0.005170018446209378,bonemarrow
+Reactome,10,Cell-Cell Communication R-HSA-1500931,4,0.010906026128120425,bonemarrow
+Reactome,10,Diseases Of Signal Transduction By Growth Factor Receptors And Second Messengers R-HSA-5663202,6,0.003980423253058251,bonemarrow
+Reactome,10,G Alpha (Q) Signaling Events R-HSA-416476,4,0.03042775945814387,bonemarrow
+Reactome,10,Hemostasis R-HSA-109582,15,6.434234892995521e-06,bonemarrow
+Reactome,10,Neutrophil Degranulation R-HSA-6798695,7,0.045279165930201495,bonemarrow
+Reactome,10,"Platelet Activation, Signaling And Aggregation R-HSA-76002",13,2.3945940814424365e-07,bonemarrow
+Reactome,10,Platelet Degranulation R-HSA-114608,9,5.7358962453214476e-06,bonemarrow
+Reactome,10,Response To Elevated Platelet Cytosolic Ca2+ R-HSA-76005,9,5.7358962453214476e-06,bonemarrow
+Hallmark,0,DNA_REPAIR,3,0.025437408416739415,bonemarrow
+Hallmark,0,E2F_TARGETS,6,0.007764621940926775,bonemarrow
+Hallmark,0,MYC_TARGETS_V1,10,1.8787658792000235e-10,bonemarrow
+Hallmark,0,MYC_TARGETS_V2,3,0.025437408416739415,bonemarrow
+Hallmark,0,OXIDATIVE_PHOSPHORYLATION,8,8.164088386134563e-07,bonemarrow
+Hallmark,1,APOPTOSIS,4,0.04062932129982613,bonemarrow
+Hallmark,1,HEME_METABOLISM,14,1.0907413224209559e-08,bonemarrow
+Hallmark,1,P53_PATHWAY,4,0.048615283289179384,bonemarrow
+Hallmark,2,P53_PATHWAY,5,0.011988502171873942,bonemarrow
+Hallmark,5,ALLOGRAFT_REJECTION,6,0.009736893002612365,bonemarrow
+Hallmark,7,E2F_TARGETS,16,9.14438594050429e-15,bonemarrow
+Hallmark,7,G2M_CHECKPOINT,8,6.782998152859389e-07,bonemarrow
+Hallmark,8,APOPTOSIS,5,0.009736893002612365,bonemarrow
+Hallmark,8,HYPOXIA,5,0.0391088657056948,bonemarrow
+Hallmark,8,TNFA_SIGNALING_VIA_NFKB,7,0.009736893002612365,bonemarrow
+Hallmark,8,UV_RESPONSE_UP,4,0.0391088657056948,bonemarrow
+Hallmark,9,MTORC1_SIGNALING,5,0.0391088657056948,bonemarrow
+Hallmark,9,UNFOLDED_PROTEIN_RESPONSE,3,0.03032331425777672,bonemarrow
+Hallmark,10,APICAL_JUNCTION,5,0.009353898435089601,bonemarrow
+Hallmark,10,COAGULATION,5,0.009736893002612365,bonemarrow
+Hallmark,11,EPITHELIAL_MESENCHYMAL_TRANSITION,5,0.0391088657056948,bonemarrow
+Hallmark,11,KRAS_SIGNALING_UP,5,0.0391088657056948,bonemarrow
