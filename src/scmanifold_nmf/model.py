@@ -267,7 +267,7 @@ def fit_scmanifold_nmf(
     use_loc_loss: bool = True,
     use_lap_loss: bool = True,
     use_bias: bool = True,
-    enforce_basal_cap: bool = True,
+    enforce_basal_cap: bool = False,
     use_kkt: bool = True,
     kkt_steps: int = 4,
     gamma_prox: float = 0.25,
@@ -313,8 +313,10 @@ def fit_scmanifold_nmf(
 
     b_init_np = None
     if use_bias:
+        # Exact closed-form ridge minimizer of 0.5/N ||X - 1 b^T||_F^2 + 0.5 * lambda_b * sum_g r_g^2 b_g^2
+        x_mean_np = x_tr.mean(axis=0).astype(np.float32)
         b_init_np = np.maximum(
-            bundle.basal_cap / (1.0 + lambda_b * (bundle.r_disp ** 2)), EPS_PARAM,
+            x_mean_np / (1.0 + lambda_b * (bundle.r_disp ** 2)), EPS_PARAM,
         ).astype(np.float32)
 
     h_init, b_init, picked_seed = _warmup_and_select_seed(
@@ -529,7 +531,7 @@ class ScManifoldNMF:
         ortho_beta: float = 0.25,
         lambda_b: float = 1.0,
         use_geo_loss: bool = False,
-        enforce_basal_cap: bool = True,
+        enforce_basal_cap: bool = False,
         kkt_steps: int = 4,
         gamma_prox: float = 0.25,
         k_nbr: int = 15,

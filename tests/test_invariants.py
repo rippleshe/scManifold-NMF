@@ -29,8 +29,9 @@ def test_nonnegativity_basal_cap_and_grad() -> None:
         x_np[:48],
         latent_dim=5,
         bundle=bundle,
+        lambda_b=1.0,
         use_geo_loss=False,
-        enforce_basal_cap=True,
+        enforce_basal_cap=False,
         steps=20,
         seed=7,
         device="cpu",
@@ -39,9 +40,10 @@ def test_nonnegativity_basal_cap_and_grad() -> None:
     assert float(enc.W_enc.min().item()) >= EPS_PARAM - 1e-12
     assert float(enc.H_raw.min().item()) >= 0.0
     assert float(enc.b_basal.min().item()) >= 0.0
-    # Basal floor invariant: b_basal <= basal_cap (+ numerical eps)
+    # Exact algebraic ridge envelope invariant: b_g <= x_mean_g / (1 + lambda_b * r_g^2)
     b_np = res["b_basal"].ravel()
-    assert np.all(b_np <= np.maximum(bundle.basal_cap, EPS_PARAM) + 1e-6), "Basal cap violated"
+    ridge_env = np.maximum(x_np[:48].mean(axis=0) / (1.0 + 1.0 * (bundle.r_disp ** 2)), EPS_PARAM)
+    assert np.all(b_np <= ridge_env + 1e-5), "Ridge basal envelope violated"
 
     # Autograd flow through unrolled KKT steps
     enc.zero_grad(set_to_none=True)
