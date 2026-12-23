@@ -23,7 +23,34 @@ from mf_models import (
     _scale_match_init_fast,
     fit_graph_kkt_mu,
     fit_graph_kkt_v3,
+    fit_scmanifold_minimal,
 )
+
+V4_ABLATIONS = (
+    "Gold-3P",
+    "3P-PCA50",
+    "3P-1Pass",
+    "3P-NoKKT",
+    "3P-NoGeo",
+    "3P-NoLoc",
+    "3P-NoLap",
+    "3P-NoBias",
+    "3P-SeedNNDSVD",
+    "3P-MedGate",
+)
+
+_V4_VAR_FLAGS = {
+    "Gold-3P": {},
+    "3P-PCA50": {"graph_mode": "pca50"},
+    "3P-1Pass": {"graph_mode": "zero_pca_1pass"},
+    "3P-NoKKT": {"use_kkt": False},
+    "3P-NoGeo": {"w_geo": 0.0},
+    "3P-NoLoc": {"w_loc": 0.0},
+    "3P-NoLap": {"w_lap": 0.0},
+    "3P-NoBias": {"use_bias": False},
+    "3P-SeedNNDSVD": {"seed_mode": "nndsvd"},
+    "3P-MedGate": {"alpha_hk": 0.08},
+}
 
 
 def fit_ablation_variant(
@@ -32,6 +59,7 @@ def fit_ablation_variant(
     x_val: np.ndarray | None = None,
     latent_dim: int = 10,
     graph: dict | None = None,
+    bundle: dict | None = None,
     graph_gamma: float = 10.0,
     ortho_beta: float = 0.25,
     joint_rounds: int = 400,
@@ -39,8 +67,33 @@ def fit_ablation_variant(
     seed: int = 42,
     device: str | None = None,
     v3_params: dict[str, float] | None = None,
+    v4_params: dict[str, float] | None = None,
 ) -> dict:
-    """Run controlled single-component ablation for v1 and v3 Graph-KKT-MU variants."""
+    """Run controlled single-component ablation for v1, v3, and Route A (v4) variants."""
+    if variant in _V4_VAR_FLAGS:
+        vp4 = v4_params or {}
+        flags = _V4_VAR_FLAGS[variant]
+        gmode = str(flags.get("graph_mode", "zero_pca_2pass"))
+        return fit_scmanifold_minimal(
+            x_train,
+            x_val,
+            latent_dim=latent_dim,
+            bundle=(bundle if gmode != "pca50" else None),
+            graph=(graph if gmode == "pca50" else None),
+            graph_mode=gmode,
+            lambda_man=float(vp4.get("lambda_man", 0.85)),
+            ortho_beta=float(vp4.get("ortho_beta", 0.40)),
+            lambda_b=float(vp4.get("lambda_b", 1.0)),
+            alpha_hk=float(flags.get("alpha_hk", 0.0)),
+            w_loc=float(flags.get("w_loc", 1.0)),
+            w_geo=float(flags.get("w_geo", 1.0)),
+            w_lap=float(flags.get("w_lap", 1.0)),
+            use_bias=bool(flags.get("use_bias", True)),
+            use_kkt=bool(flags.get("use_kkt", True)),
+            seed_mode=str(flags.get("seed_mode", "auto")),
+            seed=seed,
+            device=device,
+        )
     if variant == "Graph-KKT-v1":
         return fit_graph_kkt_mu(x_train, x_val, latent_dim, graph=graph, graph_gamma=graph_gamma, ortho_beta=ortho_beta, kkt_steps=2, joint_rounds=joint_rounds, eval_every=eval_every, seed=seed, device=device)
     if variant in ("Graph-KKT-v3", "v3-NoStage2", "v3-NoKKT", "v3-NoBias", "v3-NoGeo", "v3-NoLoc", "v3-NoLap", "v3-SeedNNDSVD"):
