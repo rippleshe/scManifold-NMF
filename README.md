@@ -112,6 +112,7 @@ python figures/Fig5_biological_case_studies.py
 
 ## Documentation Index
 
+- [ISMB2027\_paper\_core.md](manuscript/ISMB2027_paper_core.md): ISMB/ECCB 2027 简洁中文论文核心稿（英文标题与章节、纯学术表述、对应 Fig. 1–5）
 - [核心叙事.md](核心叙事.md): ISMB/ECCB 2027 论文定位、9 页写作结构与图表索引、全套实测与坦诚边界
 - [figures/README.md](figures/README.md): 5 张 *Bioinformatics* 178 mm 双栏出版主图清单、脚本与预检状态
 - [data/README.md](data/README.md): 5 套真实数据集与 3 套通路库的公开出处及零泄露预处理说明
