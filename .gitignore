@@ -1,17 +1,17 @@
-# 大型原始与预处理单细胞数据（防触发 GitHub 100 MB 单文件限制）
-data/
-
-# 历史归档
-.archive/
-
-# 大型嵌入缓存与重复时间戳导出（仅保留轻量 CSV 实测指标表与主目录出版图）
-results*/**/*.npz
-*.npz
-figures/exported/
-
-# Python 缓存与运行临时文件
+# Python / packaging
 __pycache__/
 *.py[cod]
+*.egg-info/
+src/*.egg-info/
+dist/
+build/
+
+# Large local datasets & caches (track only data/README.md)
+data/*
+!data/README.md
+
+# Local archives & OS artifacts
+.archive/
 *.log
 .DS_Store
 Thumbs.db

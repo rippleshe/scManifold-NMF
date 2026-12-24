@@ -10,6 +10,7 @@ from .model import (
     fit_scmanifold_nmf,
     infer_oos,
     infer_sparse_csr_cpu,
+    l1_normalize_ch,
 )
 
 __all__ = [
@@ -22,5 +23,6 @@ __all__ = [
     "fit_scmanifold_nmf",
     "infer_oos",
     "infer_sparse_csr_cpu",
+    "l1_normalize_ch",
 ]
-__version__ = "0.5.0"
+__version__ = "1.0.0"
