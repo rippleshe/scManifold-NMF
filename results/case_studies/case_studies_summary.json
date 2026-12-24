@@ -1,0 +1,112 @@
+{
+  "pancreas": {
+    "metrics": {
+      "scManifold-NMF": {
+        "knn_pres": 0.5396,
+        "geodesic_r": 0.8753,
+        "c_dpt_rho": 0.9403,
+        "offdiag_cos": 0.1372,
+        "hk_contam_ge4": 0,
+        "ora_uniq": 360
+      },
+      "cNMF": {
+        "knn_pres": 0.4332,
+        "geodesic_r": 0.7275,
+        "c_dpt_rho": 0.9514,
+        "offdiag_cos": 0.2088,
+        "hk_contam_ge4": 4,
+        "ora_uniq": 188
+      },
+      "scHPF": {
+        "knn_pres": 0.3858,
+        "geodesic_r": 0.6816,
+        "c_dpt_rho": 0.9277,
+        "offdiag_cos": 0.1756,
+        "hk_contam_ge4": 4,
+        "ora_uniq": 104
+      },
+      "scPNMF": {
+        "knn_pres": 0.3959,
+        "geodesic_r": 0.8733,
+        "c_dpt_rho": 0.9282,
+        "offdiag_cos": 0.0441,
+        "hk_contam_ge4": 0,
+        "ora_uniq": 313
+      },
+      "NMF-CD": {
+        "knn_pres": 0.5636,
+        "geodesic_r": 0.7253,
+        "c_dpt_rho": 0.916,
+        "offdiag_cos": 0.519,
+        "hk_contam_ge4": 4,
+        "ora_uniq": 332
+      }
+    },
+    "basal_top10": [
+      "Ctrb1",
+      "Gnas",
+      "Ptma",
+      "Clps",
+      "Rps12",
+      "Ybx1",
+      "Pnliprp1",
+      "Npm1",
+      "Rpl12",
+      "Sec61b"
+    ]
+  },
+  "kang2018_donor": {
+    "metrics": {
+      "scManifold-NMF": {
+        "ifn_program": "P1",
+        "ifn_auc": 0.9986,
+        "ifn_ct_eta2": 0.0718,
+        "knn_pres": 0.3769,
+        "geodesic_r": 0.7717,
+        "offdiag_cos": 0.0789,
+        "hk_contam_ge4": 0,
+        "ora_uniq": 286
+      },
+      "cNMF": {
+        "ifn_program": "P1",
+        "ifn_auc": 0.9654,
+        "ifn_ct_eta2": 0.634,
+        "knn_pres": 0.1902,
+        "geodesic_r": 0.6195,
+        "offdiag_cos": 0.3557,
+        "hk_contam_ge4": 0,
+        "ora_uniq": 398
+      },
+      "scHPF": {
+        "ifn_program": "P8",
+        "ifn_auc": 0.9984,
+        "ifn_ct_eta2": 0.564,
+        "knn_pres": 0.1892,
+        "geodesic_r": 0.6091,
+        "offdiag_cos": 0.1702,
+        "hk_contam_ge4": 0,
+        "ora_uniq": 292
+      },
+      "scPNMF": {
+        "ifn_program": "P2",
+        "ifn_auc": 0.9978,
+        "ifn_ct_eta2": 0.222,
+        "knn_pres": 0.336,
+        "geodesic_r": 0.7889,
+        "offdiag_cos": 0.0192,
+        "hk_contam_ge4": 0,
+        "ora_uniq": 261
+      },
+      "NMF-CD": {
+        "ifn_program": "P2",
+        "ifn_auc": 0.9842,
+        "ifn_ct_eta2": 0.634,
+        "knn_pres": 0.3636,
+        "geodesic_r": 0.7676,
+        "offdiag_cos": 0.22,
+        "hk_contam_ge4": 0,
+        "ora_uniq": 321
+      }
+    }
+  }
+}
