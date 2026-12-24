@@ -30,6 +30,7 @@ scManifold-NMF/
 │   └── test_invariants.py       # Graph symmetry, monotone MU, ridge envelope, sparse & CSR tests
 ├── data/README.md               # Public dataset accessions, splits & leak-free protocol
 ├── results/                     # Unified benchmark CSVs, case study tables & SUMMARY_TABLES.md
+├── figures/                     # 4 Oxford Bioinformatics 178 mm vector PDF/PNG figures + scripts
 ├── docs/                        # Math, data protocol & fairness documentation synced to code
 ├── 核心叙事.md                   # ISMB/ECCB 2027 positioning, 9-page blueprint & transparent bounds
 └── pyproject.toml
@@ -58,7 +59,7 @@ b_basal = model.basal_offset_     # shape (G,), non-negative constitutive backgr
 
 ## Unified Benchmark Highlights (3 Seeds, Strict Train-Only Fits)
 
-All 11 full tables with `mean ± SD` live in [SUMMARY\_TABLES.md](results/SUMMARY_TABLES.md).
+All multi-seed benchmark tables (`mean ± SD`) and diagnostic audit tables (Tables `0a–0c` and `1–11`) live in [SUMMARY\_TABLES.md](results/SUMMARY_TABLES.md).
 
 | Scope | Method | HW | `knn_pres` ↑ | `geodesic_r` ↑ | `offdiag_cos` ↓ | `hk_contam_ge4` ↓ | `ora_uniq` ↑ | `cos_stab` ↑ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -73,7 +74,7 @@ All 11 full tables with `mean ± SD` live in [SUMMARY\_TABLES.md](results/SUMMAR
 | *(+ kang\_donor, pbmc68k)* | `NMF-CD` / `GNMF` | CPU/GPU | 0.4407 / 0.4107 | 0.7432 / 0.7272 | 0.3641 / 0.1328 | 2.40 / 0.60 | 276.9 / 280.1 | 0.9653 / 0.9439 |
 
 - **PCA-Free Biological Validation**: On `pancreas` E15.5 OOS cell-cycle prediction, `scManifold-NMF` surpasses even unconstrained `PCA` on all four metrics (`S_score R² = 0.8819` vs `0.8786`, `G2M R² = 0.9335` vs `0.9263`, `S_rho = 0.7524` vs `0.7301`, `G2M_rho = 0.5975` vs `0.5942`). On `kang2018_donor`, it achieves top non-negative `oos_knn_acc = 0.9101` alongside `IFN AUC = 0.9986` and lineage leakage $\eta^2 = 0.0711$.
-- **Fairness & Robustness**: Stable across a 16$\times$ sweep (`0.25×–4×`) of all 3 hyperparameters; holds its structural advantage under `$K+1$` extra-rank fairness (where `cNMF`/`scHPF`/`NMF-CD` retain identical HK contamination) and dual-protocol (`Spherical_L2` vs `Native_Raw`) coordinate audits.
+- **Fairness & Robustness**: Stable across a 16$\times$ sweep (`0.25×–4×`) of all 3 hyperparameters; holds its structural advantage under $K+1$ extra-rank fairness (where `cNMF`/`scHPF`/`NMF-CD` retain identical HK contamination) and dual-protocol (`Spherical_L2` vs `Native_Raw`) coordinate audits.
 - **Practical Inductive Deployment**: Single-pass forward projection requires no test-time refitting or neighbor graph construction (`pbmc68k`: 1M sparse cells projected in `1.53 s` on 1 CPU thread vs `6.94 s` for `NMF-CD` and `53.08 s` for fixed-$H$ NNLS).
 
 ## Reproduction Commands
@@ -94,13 +95,20 @@ python benchmarks/run_reviewer_audits.py
 # 5. Extract Pancreas & Kang2018 quantitative case study tables
 python benchmarks/run_case_studies.py
 
-# 6. Render all 11 publication tables (mean ± SD)
+# 6. Render all benchmark & audit summary tables (Tables 0a-0c and 1-11)
 python benchmarks/summarize_results.py
+
+# 7. Regenerate all 4 Oxford Bioinformatics (178 mm) publication figures
+python figures/Fig1_pareto_dual_axis.py
+python figures/Fig2_synthetic_and_cellcycle.py
+python figures/Fig3_basal_ablation_kkt.py
+python figures/Fig4_sensitivity_and_fairness.py
 ```
 
 ## Documentation Index
 
-- [核心叙事.md](核心叙事.md): ISMB/ECCB 2027 论文定位、9 页写作结构索引、全套实测与坦诚边界
+- [核心叙事.md](核心叙事.md): ISMB/ECCB 2027 论文定位、9 页写作结构与图表索引、全套实测与坦诚边界
+- [figures/README.md](figures/README.md): 4 张 *Bioinformatics* 178 mm 双栏出版主图清单、脚本与预检状态
 - [data/README.md](data/README.md): 5 套真实数据集与 3 套通路库的公开出处及零泄露预处理说明
 - [01\_数据协议与评估指标.md](docs/01_数据协议与评估指标.md): 数据协议、双轴评估指标与跨物种 ORA 映射说明
 - [02\_主模型数学原理与消融设计.md](docs/02_主模型数学原理与消融设计.md): 零 PCA 对称图、闭式岭本底、固定 $C$ 单调 MU 与近端 KKT 展开推导

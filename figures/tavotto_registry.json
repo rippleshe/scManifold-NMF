@@ -1,0 +1,41 @@
+{
+ "version": 1,
+ "scripts": {
+  "Fig1_pareto_dual_axis.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "Fig1_pareto_dual_axis"
+   ],
+   "sha256": "2556cf71af874dd3699fc6a05d463228190f3589cc5e82ff46183bdafd9579fe"
+  },
+  "Fig2_synthetic_and_cellcycle.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "Fig2_synthetic_and_cellcycle"
+   ],
+   "sha256": "0228cd62fd6377428845821047379993150824e172aa995eb811738514a66ac7"
+  },
+  "Fig3_basal_ablation_kkt.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "Fig3_basal_ablation_kkt"
+   ],
+   "sha256": "6a519da63a7bc381c563bad76d43700c778360f856f37ac5c5ece6f811e707e9"
+  },
+  "Fig4_sensitivity_and_fairness.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "Fig4_sensitivity_and_fairness"
+   ],
+   "sha256": "d82540a70db6b17e9e2fc1100e42ce087be4bdf9ccd9934c2c6d097b5201ad83"
+  }
+ }
+}
