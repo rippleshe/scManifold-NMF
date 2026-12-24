@@ -1,4 +1,4 @@
-"""Dual-axis manifold geometry + biological program interpretability metrics."""
+"""Dual-axis C (cell manifold geometry) + H (gene program interpretability) evaluation metrics."""
 from __future__ import annotations
 
 import numpy as np
@@ -14,23 +14,25 @@ from sklearn.metrics import accuracy_score, roc_auc_score
 from sklearn.neighbors import KNeighborsClassifier, NearestNeighbors
 from statsmodels.stats.multitest import multipletests
 
-from mf_data import PRIORS_DIR, l1_normalize_ch
+from scmanifold_nmf import l1_normalize_ch
+
+from .data import PRIORS_DIR
 
 
-def _prepare_manifold_repr(c_mat: np.ndarray, is_unconstrained: bool = False) -> np.ndarray:
+def prepare_manifold_repr(c_mat: np.ndarray, is_unconstrained: bool = False) -> np.ndarray:
+    """Row L2-normalize non-negative cell usages onto the unit sphere; leave signed PCA coordinates raw."""
     c = np.asarray(c_mat, dtype=np.float32)
     if is_unconstrained:
         return c
     return c / np.maximum(np.linalg.norm(c, axis=1, keepdims=True), 1e-12)
 
 
-def _reference_pca_coords(x_train: np.ndarray, x_test: np.ndarray | None = None, n_pcs: int = 30, seed: int = 42):
+def reference_pca_coords(x_train: np.ndarray, x_test: np.ndarray, n_pcs: int = 30, seed: int = 42) -> tuple[np.ndarray, np.ndarray]:
+    """Fit 30-PC reference space strictly on X_train and project X_test."""
     n_comp = min(n_pcs, x_train.shape[0] - 1, x_train.shape[1] - 1)
     pca = PCA(n_components=n_comp, svd_solver="randomized", random_state=seed)
     z_tr = pca.fit_transform(x_train).astype(np.float32)
     z_tr /= np.maximum(np.linalg.norm(z_tr, axis=1, keepdims=True), 1e-12)
-    if x_test is None:
-        return z_tr
     z_te = pca.transform(x_test).astype(np.float32)
     z_te /= np.maximum(np.linalg.norm(z_te, axis=1, keepdims=True), 1e-12)
     return z_tr, z_te
@@ -46,7 +48,7 @@ def evaluate_manifold_geometry(
     max_sub: int = 1500,
     seed: int = 42,
 ) -> dict:
-    """Measure local kNN preservation, Trustworthiness, geodesic correlation, trajectory smoothness & pseudotime ordering."""
+    """Evaluate local kNN preservation, Trustworthiness, global geodesic correlation & C-manifold pseudotime."""
     n = len(c_repr)
     if n > max_sub:
         idx = np.random.default_rng(seed).choice(n, size=max_sub, replace=False)
@@ -59,41 +61,27 @@ def evaluate_manifold_geometry(
         c_sub, r_sub, t_sub, lbl_sub, th_sub = c_repr, ref_coords, t_ref, labels_ref, theta_ref
 
     k_eff = min(k_nbr, max(2, len(c_sub) - 2))
-    nn_ref = NearestNeighbors(n_neighbors=k_eff + 1, metric="euclidean", n_jobs=1).fit(r_sub)
-    d_ref, i_ref = nn_ref.kneighbors(r_sub)
-    nn_c = NearestNeighbors(n_neighbors=k_eff + 1, metric="euclidean", n_jobs=1).fit(c_sub)
-    d_c, i_c = nn_c.kneighbors(c_sub)
+    d_ref, i_ref = NearestNeighbors(n_neighbors=k_eff + 1, metric="euclidean", n_jobs=1).fit(r_sub).kneighbors(r_sub)
+    d_c, i_c = NearestNeighbors(n_neighbors=k_eff + 1, metric="euclidean", n_jobs=1).fit(c_sub).kneighbors(c_sub)
 
-    # 1. Local kNN preservation
-    pres_list = []
-    for row_a, row_b in zip(i_ref[:, 1:], i_c[:, 1:]):
-        pres_list.append(len(set(row_a.tolist()) & set(row_b.tolist())) / float(k_eff))
-    knn_pres = float(np.mean(pres_list))
-
-    # 2. Trustworthiness (penalizes false neighbors pushed close in C)
+    knn_pres = float(np.mean([len(set(a.tolist()) & set(b.tolist())) / float(k_eff) for a, b in zip(i_ref[:, 1:], i_c[:, 1:])]))
     trust = float(trustworthiness(r_sub, c_sub, n_neighbors=k_eff))
 
-    # 3. Geodesic distance correlation (kNN graph shortest-path in reference space vs pairwise dist in C)
     m = len(c_sub)
     rows = np.repeat(np.arange(m), k_eff)
-    cols = i_ref[:, 1:].ravel()
-    vals = np.maximum(d_ref[:, 1:].ravel(), 1e-6)
-    g_sp = sparse.csr_matrix((vals, (rows, cols)), shape=(m, m))
+    g_sp = sparse.csr_matrix((np.maximum(d_ref[:, 1:].ravel(), 1e-6), (rows, i_ref[:, 1:].ravel())), shape=(m, m))
     g_sp = 0.5 * (g_sp + g_sp.T)
     geo_d = shortest_path(g_sp, directed=False)
-    # Use upper triangle finite pairs
     iu = np.triu_indices(m, k=1)
     gd_vec = geo_d[iu]
     fin = np.isfinite(gd_vec)
     if fin.sum() > 10:
-        cd_mat = np.linalg.norm(c_sub[:, None, :] - c_sub[None, :, :], axis=-1)
-        cd_vec = cd_mat[iu][fin]
+        cd_vec = np.linalg.norm(c_sub[:, None, :] - c_sub[None, :, :], axis=-1)[iu][fin]
         gd_fin = gd_vec[fin]
         geodesic_r = float(np.corrcoef(gd_fin, cd_vec)[0, 1]) if (gd_fin.std() > 1e-9 and cd_vec.std() > 1e-9) else 0.0
     else:
         geodesic_r = 0.0
 
-    # 4. Latent kNN pseudotime consistency (R^2) and trajectory smoothness
     knn_t_r2 = float("nan")
     traj_jump = float("nan")
     c_dpt_rho = float("nan")
@@ -101,18 +89,12 @@ def evaluate_manifold_geometry(
         t_nbr_pred = t_sub[i_c[:, 1:]].mean(axis=1)
         knn_t_r2 = float(1.0 - np.mean((t_sub - t_nbr_pred) ** 2) / np.var(t_sub))
 
-        # Order along t_sub (or theta if circular!) and measure consecutive jump normalized by global spread
         order = np.argsort(th_sub if th_sub is not None else t_sub)
-        c_ord = c_sub[order]
-        diffs = np.linalg.norm(np.diff(c_ord, axis=0), axis=1)
+        diffs = np.linalg.norm(np.diff(c_sub[order], axis=0), axis=1)
         spread = max(float(np.sqrt(np.sum(np.var(c_sub, axis=0)))), 1e-8)
         traj_jump = float(np.mean(diffs) / spread)
 
-        # Shortest-path geodesic pseudotime inside learned C-manifold from median across earliest 5 root cells
-        rows_c = np.repeat(np.arange(m), k_eff)
-        cols_c = i_c[:, 1:].ravel()
-        vals_c = np.maximum(d_c[:, 1:].ravel(), 1e-6)
-        gc_sp = sparse.csr_matrix((vals_c, (rows_c, cols_c)), shape=(m, m))
+        gc_sp = sparse.csr_matrix((np.maximum(d_c[:, 1:].ravel(), 1e-6), (rows, i_c[:, 1:].ravel())), shape=(m, m))
         gc_sp = 0.5 * (gc_sp + gc_sp.T)
         roots = np.argsort(t_sub)[: min(5, m)]
         d_mat = shortest_path(gc_sp, directed=False, indices=roots)
@@ -124,12 +106,9 @@ def evaluate_manifold_geometry(
         if rhos:
             c_dpt_rho = float(np.median(rhos))
 
-    # 5. Latent kNN branch / stage accuracy
     knn_stage_acc = float("nan")
     if lbl_sub is not None:
-        nbr_lbl = lbl_sub[i_c[:, 1:]]
-        hits = np.mean(nbr_lbl == lbl_sub[:, None], axis=1)
-        knn_stage_acc = float(np.mean(hits))
+        knn_stage_acc = float(np.mean(lbl_sub[i_c[:, 1:]] == lbl_sub[:, None]))
 
     return {
         "knn_pres": round(knn_pres, 4),
@@ -163,22 +142,18 @@ def evaluate_oos_manifold_transfer(
 
     if theta_tr is not None and theta_te is not None:
         y_sc_tr = np.column_stack([np.cos(theta_tr), np.sin(theta_tr)])
-        reg = Ridge(alpha=1.0).fit(c_tr_repr, y_sc_tr)
-        pred_sc = reg.predict(c_te_repr)
+        pred_sc = Ridge(alpha=1.0).fit(c_tr_repr, y_sc_tr).predict(c_te_repr)
         pred_sc /= np.maximum(np.linalg.norm(pred_sc, axis=1, keepdims=True), 1e-12)
         true_sc = np.column_stack([np.cos(theta_te), np.sin(theta_te)])
-        cos_ang = np.sum(pred_sc * true_sc, axis=1)
-        out["oos_circle_cos"] = round(float(np.mean(cos_ang)), 4)
+        out["oos_circle_cos"] = round(float(np.mean(np.sum(pred_sc * true_sc, axis=1))), 4)
 
     if y_tr is not None and y_te is not None and len(np.unique(y_tr)) > 1:
-        clf = KNeighborsClassifier(n_neighbors=15).fit(c_tr_repr, y_tr)
-        out["oos_knn_acc"] = round(float(accuracy_score(y_te, clf.predict(c_te_repr))), 4)
+        if set(np.unique(y_tr).tolist()) & set(np.unique(y_te).tolist()):
+            clf = KNeighborsClassifier(n_neighbors=15).fit(c_tr_repr, y_tr)
+            out["oos_knn_acc"] = round(float(accuracy_score(y_te, clf.predict(c_te_repr))), 4)
     return out
 
 
-# =============================================================================
-# H Interpretability, Ground-Truth Recovery, ORA & Cross-Seed Stability
-# =============================================================================
 def cosine_matrix(ha: np.ndarray, hb: np.ndarray) -> np.ndarray:
     ua = ha / np.maximum(np.linalg.norm(ha, axis=1, keepdims=True), 1e-12)
     ub = hb / np.maximum(np.linalg.norm(hb, axis=1, keepdims=True), 1e-12)
@@ -186,6 +161,7 @@ def cosine_matrix(ha: np.ndarray, hb: np.ndarray) -> np.ndarray:
 
 
 def h_intrinsic_summary(h_bar: np.ndarray, gene_names: np.ndarray) -> dict:
+    """Dictionary orthogonality (offdiag_cos), Hoyer sparsity, and top-50 gene coverage."""
     k_prog, n_genes = h_bar.shape
     sim = cosine_matrix(h_bar, h_bar)
     off_mask = ~np.eye(k_prog, dtype=bool)
@@ -193,57 +169,39 @@ def h_intrinsic_summary(h_bar: np.ndarray, gene_names: np.ndarray) -> dict:
     l1 = np.abs(h_bar).sum(axis=1)
     l2 = np.maximum(np.linalg.norm(h_bar, axis=1), 1e-12)
     hoyer = float(np.mean((np.sqrt(n_genes) - (l1 / l2)) / max(np.sqrt(n_genes) - 1.0, 1.0)))
-
     top_sets = [set(np.argsort(h_bar[p])[-50:].tolist()) for p in range(k_prog)]
-    union_cov = len(set().union(*top_sets))
-    freq: dict[int, int] = {}
-    for ts in top_sets:
-        for gi in ts:
-            freq[gi] = freq.get(gi, 0) + 1
-    hk_cnt = 0
-    for gi, cnt in freq.items():
-        gn = str(gene_names[gi]).upper()
-        if cnt >= 4 and (gn.startswith("MT-") or gn.startswith("RPL") or gn.startswith("RPS")):
-            hk_cnt += 1
     return {
         "offdiag_cos": round(off_cos, 4),
         "hoyer": round(hoyer, 4),
-        "top50_cov": union_cov,
-        "hk_contam": hk_cnt,
+        "top50_cov": len(set().union(*top_sets)),
     }
 
 
-def strict_hk_audit(h_bar: np.ndarray, gene_names: np.ndarray, b_hk: np.ndarray | None = None) -> dict:
-    """Strict housekeeping (ge2, ge4, mass fraction) and dissociation-stress (HSP/FOS/JUN) audit."""
+def strict_hk_audit(h_bar: np.ndarray, gene_names: np.ndarray, b_basal: np.ndarray | None = None) -> dict:
+    """Audit housekeeping (MT-/RPL/RPS) contamination across top-50 markers of H and basal offset b."""
     k_prog, _ = h_bar.shape
     upper_names = [str(g).upper() for g in gene_names]
     is_hk = np.asarray([gn.startswith(("MT-", "RPL", "RPS")) for gn in upper_names], dtype=bool)
-    is_stress = np.asarray([gn.startswith(("HSP", "FOS", "JUN")) for gn in upper_names], dtype=bool)
 
-    top_sets = [np.argsort(h_bar[p])[-50:].tolist() for p in range(k_prog)]
     freq: dict[int, int] = {}
-    for ts in top_sets:
-        for gi in ts:
+    for p in range(k_prog):
+        for gi in np.argsort(h_bar[p])[-50:].tolist():
             freq[gi] = freq.get(gi, 0) + 1
+
     hk_ge4 = sum(1 for gi, cnt in freq.items() if cnt >= 4 and is_hk[gi])
     hk_ge2 = sum(1 for gi, cnt in freq.items() if cnt >= 2 and is_hk[gi])
-    hk_ge1 = sum(1 for gi, cnt in freq.items() if cnt >= 1 and is_hk[gi])
-    stress_ge2 = sum(1 for gi, cnt in freq.items() if cnt >= 2 and is_stress[gi])
     hk_h_mass = float(h_bar[:, is_hk].sum(axis=1).mean()) if is_hk.any() else 0.0
 
     b_top50_frac = float("nan")
     b_hk_mass = float("nan")
-    if b_hk is not None and is_hk.any():
-        bv = np.maximum(b_hk.ravel(), 0.0)
-        b_top = np.argsort(bv)[-50:]
-        b_top50_frac = float(is_hk[b_top].mean())
+    if b_basal is not None and is_hk.any():
+        bv = np.maximum(b_basal.ravel(), 0.0)
+        b_top50_frac = float(is_hk[np.argsort(bv)[-50:]].mean())
         b_hk_mass = float(bv[is_hk].sum() / max(float(bv.sum()), 1e-12))
 
     return {
         "hk_contam_ge4": int(hk_ge4),
         "hk_contam_ge2": int(hk_ge2),
-        "hk_top50_unique": int(hk_ge1),
-        "stress_contam_ge2": int(stress_ge2),
         "hk_h_mass_frac": round(hk_h_mass, 4),
         "b_top50_hk_frac": round(b_top50_frac, 4) if np.isfinite(b_top50_frac) else float("nan"),
         "b_hk_mass_frac": round(b_hk_mass, 4) if np.isfinite(b_hk_mass) else float("nan"),
@@ -342,8 +300,6 @@ def run_traceable_ora(
             cached = (term_names, term_sizes, t_sp)
             _ORA_CSR_CACHE[cache_key] = cached
         term_names, term_sizes, t_sp = cached
-        if not term_names:
-            continue
         ov_mat = (p_sp @ t_sp.T).toarray()
         p_hits, t_hits = np.where(ov_mat >= 2)
         if not len(p_hits):
@@ -351,8 +307,7 @@ def run_traceable_ora(
         ovs = ov_mat[p_hits, t_hits].astype(np.int32)
         pvals = hypergeom.sf(ovs - 1, n_bg, term_sizes[t_hits], top_l)
         _, qvals, _, _ = multipletests(pvals, method="fdr_bh")
-        sig = np.where(qvals < q_thresh)[0]
-        for idx in sig:
+        for idx in np.where(qvals < q_thresh)[0]:
             row = {
                 "database": db,
                 "program": int(p_hits[idx]),
@@ -363,6 +318,7 @@ def run_traceable_ora(
             if dataset_name is not None:
                 row["dataset"] = dataset_name
             rows.append(row)
+
     df = pd.DataFrame(rows)
     if not len(df):
         summ = {"ora_uniq": 0, "ora_dup": 0.0}
@@ -391,102 +347,30 @@ def stability_j50(h_runs: list[np.ndarray]) -> dict:
     return {"cos_stab": round(float(np.mean(cos_vals)), 4), "j50": round(float(np.mean(j_vals)), 4)}
 
 
-def evaluate_kang_manifold_extras(
+def evaluate_kang_ifn_decoupling(
     c_tr_bar: np.ndarray,
-    y_tr: np.ndarray,
     s_tr: np.ndarray,
     c_te_bar: np.ndarray,
     y_te: np.ndarray,
     s_te: np.ndarray,
-    c_mix_bar: np.ndarray,
-    mix_a: np.ndarray,
-    mix_b: np.ndarray,
 ) -> dict:
-    k_prog = c_tr_bar.shape[1]
+    """Measure cross-donor IFN-beta detection AUC and within-stim cell-type leakage eta^2."""
     tr_bin = (s_tr == "stim").astype(int)
     te_bin = (s_te == "stim").astype(int)
-    aucs = [float(roc_auc_score(tr_bin, c_tr_bar[:, j])) for j in range(k_prog)]
-    ifn_idx = int(np.argmax(aucs))
+    tr_aucs = [float(roc_auc_score(tr_bin, c_tr_bar[:, j])) for j in range(c_tr_bar.shape[1])]
+    ifn_idx = int(np.argmax(tr_aucs))
     ifn_auc = float(roc_auc_score(te_bin, c_te_bar[:, ifn_idx]))
 
-    # Within-stim cell-type variance leaking into IFN program
-    stim_mask = s_te == "stim"
-    ifn_st = c_te_bar[stim_mask, ifn_idx]
-    y_st = y_te[stim_mask]
+    st_m = s_te == "stim"
+    ifn_st = c_te_bar[st_m, ifn_idx]
+    y_st = y_te[st_m]
     ss_tot = float(np.sum((ifn_st - ifn_st.mean()) ** 2))
-    ss_bet = sum(float((y_st == ct).sum()) * ((float(ifn_st[y_st == ct].mean()) - float(ifn_st.mean())) ** 2) for ct in np.unique(y_st))
-    ifn_ct_eta2 = ss_bet / max(ss_tot, 1e-12)
-
-    stim_cols = [j for j, a in enumerate(aucs) if a > 0.75] or [ifn_idx]
-    lin_cols = [j for j in range(k_prog) if j not in stim_cols] or [j for j in range(k_prog) if j != ifn_idx]
-    tr_ctrl = s_tr == "ctrl"
-    te_ctrl = s_te == "ctrl"
-
-    def _u(mat: np.ndarray) -> np.ndarray:
-        sub = mat[:, lin_cols]
-        return sub / np.maximum(np.linalg.norm(sub, axis=1, keepdims=True), 1e-12)
-
-    u_tr_c = _u(c_tr_bar[tr_ctrl])
-    u_te_c = _u(c_te_bar[te_ctrl])
-    types = np.unique(y_tr)
-    cents = np.vstack([u_tr_c[y_tr[tr_ctrl] == t].mean(axis=0) for t in types])
-    cents /= np.maximum(np.linalg.norm(cents, axis=1, keepdims=True), 1e-12)
-    t2i = {t: i for i, t in enumerate(types)}
-    sims = u_te_c @ cents.T
-    margins = []
-    for i, yt in enumerate(y_te[te_ctrl]):
-        yi = t2i[yt]
-        oth = np.delete(sims[i], yi)
-        margins.append(float(sims[i, yi] - oth.max()))
-
-    # Physical count mixture directional cosine
-    u_mix = _u(c_mix_bar)
-    mix_cos = []
-    for i in range(len(u_mix)):
-        va = cents[t2i[mix_a[i]]]
-        vb = cents[t2i[mix_b[i]]]
-        v_sum = va + vb
-        v_sum /= max(float(np.linalg.norm(v_sum)), 1e-12)
-        mix_cos.append(float(np.dot(u_mix[i], v_sum)))
-
+    ss_bet = sum(
+        float((y_st == ct).sum()) * ((float(ifn_st[y_st == ct].mean()) - float(ifn_st.mean())) ** 2)
+        for ct in np.unique(y_st)
+    )
     return {
+        "ifn_idx": ifn_idx,
         "ifn_auc": round(ifn_auc, 4),
-        "ifn_ct_eta2": round(ifn_ct_eta2, 4),
-        "ctrl_margin": round(float(np.mean(margins)), 4),
-        "mix_cos": round(float(np.mean(mix_cos)), 4),
-    }
-
-
-def evaluate_norman_perturbation_manifold(c_tr_u: np.ndarray, y_tr: np.ndarray, c_te_u: np.ndarray, y_te: np.ndarray) -> dict:
-    """Measure additive perturbation vector direction fidelity on Norman2019 CRISPRa manifold."""
-    ctrl_tr = y_tr == "ctrl"
-    mu0 = c_tr_u[ctrl_tr].mean(axis=0)
-    singles: dict[str, np.ndarray] = {}
-    for p in np.unique(y_tr):
-        if p == "ctrl" or "+" in str(p):
-            continue
-        m = y_tr == p
-        if int(m.sum()) >= 5:
-            singles[str(p)] = c_tr_u[m].mean(axis=0) - mu0
-
-    combo_cos = []
-    for p in np.unique(y_te):
-        ps = str(p)
-        if "+" not in ps:
-            continue
-        parts = ps.split("+")
-        if len(parts) != 2 or parts[0] not in singles or parts[1] not in singles:
-            continue
-        m = y_te == p
-        if int(m.sum()) < 5:
-            continue
-        pred_dir = singles[parts[0]] + singles[parts[1]]
-        obs_dir = c_te_u[m].mean(axis=0) - mu0
-        pn = float(np.linalg.norm(pred_dir))
-        on = float(np.linalg.norm(obs_dir))
-        if pn > 1e-9 and on > 1e-9:
-            combo_cos.append(float(np.dot(pred_dir, obs_dir) / (pn * on)))
-    return {
-        "combo_cos": round(float(np.mean(combo_cos)), 4) if combo_cos else float("nan"),
-        "n_combos": len(combo_cos),
+        "ifn_ct_eta2": round(ss_bet / max(ss_tot, 1e-12), 4),
     }

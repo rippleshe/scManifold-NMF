@@ -1,4 +1,4 @@
-"""Zero-PCA 2-pass self-denoised Pearson-cosine cell graph & spatial dispersion statistics."""
+"""Zero-PCA 2-pass self-denoised Pearson-cosine symmetric cell graph & spatial dispersion."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -6,13 +6,12 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 from scipy import sparse
-from scipy.sparse.csgraph import shortest_path
 from sklearn.neighbors import NearestNeighbors
 
 
 @dataclass(frozen=True)
 class GraphBundle:
-    """Precomputed training-only cell manifold graph and denoised gene statistics."""
+    """Precomputed training-only symmetric cell manifold graph and spatial gene dispersion."""
 
     s_hat: sparse.csr_matrix
     sx_np: np.ndarray
@@ -20,11 +19,6 @@ class GraphBundle:
     nbr_i: np.ndarray
     nbr_w: np.ndarray
     r_disp: np.ndarray
-    basal_cap: np.ndarray
-    lm_idx: np.ndarray | None = None
-    iu_r: np.ndarray | None = None
-    iu_c: np.ndarray | None = None
-    gd_fin: np.ndarray | None = None
 
 
 def _knn_shat_from_coords(
@@ -32,7 +26,7 @@ def _knn_shat_from_coords(
     k_nbr: int = 15,
     device: str | None = None,
 ) -> sparse.csr_matrix:
-    """Build symmetric locally-scaled Gaussian affinity matrix S_hat = D^{-1/2} W D^{-1/2}."""
+    """Build symmetric locally-scaled Gaussian affinity S_hat = D^{-1/2} W_sym D^{-1/2}."""
     n_cells = coords.shape[0]
     k_eff = min(k_nbr, max(1, n_cells - 1))
 
@@ -62,15 +56,15 @@ def _knn_shat_from_coords(
     else:
         nn_fit = NearestNeighbors(n_neighbors=k_eff + 1, metric="euclidean", n_jobs=1).fit(coords)
         dists, idx = nn_fit.kneighbors(coords)
-        nbr_d, nbr_i_raw = dists[:, 1:], idx[:, 1:]
+        nbr_d, nbr_i_raw = dists[:, 1:].astype(np.float32), idx[:, 1:].astype(np.int64)
 
     sigma = np.maximum(nbr_d[:, -1], 1e-4)
     sig_j = sigma[nbr_i_raw]
-    w_vals = np.exp(-(nbr_d ** 2) / np.maximum(sigma[:, None] * sig_j, 1e-8)).ravel()
+    w_mat = np.exp(-(nbr_d ** 2) / np.maximum(sigma[:, None] * sig_j, 1e-8)).astype(np.float64)
     rows = np.repeat(np.arange(n_cells), k_eff)
     cols = nbr_i_raw.ravel()
 
-    w_sp = sparse.csr_matrix((w_vals.astype(np.float64), (rows, cols)), shape=(n_cells, n_cells))
+    w_sp = sparse.csr_matrix((w_mat.ravel(), (rows, cols)), shape=(n_cells, n_cells))
     w_sym = 0.5 * (w_sp + w_sp.T)
     w_sym.setdiag(0.0)
     w_sym.eliminate_zeros()
@@ -80,65 +74,70 @@ def _knn_shat_from_coords(
     return (d_inv_sqrt @ w_sym @ d_inv_sqrt).tocsr().astype(np.float32)
 
 
-def _compute_landmark_geodesics(
-    s_csr: sparse.csr_matrix,
-    x_tilde: np.ndarray,
-    k_nbr: int,
-    n_lm: int,
-    seed: int,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Optional landmark shortest-path geodesic distances for ablation comparison."""
-    n_cells = x_tilde.shape[0]
-    rng = np.random.default_rng(seed)
-    m_lm = min(n_lm, n_cells)
-    lm_idx = np.sort(rng.choice(n_cells, size=m_lm, replace=False)) if n_cells > m_lm else np.arange(n_cells)
-    iu_r, iu_c = np.triu_indices(m_lm, k=1)
+def _extract_symmetric_neighbors(s_csr: sparse.csr_matrix, k_nbr: int) -> tuple[np.ndarray, np.ndarray]:
+    """Extract top-k symmetric neighbors and row-normalized sampling weights strictly from S_hat."""
+    n_cells = s_csr.shape[0]
+    indptr, indices, data = s_csr.indptr, s_csr.indices, s_csr.data
+    nbr_i = np.empty((n_cells, k_nbr), dtype=np.int64)
+    nbr_w = np.empty((n_cells, k_nbr), dtype=np.float32)
 
-    rows_e, cols_e = s_csr.nonzero()
-    elen = np.sqrt(np.maximum(np.sum((x_tilde[rows_e] - x_tilde[cols_e]) ** 2, axis=1), 1e-6)).astype(np.float32)
-    g_len = sparse.csr_matrix((elen, (rows_e, cols_e)), shape=(n_cells, n_cells))
-    g_len = 0.5 * (g_len + g_len.T)
-    gd_vec = shortest_path(g_len, directed=False, indices=lm_idx)[:, lm_idx][iu_r, iu_c]
-    fin = np.isfinite(gd_vec)
+    for i in range(n_cells):
+        s, e = indptr[i], indptr[i + 1]
+        cnt = e - s
+        if cnt <= 0:
+            nbr_i[i] = i
+            nbr_w[i] = 1.0 / float(k_nbr)
+        elif cnt <= k_nbr:
+            cols = indices[s:e]
+            ws = data[s:e]
+            nbr_i[i, :cnt] = cols
+            nbr_w[i, :cnt] = ws
+            if cnt < k_nbr:
+                best = int(np.argmax(ws))
+                nbr_i[i, cnt:] = cols[best]
+                nbr_w[i, cnt:] = ws[best]
+        else:
+            ws = data[s:e]
+            top = np.argpartition(ws, -k_nbr)[-k_nbr:]
+            nbr_i[i] = indices[s:e][top]
+            nbr_w[i] = ws[top]
 
-    if fin.mean() < 0.80:
-        m_sk = min(3072, n_cells)
-        pool = np.setdiff1d(np.arange(n_cells), lm_idx, assume_unique=True)
-        extra = rng.choice(pool, size=max(0, m_sk - m_lm), replace=False) if len(pool) > max(0, m_sk - m_lm) else pool
-        skel = np.sort(np.concatenate([lm_idx, extra]))
-        lm_pos = np.searchsorted(skel, lm_idx)
-        k_sk = min(k_nbr, max(2, len(skel) - 2))
-        d_sk, i_sk = NearestNeighbors(n_neighbors=k_sk + 1, metric="euclidean", n_jobs=1).fit(x_tilde[skel]).kneighbors(x_tilde[skel])
-        rows_f = np.repeat(np.arange(len(skel)), k_sk)
-        g_sk = sparse.csr_matrix((np.maximum(d_sk[:, 1:].ravel(), 1e-6), (rows_f, i_sk[:, 1:].ravel())), shape=(len(skel), len(skel)))
-        g_sk = 0.5 * (g_sk + g_sk.T)
-        gd_vec = shortest_path(g_sk, directed=False, indices=lm_pos)[:, lm_pos][iu_r, iu_c]
-        fin = np.isfinite(gd_vec)
+    nbr_w = np.maximum(nbr_w, 1e-12)
+    nbr_w /= np.maximum(nbr_w.sum(axis=1, keepdims=True), 1e-8)
+    return nbr_i, nbr_w
 
-    return lm_idx, iu_r[fin], iu_c[fin], gd_vec[fin].astype(np.float32)
+
+def _as_nonneg_dense_f32(x: np.ndarray | sparse.spmatrix) -> np.ndarray:
+    """Convert dense or scipy.sparse matrix to contiguous float32 array and validate non-negativity."""
+    if sparse.issparse(x):
+        arr = x.toarray().astype(np.float32, copy=False)
+    else:
+        arr = np.asarray(x, dtype=np.float32)
+    if arr.ndim != 2:
+        raise ValueError(f"Expected 2D cell-by-gene matrix, got shape {arr.shape}.")
+    if float(arr.min()) < -1e-6:
+        raise ValueError(f"scManifold-NMF requires non-negative input X >= 0, got min={float(arr.min()):.4g}.")
+    if float(arr.min()) < 0.0:
+        arr = np.maximum(arr, 0.0)
+    return arr
 
 
 def build_manifold_graph(
-    x_train: np.ndarray,
+    x_train: np.ndarray | sparse.spmatrix,
     k_nbr: int = 15,
     two_pass: bool = True,
-    compute_geodesics: bool = False,
-    n_lm: int = 256,
-    basal_quantile: float = 0.10,
-    seed: int = 42,
     device: str | None = None,
 ) -> GraphBundle:
-    """Build zero-PCA self-denoised Pearson-cosine kNN graph strictly on training cells.
+    """Build zero-PCA 2-pass self-denoised Pearson-cosine symmetric kNN graph strictly on X_train.
 
-    First principles:
-      1. Center genes & L2-normalize cells (Pearson correlation geometry).
-      2. Optional 2nd pass: 1-step graph diffusion smoothing mitigates scRNA-seq dropout
-         before re-estimating the kNN manifold.
-      3. Compute spatially denoised expression SX, relative spatial dispersion r_disp,
-         and the constitutive basal floor basal_cap = quantile_{q}(SX).
+    Steps:
+      1. Center genes & L2-normalize cells (Pearson correlation geometry on the unit sphere).
+      2. Optional 2nd pass: 1-step symmetric graph diffusion mitigates scRNA-seq dropout
+         before re-estimating the symmetric locally-scaled Gaussian kNN affinity S_hat.
+      3. Compute spatially denoised expression SX and relative spatial dispersion r_disp
+         for the closed-form ridge-regularized constitutive basal offset.
     """
-    x_tr = np.asarray(x_train, dtype=np.float32)
-    n_cells = x_tr.shape[0]
+    x_tr = _as_nonneg_dense_f32(x_train)
     xc = x_tr - x_tr.mean(axis=0, keepdims=True)
     xu = (xc / np.maximum(np.linalg.norm(xc, axis=1, keepdims=True), 1e-12)).astype(np.float32)
 
@@ -152,24 +151,7 @@ def build_manifold_graph(
         s_hat = s0
 
     s_csr = s_hat.tocsr()
-    indptr, indices, data = s_csr.indptr, s_csr.indices, s_csr.data
-    nbr_i = np.zeros((n_cells, k_nbr), dtype=np.int64)
-    nbr_w = np.zeros((n_cells, k_nbr), dtype=np.float32)
-    for i in range(n_cells):
-        s, e = indptr[i], indptr[i + 1]
-        if e <= s:
-            nbr_i[i] = i
-            nbr_w[i] = 1.0 / float(k_nbr)
-        else:
-            order = np.argsort(data[s:e])[::-1]
-            cols, ws = indices[s:e][order], data[s:e][order]
-            m = min(k_nbr, len(cols))
-            nbr_i[i, :m] = cols[:m]
-            nbr_w[i, :m] = ws[:m]
-            if m < k_nbr:
-                nbr_i[i, m:] = cols[0]
-                nbr_w[i, m:] = ws[0]
-    nbr_w /= np.maximum(nbr_w.sum(axis=1, keepdims=True), 1e-8)
+    nbr_i, nbr_w = _extract_symmetric_neighbors(s_csr, k_nbr=k_nbr)
 
     x_sm = (0.5 * xu_ref + 0.5 * (s_csr @ xu_ref)).astype(np.float32)
     x_tilde = (x_sm / np.maximum(np.linalg.norm(x_sm, axis=1, keepdims=True), 1e-8)).astype(np.float32)
@@ -177,13 +159,6 @@ def build_manifold_graph(
     sx_np = (s_csr @ x_tr).astype(np.float32, copy=False)
     spatial_cv = sx_np.std(axis=0) / np.maximum(sx_np.mean(axis=0), 1e-6)
     r_disp = (spatial_cv / max(float(np.median(spatial_cv)), 1e-4)).astype(np.float32)
-    basal_cap = np.maximum(np.quantile(sx_np, basal_quantile, axis=0).astype(np.float32), 0.0)
-
-    lm_idx = iu_r = iu_c = gd_fin = None
-    if compute_geodesics:
-        lm_idx, iu_r, iu_c, gd_fin = _compute_landmark_geodesics(
-            s_csr, x_tilde, k_nbr=k_nbr, n_lm=n_lm, seed=seed,
-        )
 
     return GraphBundle(
         s_hat=s_csr,
@@ -192,9 +167,4 @@ def build_manifold_graph(
         nbr_i=nbr_i,
         nbr_w=nbr_w,
         r_disp=r_disp,
-        basal_cap=basal_cap,
-        lm_idx=lm_idx,
-        iu_r=iu_r,
-        iu_c=iu_c,
-        gd_fin=gd_fin,
     )

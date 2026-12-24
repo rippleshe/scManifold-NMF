@@ -1,4 +1,4 @@
-"""First-principles ScManifoldNMF: Unrolled Proximal-KKT Encoder + Basal Offset + Pure 3-Param Objective."""
+"""scManifold-NMF: Inductive Unrolled Proximal-KKT Manifold NMF with Closed-Form Ridge Basal Offset."""
 from __future__ import annotations
 
 import os
@@ -11,8 +11,8 @@ import torch
 from scipy import sparse
 from torch import nn
 
-from .graph import GraphBundle, build_manifold_graph
-from .init import EPS_H, EPS_PARAM, chunked_mm, nndsvd_init, scale_match_init, spa_cone_init
+from .graph import GraphBundle, _as_nonneg_dense_f32, build_manifold_graph
+from .init import EPS_H, EPS_PARAM, chunked_mm, nndsvd_init, scale_match_init
 
 
 def _setup_gpu_dll() -> None:
@@ -29,7 +29,7 @@ _setup_gpu_dll()
 
 
 def l1_normalize_ch(c_mat: np.ndarray, h_mat: np.ndarray) -> tuple[np.ndarray, np.ndarray, int]:
-    """Normalize each row of H to unit L1 norm and absorb its scale into columns of C."""
+    """Normalize each row of H to unit L1 norm and absorb row scale into columns of C."""
     row_sums = np.sum(np.abs(h_mat), axis=1)
     dead = int(np.sum(row_sums <= 1e-12))
     safe = np.where(row_sums > 1e-12, row_sums, 1.0)
@@ -38,18 +38,12 @@ def l1_normalize_ch(c_mat: np.ndarray, h_mat: np.ndarray) -> tuple[np.ndarray, n
     return c_bar, h_bar, dead
 
 
-def _pearson_loss(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
-    ac = a - a.mean()
-    bc = b - b.mean()
-    return 1.0 - (ac * bc).sum() / (torch.linalg.norm(ac) * torch.linalg.norm(bc)).clamp_min(1e-6)
-
-
 class ProxKKTEncoder(nn.Module):
     """Inductive unrolled proximal-KKT non-negative encoder.
 
     Forward map for any cell expression matrix X >= 0:
       C^(0) = max(X W_enc, eps)
-      C^(t) = C^(t-1) * (X H^T + gamma * C^(0)) / (C^(t-1)(H H^T + gamma I) + 1 b H^T), t=1..T
+      C^(t) = C^(t-1) * (X H^T + gamma * C^(0)) / (C^(t-1)(H H^T + gamma I) + 1 b H^T), t = 1..T
     """
 
     def __init__(
@@ -111,15 +105,18 @@ def _mu_update_hb_once(
     c_mat: torch.Tensor,
     h_mat: torch.Tensor,
     b_vec: torch.Tensor | None,
-    basal_cap_t: torch.Tensor | None,
     x_col_mean: torch.Tensor,
     r_disp_sq_t: torch.Tensor,
     off_mask: torch.Tensor,
     beta_mu: float,
     lambda_b: float,
-    enforce_basal_cap: bool = True,
 ) -> torch.Tensor:
-    """Monotone multiplicative update for (H, b) with optional constitutive basal floor bound."""
+    """Monotone multiplicative update for soft-orthogonal H and ridge-regularized basal offset b.
+
+    Since (c_mean @ H)_g >= 0, every update of b_vec satisfies the algebraic upper envelope:
+      b_g^(t+1) = b_g^(t) * x_mean_g / ((c_mean H)_g + (1 + lambda_b r_g^2) b_g^(t))
+               <= x_mean_g / (1 + lambda_b r_g^2).
+    """
     n_f = float(xt.shape[0])
     ctc = (c_mat.T @ c_mat) / n_f
     ctx = (c_mat.T @ xt) / n_f
@@ -136,52 +133,14 @@ def _mu_update_hb_once(
     if b_vec is not None:
         den_b = c_mean @ h_mat + (1.0 + lambda_b * r_disp_sq_t) * b_vec
         b_vec.mul_(x_col_mean / den_b.clamp_min(1e-12)).clamp_min_(EPS_PARAM)
-        if enforce_basal_cap and basal_cap_t is not None:
-            b_vec.copy_(torch.minimum(b_vec, basal_cap_t))
     return h_norms
 
 
 @torch.no_grad()
-def _unified_dict_objective(
-    xt: torch.Tensor,
-    c_mat: torch.Tensor,
-    h_mat: torch.Tensor,
-    b_vec: torch.Tensor | None,
-    r_disp_sq_t: torch.Tensor,
-    off_mask: torch.Tensor,
-    x_mean_sq: float,
-    ortho_beta: float,
-    lambda_b: float,
-) -> float:
-    """Normalized dictionary objective J(C, H, b) for deterministic seed selection."""
-    n_cells, n_genes = xt.shape
-    k = h_mat.shape[0]
-    denom_pairs = max(float(k * (k - 1)), 1.0)
-    sq = 0.0
-    b_dec = b_vec if b_vec is not None else 0.0
-    for s in range(0, n_cells, 8192):
-        e = min(n_cells, s + 8192)
-        diff = c_mat[s:e] @ h_mat + b_dec - xt[s:e]
-        sq += float((diff * diff).sum(dtype=torch.float64).item())
-    loss_rec = 0.5 * (sq / max(float(n_cells * n_genes) * x_mean_sq, 1e-12))
-
-    hh = h_mat @ h_mat.T
-    loss_ortho = 0.25 * ortho_beta * float(((hh * off_mask) ** 2).sum().item()) / denom_pairs
-    loss_b = (
-        0.5 * lambda_b * float((r_disp_sq_t * (b_vec ** 2)).mean().item()) / x_mean_sq
-        if b_vec is not None
-        else 0.0
-    )
-    return loss_rec + loss_ortho + loss_b
-
-
-@torch.no_grad()
-def _warmup_and_select_seed(
+def _warmup_nndsvd(
     x_tr: np.ndarray,
     xt: torch.Tensor,
-    sx_np: np.ndarray,
     b_init_np: np.ndarray | None,
-    basal_cap_t: torch.Tensor | None,
     latent_dim: int,
     x_col_mean: torch.Tensor,
     r_disp_sq_t: torch.Tensor,
@@ -189,12 +148,10 @@ def _warmup_and_select_seed(
     x_mean_sq: float,
     ortho_beta: float,
     lambda_b: float,
-    enforce_basal_cap: bool = True,
-    seed_mode: str = "auto",
     warmup_rounds: int = 35,
     seed: int = 42,
-) -> tuple[torch.Tensor, torch.Tensor, str]:
-    """Run short identical MU warmups from NNDSVD & SPA, picking lower dictionary objective."""
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Deterministic NNDSVD initialization on basal-subtracted residual + short MU warmup."""
     dev = xt.device
     n_genes = xt.shape[1]
     denom_pairs = max(float(latent_dim * (latent_dim - 1)), 1.0)
@@ -202,114 +159,78 @@ def _warmup_and_select_seed(
 
     if b_init_np is not None:
         x_res_np = np.maximum(x_tr - b_init_np[None, :], 0.0).astype(np.float32)
-        sx_res_np = np.maximum(sx_np - b_init_np[None, :], 0.0).astype(np.float32)
         x_res_t = torch.as_tensor(x_res_np, dtype=torch.float32, device=dev)
-        b_start = torch.as_tensor(b_init_np[None, :], dtype=torch.float32, device=dev)
+        b_c: torch.Tensor | None = torch.as_tensor(b_init_np[None, :], dtype=torch.float32, device=dev)
     else:
-        x_res_np, sx_res_np, x_res_t = x_tr, sx_np, xt
-        b_start = torch.zeros((1, n_genes), dtype=torch.float32, device=dev)
+        x_res_np, x_res_t = x_tr, xt
+        b_c = None
 
-    candidates: list[tuple[str, torch.Tensor]] = []
-    if seed_mode != "spa":
-        candidates.append(("NNDSVD", nndsvd_init(x_res_np, x_res_t, latent_dim, seed=seed, dev=dev)))
-    if seed_mode != "nndsvd":
-        candidates.append(("SPA", spa_cone_init(sx_res_np, x_res_t, latent_dim, dev=dev)))
-
+    h_c = nndsvd_init(x_res_np, x_res_t, latent_dim, seed=seed, dev=dev)
+    h_c.div_(torch.linalg.norm(h_c, dim=1, keepdim=True).clamp_min(1e-8))
     if b_init_np is not None:
-        del x_res_np, sx_res_np, x_res_t
+        del x_res_np, x_res_t
 
-    best_obj = float("inf")
-    best_h = candidates[0][1]
-    best_b = b_start.clone()
-    best_name = candidates[0][0]
+    xh0 = chunked_mm(xt, h_c.T) - (b_c @ h_c.T if b_c is not None else 0.0)
+    c_c = xh0.clamp_min(EPS_PARAM)
+    scale_match_init(c_c, h_c @ h_c.T, c_c, c_c)
 
-    for sname, h_start in candidates:
-        h_c = (h_start / torch.linalg.norm(h_start, dim=1, keepdim=True).clamp_min(1e-8)).clone()
-        b_c = b_start.clone() if b_init_np is not None else None
-        xh0 = chunked_mm(xt, h_c.T) - (b_c @ h_c.T if b_c is not None else 0.0)
-        c_c = xh0.clamp_min(EPS_PARAM)
-        scale_match_init(c_c, h_c @ h_c.T, c_c, c_c)
-
-        for _ in range(warmup_rounds):
-            hh = h_c @ h_c.T
-            xh = chunked_mm(xt, h_c.T)
-            bh = (b_c @ h_c.T) if b_c is not None else 0.0
-            for _ in range(2):
-                c_c = (c_c * (xh / (c_c @ hh + bh).clamp_min(1e-8))).clamp_min(EPS_PARAM)
-            h_norms = _mu_update_hb_once(
-                xt, c_c, h_c, b_c, basal_cap_t, x_col_mean,
-                r_disp_sq_t, off_mask, beta_mu, lambda_b,
-                enforce_basal_cap=enforce_basal_cap,
-            )
-            c_c.mul_(h_norms.T)
-
-        obj = _unified_dict_objective(
-            xt, c_c, h_c, b_c, r_disp_sq_t, off_mask, x_mean_sq, ortho_beta, lambda_b,
+    for _ in range(warmup_rounds):
+        hh = h_c @ h_c.T
+        xh = chunked_mm(xt, h_c.T)
+        bh = (b_c @ h_c.T) if b_c is not None else 0.0
+        for _ in range(2):
+            c_c = (c_c * (xh / (c_c @ hh + bh).clamp_min(1e-8))).clamp_min(EPS_PARAM)
+        h_norms = _mu_update_hb_once(
+            xt, c_c, h_c, b_c, x_col_mean, r_disp_sq_t, off_mask, beta_mu, lambda_b,
         )
-        if obj < best_obj:
-            best_obj = obj
-            best_h = h_c.clone()
-            best_b = b_c.clone() if b_c is not None else torch.zeros((1, n_genes), dtype=torch.float32, device=dev)
-            best_name = sname
-        del c_c
+        c_c.mul_(h_norms.T)
 
-    return best_h, best_b, best_name
+    b_out = b_c if b_c is not None else torch.zeros((1, n_genes), dtype=torch.float32, device=dev)
+    return h_c, b_out
 
 
 def fit_scmanifold_nmf(
-    x_train: np.ndarray,
+    x_train: np.ndarray | sparse.spmatrix,
     latent_dim: int = 10,
     bundle: GraphBundle | None = None,
     lambda_man: float = 1.0,
     ortho_beta: float = 0.25,
     lambda_b: float = 1.0,
-    use_geo_loss: bool = False,
-    use_loc_loss: bool = True,
     use_lap_loss: bool = True,
+    use_loc_loss: bool = True,
     use_bias: bool = True,
-    enforce_basal_cap: bool = False,
     use_kkt: bool = True,
     kkt_steps: int = 4,
     gamma_prox: float = 0.25,
     k_nbr: int = 15,
     two_pass: bool = True,
-    seed_mode: str = "auto",
     steps: int = 280,
     hb_stop_frac: float = 0.65,
     seed: int = 42,
     device: str | None = None,
 ) -> dict:
-    """Fit scManifold-NMF (v5): zero-PCA, 3-hyperparameter inductive proximal-KKT NMF."""
+    """Fit scManifold-NMF: zero-PCA, 3-hyperparameter inductive proximal-KKT NMF."""
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
     dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
 
-    x_tr = np.asarray(x_train, dtype=np.float32)
+    x_tr = _as_nonneg_dense_f32(x_train)
     n_cells, n_genes = x_tr.shape
     if dev.type == "cuda":
         torch.cuda.synchronize(dev)
     t0 = time.perf_counter()
 
     if bundle is None:
-        bundle = build_manifold_graph(
-            x_tr,
-            k_nbr=k_nbr,
-            two_pass=two_pass,
-            compute_geodesics=use_geo_loss,
-            seed=seed,
-            device=str(dev),
-        )
+        bundle = build_manifold_graph(x_tr, k_nbr=k_nbr, two_pass=two_pass, device=str(dev))
 
     xt = torch.as_tensor(x_tr, dtype=torch.float32, device=dev)
     x_mean_sq = max(float((xt * xt).mean(dtype=torch.float64).item()), 1e-8)
     x_col_mean = xt.mean(dim=0, keepdim=True)
-    eye_k = torch.eye(latent_dim, device=dev, dtype=torch.float32)
-    off_mask = 1.0 - eye_k
+    off_mask = 1.0 - torch.eye(latent_dim, device=dev, dtype=torch.float32)
 
     r_disp_t = torch.as_tensor(bundle.r_disp[None, :], dtype=torch.float32, device=dev)
     r_disp_sq_t = r_disp_t * r_disp_t
-    basal_cap_t = torch.as_tensor(bundle.basal_cap[None, :], dtype=torch.float32, device=dev).clamp_min(EPS_PARAM)
 
     b_init_np = None
     if use_bias:
@@ -319,10 +240,10 @@ def fit_scmanifold_nmf(
             x_mean_np / (1.0 + lambda_b * (bundle.r_disp ** 2)), EPS_PARAM,
         ).astype(np.float32)
 
-    h_init, b_init, picked_seed = _warmup_and_select_seed(
-        x_tr, xt, bundle.sx_np, b_init_np, basal_cap_t, latent_dim,
+    h_init, b_init = _warmup_nndsvd(
+        x_tr, xt, b_init_np, latent_dim,
         x_col_mean, r_disp_sq_t, off_mask, x_mean_sq, ortho_beta, lambda_b,
-        enforce_basal_cap=enforce_basal_cap, seed_mode=seed_mode, seed=seed,
+        seed=seed,
     )
 
     with torch.no_grad():
@@ -342,13 +263,6 @@ def fit_scmanifold_nmf(
     nbr_w_t = torch.as_tensor(bundle.nbr_w, dtype=torch.float32, device=dev).clamp_min(1e-8)
     x_tilde_t = torch.as_tensor(bundle.x_tilde, dtype=torch.float32, device=dev)
 
-    has_geo = use_geo_loss and bundle.lm_idx is not None and bundle.iu_r is not None and len(bundle.iu_r) > 10
-    if has_geo:
-        lm_idx_t = torch.as_tensor(bundle.lm_idx, dtype=torch.long, device=dev)
-        iu_r_t = torch.as_tensor(bundle.iu_r, dtype=torch.long, device=dev)
-        iu_c_t = torch.as_tensor(bundle.iu_c, dtype=torch.long, device=dev)
-        gd_fin_t = torch.as_tensor(bundle.gd_fin, dtype=torch.float32, device=dev)
-
     w_scale = float(w_init.abs().mean().item())
     lr_w = max(2e-4, min(2.5e-3, 0.16 * w_scale))
     opt = torch.optim.AdamW([{"params": [enc.W_enc], "lr": lr_w, "weight_decay": 1e-3}])
@@ -364,7 +278,7 @@ def fit_scmanifold_nmf(
     denom_pairs = max(float(latent_dim * (latent_dim - 1)), 1.0)
     beta_mu = ortho_beta * float(n_genes) * x_mean_sq / denom_pairs
     hb_stop_step = int(round(hb_stop_frac * steps))
-    active_man = float(int(use_lap_loss) + int(use_loc_loss) + int(has_geo))
+    active_man = float(int(use_lap_loss) + int(use_loc_loss))
 
     for step_idx in range(steps):
         enc.train()
@@ -373,7 +287,7 @@ def fit_scmanifold_nmf(
         pos = torch.gather(nbr_i_t[anc], 1, cols).reshape(-1)
         rand_b = torch.randint(0, n_cells, (n_rand,), device=dev)
 
-        idx_all = torch.cat([anc, pos, rand_b, lm_idx_t], dim=0) if has_geo else torch.cat([anc, pos, rand_b], dim=0)
+        idx_all = torch.cat([anc, pos, rand_b], dim=0)
         c_all = enc(xt[idx_all])
         u_all = enc.cone_unit_repr(c_all)
 
@@ -392,12 +306,6 @@ def fit_scmanifold_nmf(
             w_p = w_p / w_p.sum(dim=1, keepdim=True).clamp_min(1e-6)
             spread_u = torch.sum(torch.var(u_rand, dim=0)).clamp_min(1e-4)
             loss_lap = (w_p * ((u_anc.unsqueeze(1) - u_pos) ** 2).sum(dim=2)).sum(dim=1).mean() / spread_u
-
-        loss_geo = torch.zeros((), device=dev)
-        if has_geo:
-            u_lm = u_all[n_mix:]
-            d_u_lm = torch.sqrt(((u_lm[iu_r_t] - u_lm[iu_c_t]) ** 2).sum(dim=1) + 1e-6)
-            loss_geo = _pearson_loss(d_u_lm, gd_fin_t)
 
         loss_loc = torch.zeros((), device=dev)
         if use_loc_loss:
@@ -418,7 +326,7 @@ def fit_scmanifold_nmf(
             loc_r = (ec * xc_loc).sum(dim=1) / (torch.linalg.norm(ec, dim=1) * torch.linalg.norm(xc_loc, dim=1)).clamp_min(1e-6)
             loss_loc = (1.0 - loc_r).mean()
 
-        loss_man = (loss_lap + loss_loc + loss_geo) / max(active_man, 1.0)
+        loss_man = (loss_lap + loss_loc) / max(active_man, 1.0)
         loss = loss_rec + lambda_man * loss_man
 
         opt.zero_grad(set_to_none=True)
@@ -433,8 +341,7 @@ def fit_scmanifold_nmf(
                 c_full = _chunked_enc_forward(enc, xt)
                 h_norms = _mu_update_hb_once(
                     xt, c_full, enc.H_raw, enc.b_basal if use_bias else None,
-                    basal_cap_t, x_col_mean, r_disp_sq_t, off_mask,
-                    beta_mu, lambda_b, enforce_basal_cap=enforce_basal_cap,
+                    x_col_mean, r_disp_sq_t, off_mask, beta_mu, lambda_b,
                 )
                 enc.W_enc.mul_(h_norms.T).clamp_min_(EPS_PARAM)
 
@@ -446,7 +353,7 @@ def fit_scmanifold_nmf(
     with torch.no_grad():
         c_tr_raw = _chunked_enc_forward(enc, xt).cpu().numpy().astype(np.float32)
         h_raw = enc.H_raw.cpu().numpy().astype(np.float32)
-        b_np = enc.b_basal.cpu().numpy().astype(np.float32) if use_bias else None
+        b_np = enc.b_basal.cpu().numpy().reshape(-1).astype(np.float32) if use_bias else None
 
     del xt, x_tilde_t, nbr_i_t, nbr_w_t
     if dev.type == "cuda":
@@ -458,23 +365,21 @@ def fit_scmanifold_nmf(
         "h_raw": h_raw,
         "h_bar": h_bar,
         "b_basal": b_np,
-        "b_hk": b_np,  # backward-compatible alias
         "c_bar": c_bar,
         "c_tr_raw": c_tr_raw,
         "dead_factors": dead,
-        "picked_seed": picked_seed,
         "elapsed_seconds": elapsed,
         "device": dev,
     }
 
 
 @torch.no_grad()
-def infer_oos(fit_res: dict, x_test: np.ndarray, device: str | torch.device | None = None) -> dict:
+def infer_oos(fit_res: dict, x_test: np.ndarray | sparse.spmatrix, device: str | torch.device | None = None) -> dict:
     """Out-of-sample inductive forward projection on GPU or CPU."""
     enc: ProxKKTEncoder = fit_res["encoder"]
     dev = torch.device(device) if device is not None else fit_res["device"]
     enc.eval()
-    x_te = np.asarray(x_test, dtype=np.float32)
+    x_te = _as_nonneg_dense_f32(x_test)
     xt = torch.as_tensor(x_te, dtype=torch.float32, device=dev)
     if dev.type == "cuda":
         torch.cuda.synchronize(dev)
@@ -522,7 +427,7 @@ def infer_sparse_csr_cpu(fit_res: dict, x_csr: sparse.csr_matrix, n_repeats: int
 
 
 class ScManifoldNMF:
-    """Scikit-learn style interface for scManifold-NMF (v5)."""
+    """Scikit-learn style interface for scManifold-NMF."""
 
     def __init__(
         self,
@@ -530,8 +435,6 @@ class ScManifoldNMF:
         lambda_man: float = 1.0,
         ortho_beta: float = 0.25,
         lambda_b: float = 1.0,
-        use_geo_loss: bool = False,
-        enforce_basal_cap: bool = False,
         kkt_steps: int = 4,
         gamma_prox: float = 0.25,
         k_nbr: int = 15,
@@ -543,8 +446,6 @@ class ScManifoldNMF:
         self.lambda_man = lambda_man
         self.ortho_beta = ortho_beta
         self.lambda_b = lambda_b
-        self.use_geo_loss = use_geo_loss
-        self.enforce_basal_cap = enforce_basal_cap
         self.kkt_steps = kkt_steps
         self.gamma_prox = gamma_prox
         self.k_nbr = k_nbr
@@ -553,7 +454,7 @@ class ScManifoldNMF:
         self.device = device
         self._fit_res: dict | None = None
 
-    def fit(self, x_train: np.ndarray, bundle: GraphBundle | None = None) -> "ScManifoldNMF":
+    def fit(self, x_train: np.ndarray | sparse.spmatrix, bundle: GraphBundle | None = None) -> "ScManifoldNMF":
         self._fit_res = fit_scmanifold_nmf(
             x_train,
             latent_dim=self.n_components,
@@ -561,8 +462,6 @@ class ScManifoldNMF:
             lambda_man=self.lambda_man,
             ortho_beta=self.ortho_beta,
             lambda_b=self.lambda_b,
-            use_geo_loss=self.use_geo_loss,
-            enforce_basal_cap=self.enforce_basal_cap,
             kkt_steps=self.kkt_steps,
             gamma_prox=self.gamma_prox,
             k_nbr=self.k_nbr,
@@ -572,7 +471,7 @@ class ScManifoldNMF:
         )
         return self
 
-    def transform(self, x_new: np.ndarray) -> np.ndarray:
+    def transform(self, x_new: np.ndarray | sparse.spmatrix) -> np.ndarray:
         if self._fit_res is None:
             raise RuntimeError("Call fit() before transform().")
         if sparse.issparse(x_new):
