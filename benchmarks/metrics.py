@@ -270,6 +270,7 @@ def run_traceable_ora(
     q_thresh: float = 0.05,
     dataset_name: str | None = None,
     return_details: bool = False,
+    fixed_denom: bool = False,
 ) -> dict | tuple[dict, list[dict]]:
     k_prog, n_bg = h_bar.shape
     p_mat = np.zeros((k_prog, n_bg), dtype=np.int32)
@@ -306,7 +307,13 @@ def run_traceable_ora(
             continue
         ovs = ov_mat[p_hits, t_hits].astype(np.int32)
         pvals = hypergeom.sf(ovs - 1, n_bg, term_sizes[t_hits], top_l)
-        _, qvals, _, _ = multipletests(pvals, method="fdr_bh")
+        if fixed_denom:
+            m_total = k_prog * len(term_names)
+            full_p = np.ones(m_total, dtype=np.float64)
+            full_p[: len(pvals)] = pvals
+            qvals = multipletests(full_p, method="fdr_bh")[1][: len(pvals)]
+        else:
+            _, qvals, _, _ = multipletests(pvals, method="fdr_bh")
         for idx in np.where(qvals < q_thresh)[0]:
             row = {
                 "database": db,
@@ -326,6 +333,83 @@ def run_traceable_ora(
     uniq = int(df["term"].nunique())
     summ = {"ora_uniq": uniq, "ora_dup": round(len(df) / max(uniq, 1), 2)}
     return (summ, rows) if return_details else summ
+
+
+def load_collectri_regulons(
+    gene_names: np.ndarray,
+    min_size: int = 8,
+    max_size: int = 500,
+) -> dict[str, set[int]]:
+    """Load CollecTRI human TF-target regulons intersected with the dataset HVG background."""
+    p = PRIORS_DIR / "collectri_human.tsv"
+    if not p.exists():
+        return {}
+    g_map = {str(g).upper(): i for i, g in enumerate(gene_names)}
+    df = pd.read_csv(p, sep="\t", usecols=["source_genesymbol", "target_genesymbol"])
+    tf_sets: dict[str, set[int]] = {}
+    for tf, grp in df.groupby("source_genesymbol"):
+        idx = {g_map[str(g).upper()] for g in grp["target_genesymbol"].tolist() if str(g).upper() in g_map}
+        if min_size <= len(idx) <= max_size:
+            tf_sets[str(tf)] = idx
+    return tf_sets
+
+
+def run_collectri_tf_audit(
+    h_bar: np.ndarray,
+    gene_names: np.ndarray,
+    tf_sets: dict[str, set[int]],
+    top_l: int = 50,
+    q_thresh: float = 0.05,
+) -> dict:
+    """Strict fixed-denominator BH-FDR enrichment of CollecTRI master TF regulons."""
+    if not tf_sets:
+        return {"tf_uniq": 0, "tf_dup": 0.0, "top_tfs": "None"}
+    k_prog, n_bg = h_bar.shape
+    tf_names = list(tf_sets.keys())
+    p_mat = np.zeros((k_prog, n_bg), dtype=np.int32)
+    for p_idx in range(k_prog):
+        p_mat[p_idx, np.argsort(h_bar[p_idx])[-top_l:]] = 1
+    p_sp = sparse.csr_matrix(p_mat)
+
+    indptr = [0]
+    indices: list[int] = []
+    sizes = np.empty(len(tf_names), dtype=np.int32)
+    for ti, tn in enumerate(tf_names):
+        s = tf_sets[tn]
+        sizes[ti] = len(s)
+        indices.extend(s)
+        indptr.append(len(indices))
+    t_sp = sparse.csr_matrix(
+        (np.ones(len(indices), dtype=np.int32), np.asarray(indices, dtype=np.int32), np.asarray(indptr, dtype=np.int32)),
+        shape=(len(tf_names), n_bg),
+    )
+
+    ov_mat = (p_sp @ t_sp.T).toarray()
+    p_hits, t_hits = np.where(ov_mat >= 2)
+    if not len(p_hits):
+        return {"tf_uniq": 0, "tf_dup": 0.0, "top_tfs": "None"}
+
+    ovs = ov_mat[p_hits, t_hits].astype(np.int32)
+    pvals = hypergeom.sf(ovs - 1, n_bg, sizes[t_hits], top_l)
+    m_total = k_prog * len(tf_names)
+    full_p = np.ones(m_total, dtype=np.float64)
+    full_p[: len(pvals)] = pvals
+    qvals = multipletests(full_p, method="fdr_bh")[1][: len(pvals)]
+
+    sig = [
+        (int(p_hits[i]), tf_names[int(t_hits[i])], float(qvals[i]))
+        for i in np.where(qvals < q_thresh)[0]
+    ]
+    if not sig:
+        return {"tf_uniq": 0, "tf_dup": 0.0, "top_tfs": "None"}
+    sig.sort(key=lambda x: x[2])
+    uniq = len({x[1] for x in sig})
+    top_str = ", ".join(f"P{p}:{tf}({q:.1e})" for p, tf, q in sig[:5])
+    return {
+        "tf_uniq": uniq,
+        "tf_dup": round(len(sig) / max(uniq, 1), 2),
+        "top_tfs": top_str,
+    }
 
 
 def stability_j50(h_runs: list[np.ndarray]) -> dict:

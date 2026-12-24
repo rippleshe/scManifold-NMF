@@ -2,7 +2,7 @@
 
 All 5 core real single-cell benchmarks and 3 pathway prior libraries used in `benchmarks/` originate from public peer-reviewed studies and repositories. Raw files are preprocessed strictly under **zero train/validation/test leakage**:
 
-1. Cells are split into `train / validation / test` **before** gene filtering (`min_cells=3`) and highly variable gene selection (`seurat_v3`, top `G = 2,000` HVGs computed strictly on `train` cells).
+1. For the 4 standard datasets (`paul15`, `pancreas`, `bonemarrow`, `pbmc68k`), cells are split into `train / validation / test` **before** gene filtering (`min_cells=3`) and highly variable gene selection (`seurat_v3`, top `G = 2,000` HVGs computed strictly on `train` cells). For `kang2018_donor`, the zero-overlap donor holdout (`val` donor `1039`; `test` donors `101`, `107`) reuses the 2,000-HVG feature set selected on the original `kang2018` random train split (`n = 17,264`); all 7 compared methods share the identical 2,000 features with zero parameter fitting on held-out donors.
 2. Raw UMI counts are preserved in `adata.layers["counts"]` for count-native baselines (`cNMF`, `scHPF`), while library-normalized `log1p(CP10K)` expression is stored in `adata.X` for log-scale models (`scManifold-NMF`, `scPNMF`, `GNMF`, `NMF-CD`, `PCA`).
 
 ## 1. Real Single-Cell Datasets
@@ -22,5 +22,6 @@ All 5 core real single-cell benchmarks and 3 pathway prior libraries used in `be
 | `go_bp_2023_human.gmt` | Enrichr GO Biological Process 2023 | Intersected with 2,000 HVG background; gene-set size `8–500` |
 | `reactome_2022_human.gmt` | Enrichr Reactome 2022 | Intersected with 2,000 HVG background; gene-set size `8–500` |
 | `msigdb_hallmark_human.tsv` | MSigDB Hallmark (human) | Intersected with 2,000 HVG background; gene-set size `>= 5` |
+| `collectri_human.tsv` | CollecTRI human TF-target regulons (`source_genesymbol` → `target_genesymbol`) | Intersected with 2,000 HVG background; regulon size `8–500`; strict fixed-denominator BH-FDR |
 
 > **Cross-species note**: For mouse datasets (`paul15`, `pancreas`), gene symbols are uppercased to match human ortholog symbols in the shared pathway libraries. All compared methods use the exact same symbol mapping and HVG background.

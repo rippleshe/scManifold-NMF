@@ -373,3 +373,106 @@
 | scPNMF | 0.0115 | 0.0017 | 0.2707 | 0.0109 | 0.1800 |
 | NMF-CD | 0.3466 | 0.0297 | 6.9383 | 0.2525 | 4.5400 |
 | GNMF (Fixed-H NNLS) | 2.3842 | 0.0676 | 53.0839 | 0.3028 | 34.7000 |
+
+## 12a. H-Axis Dual-Protocol & Fixed-Denominator BH-FDR Audit — 3-Trajectory Mean (paul15, pancreas, bonemarrow)
+
+| model | offdiag_cos | hk_contam_ge4 | ora_uniq | ora_dup | ora_fix_uniq | ora_fix_dup |
+| --- | --- | --- | --- | --- | --- | --- |
+| scManifold-NMF (Physical H) | 0.1243 | 0.3333 | 295.8889 | 1.2511 | 163.4444 | 1.1667 |
+| cNMF (Physical H) | 0.3576 | 2.3333 | 144.6667 | 1.9822 | 52.0000 | 1.9222 |
+| cNMF (Native h_sc) | 0.2908 | 0.3333 | 229.6667 | 1.1856 | 130.8889 | 1.1656 |
+| scHPF (Physical H) | 0.3208 | 2.4444 | 150.1111 | 2.0111 | 61.2222 | 1.8367 |
+| scHPF (Native gene_score) | 0.2219 | 0.0000 | 161.7778 | 1.0711 | 70.3333 | 1.0522 |
+| scPNMF (Physical H) | 0.0400 | 0.0000 | 254.6667 | 1.2167 | 131.1111 | 1.1378 |
+| GNMF (Physical H) | 0.1659 | 0.6667 | 262.5556 | 1.1922 | 146.3333 | 1.1222 |
+| NMF-CD (Physical H) | 0.4910 | 2.0000 | 245.2222 | 1.4244 | 142.1111 | 1.2778 |
+
+## 12b. H-Axis Dual-Protocol & Fixed-Denominator BH-FDR Audit — All 5 Real Benchmarks Mean
+
+| model | offdiag_cos | hk_contam_ge4 | ora_uniq | ora_dup | ora_fix_uniq | ora_fix_dup |
+| --- | --- | --- | --- | --- | --- | --- |
+| scManifold-NMF (Physical H) | 0.0983 | 0.4667 | 295.2000 | 1.4667 | 151.8000 | 1.3627 |
+| cNMF (Physical H) | 0.3868 | 2.6000 | 230.4667 | 2.4387 | 106.8667 | 2.3380 |
+| cNMF (Native h_sc) | 0.2298 | 0.6000 | 308.7333 | 1.3487 | 177.2000 | 1.2873 |
+| scHPF (Physical H) | 0.2975 | 2.6667 | 211.3333 | 2.3127 | 97.3333 | 2.1953 |
+| scHPF (Native gene_score) | 0.1877 | 0.0000 | 186.2667 | 1.1240 | 85.8667 | 1.0787 |
+| scPNMF (Physical H) | 0.0294 | 0.0000 | 264.4667 | 1.2947 | 130.8667 | 1.1840 |
+| GNMF (Physical H) | 0.1328 | 0.6000 | 280.1333 | 1.4647 | 139.1333 | 1.3300 |
+| NMF-CD (Physical H) | 0.3641 | 2.4000 | 276.9333 | 1.8913 | 140.2000 | 1.7580 |
+
+## 12c. H-Axis Dual-Protocol & Fixed-Denominator BH-FDR Per-Dataset Breakdown (3 Seeds, mean ± SD)
+
+| dataset | model | offdiag_cos | hk_contam_ge4 | ora_uniq | ora_fix_uniq | ora_fix_dup |
+| --- | --- | --- | --- | --- | --- | --- |
+| paul15 | scManifold-NMF (Physical H) | 0.1081 ± 0.0008 | 0.00 ± 0.00 | 374.3 ± 17.8 | 218.3 ± 10.6 | 1.2000 ± 0.0300 |
+| paul15 | cNMF (Physical H) | 0.4029 ± 0.0002 | 1.00 ± 0.00 | 122.3 ± 2.1 | 39.0 ± 0.0 | 1.9200 ± 0.0000 |
+| paul15 | cNMF (Native h_sc) | 0.3505 ± 0.0001 | 0.00 ± 0.00 | 164.7 ± 0.6 | 85.0 ± 0.0 | 1.1400 ± 0.0000 |
+| paul15 | scHPF (Physical H) | 0.3787 ± 0.0279 | 1.33 ± 0.58 | 200.3 ± 27.0 | 84.3 ± 17.2 | 1.5100 ± 0.0985 |
+| paul15 | scHPF (Native gene_score) | 0.2454 ± 0.0068 | 0.00 ± 0.00 | 168.3 ± 32.1 | 71.7 ± 9.1 | 1.0433 ± 0.0513 |
+| paul15 | scPNMF (Physical H) | 0.0425 ± 0.0009 | 0.00 ± 0.00 | 279.3 ± 3.5 | 151.7 ± 1.5 | 1.0900 ± 0.0200 |
+| paul15 | GNMF (Physical H) | 0.1346 ± 0.0027 | 0.00 ± 0.00 | 272.7 ± 7.4 | 129.7 ± 2.3 | 1.1567 ± 0.0115 |
+| paul15 | NMF-CD (Physical H) | 0.4392 ± 0.0044 | 0.00 ± 0.00 | 264.7 ± 16.2 | 133.3 ± 5.7 | 1.2733 ± 0.0351 |
+| pancreas | scManifold-NMF (Physical H) | 0.1379 ± 0.0006 | 0.00 ± 0.00 | 359.7 ± 0.6 | 206.7 ± 0.6 | 1.1800 ± 0.0000 |
+| pancreas | cNMF (Physical H) | 0.2261 ± 0.0299 | 4.00 ± 0.00 | 188.3 ± 1.5 | 77.7 ± 2.9 | 1.7133 ± 0.0751 |
+| pancreas | cNMF (Native h_sc) | 0.2178 ± 0.0029 | 0.00 ± 0.00 | 366.3 ± 0.6 | 239.3 ± 0.6 | 1.0800 ± 0.0000 |
+| pancreas | scHPF (Physical H) | 0.1607 ± 0.0261 | 4.00 ± 0.00 | 131.3 ± 31.0 | 58.0 ± 26.1 | 2.2533 ± 0.6070 |
+| pancreas | scHPF (Native gene_score) | 0.2167 ± 0.0055 | 0.00 ± 0.00 | 189.3 ± 53.9 | 99.7 ± 29.7 | 1.0233 ± 0.0252 |
+| pancreas | scPNMF (Physical H) | 0.0441 ± 0.0001 | 0.00 ± 0.00 | 313.0 ± 0.0 | 168.0 ± 0.0 | 1.0700 ± 0.0000 |
+| pancreas | GNMF (Physical H) | 0.1833 ± 0.0000 | 0.00 ± 0.00 | 351.0 ± 1.0 | 228.3 ± 0.6 | 1.1400 ± 0.0000 |
+| pancreas | NMF-CD (Physical H) | 0.5190 ± 0.0000 | 4.00 ± 0.00 | 332.0 ± 0.0 | 226.0 ± 0.0 | 1.2800 ± 0.0000 |
+| bonemarrow | scManifold-NMF (Physical H) | 0.1268 ± 0.0005 | 1.00 ± 0.00 | 153.7 ± 9.8 | 65.3 ± 0.6 | 1.1200 ± 0.0000 |
+| bonemarrow | cNMF (Physical H) | 0.4439 ± 0.0005 | 2.00 ± 0.00 | 123.3 ± 8.1 | 39.3 ± 1.5 | 2.1333 ± 0.1620 |
+| bonemarrow | cNMF (Native h_sc) | 0.3040 ± 0.0005 | 1.00 ± 0.00 | 158.0 ± 17.3 | 68.3 ± 14.4 | 1.2767 ± 0.0115 |
+| bonemarrow | scHPF (Physical H) | 0.4231 ± 0.0327 | 2.00 ± 0.00 | 118.7 ± 3.1 | 41.3 ± 6.5 | 1.7467 ± 0.1358 |
+| bonemarrow | scHPF (Native gene_score) | 0.2037 ± 0.0043 | 0.00 ± 0.00 | 127.7 ± 7.6 | 39.7 ± 6.4 | 1.0900 ± 0.0624 |
+| bonemarrow | scPNMF (Physical H) | 0.0332 ± 0.0001 | 0.00 ± 0.00 | 171.7 ± 0.6 | 73.7 ± 5.7 | 1.2533 ± 0.0351 |
+| bonemarrow | GNMF (Physical H) | 0.1799 ± 0.0001 | 2.00 ± 0.00 | 164.0 ± 0.0 | 81.0 ± 0.0 | 1.0700 ± 0.0000 |
+| bonemarrow | NMF-CD (Physical H) | 0.5149 ± 0.0000 | 2.00 ± 0.00 | 139.0 ± 0.0 | 67.0 ± 0.0 | 1.2800 ± 0.0000 |
+| kang2018_donor | scManifold-NMF (Physical H) | 0.0808 ± 0.0042 | 0.00 ± 0.00 | 291.0 ± 16.1 | 142.0 ± 9.2 | 1.5567 ± 0.0153 |
+| kang2018_donor | cNMF (Physical H) | 0.3557 ± 0.0003 | 0.00 ± 0.00 | 398.3 ± 0.6 | 209.0 ± 0.0 | 2.1933 ± 0.0058 |
+| kang2018_donor | cNMF (Native h_sc) | 0.1305 ± 0.0002 | 0.00 ± 0.00 | 393.7 ± 1.5 | 227.3 ± 0.6 | 1.1600 ± 0.0000 |
+| kang2018_donor | scHPF (Physical H) | 0.1855 ± 0.0223 | 0.00 ± 0.00 | 294.7 ± 5.5 | 155.0 ± 12.8 | 2.0800 ± 0.1916 |
+| kang2018_donor | scHPF (Native gene_score) | 0.1330 ± 0.0026 | 0.00 ± 0.00 | 227.7 ± 34.1 | 109.0 ± 19.5 | 1.2167 ± 0.0971 |
+| kang2018_donor | scPNMF (Physical H) | 0.0192 ± 0.0000 | 0.00 ± 0.00 | 257.7 ± 3.1 | 126.0 ± 0.0 | 1.3300 ± 0.0000 |
+| kang2018_donor | GNMF (Physical H) | 0.1111 ± 0.0001 | 0.00 ± 0.00 | 286.7 ± 2.3 | 136.7 ± 0.6 | 1.5300 ± 0.0100 |
+| kang2018_donor | NMF-CD (Physical H) | 0.2200 ± 0.0000 | 0.00 ± 0.00 | 321.0 ± 0.0 | 132.0 ± 0.0 | 1.8300 ± 0.0000 |
+| pbmc68k | scManifold-NMF (Physical H) | 0.0381 ± 0.0008 | 1.33 ± 0.58 | 297.3 ± 14.2 | 126.7 ± 11.4 | 1.7567 ± 0.0586 |
+| pbmc68k | cNMF (Physical H) | 0.5053 ± 0.0005 | 6.00 ± 0.00 | 320.0 ± 3.0 | 169.3 ± 0.6 | 3.7300 ± 0.0000 |
+| pbmc68k | cNMF (Native h_sc) | 0.1461 ± 0.0001 | 2.00 ± 0.00 | 461.0 ± 0.0 | 266.0 ± 0.0 | 1.7800 ± 0.0000 |
+| pbmc68k | scHPF (Physical H) | 0.3394 ± 0.0479 | 6.00 ± 0.00 | 311.7 ± 12.4 | 148.0 ± 10.5 | 3.3867 ± 0.3356 |
+| pbmc68k | scHPF (Native gene_score) | 0.1398 ± 0.0048 | 0.00 ± 0.00 | 218.3 ± 8.0 | 109.3 ± 18.5 | 1.0200 ± 0.0100 |
+| pbmc68k | scPNMF (Physical H) | 0.0081 ± 0.0002 | 0.00 ± 0.00 | 300.7 ± 6.8 | 135.0 ± 8.9 | 1.1767 ± 0.0451 |
+| pbmc68k | GNMF (Physical H) | 0.0552 ± 0.0065 | 1.00 ± 0.00 | 326.3 ± 18.4 | 120.0 ± 14.8 | 1.7533 ± 0.0961 |
+| pbmc68k | NMF-CD (Physical H) | 0.1275 ± 0.0024 | 6.00 ± 0.00 | 328.0 ± 10.4 | 142.7 ± 18.5 | 3.1267 ± 0.3002 |
+
+## 13. Zero-PCA Graph 1-Pass vs 2-Pass Self-Denoising Micro-Ablation (3 Seeds, mean ± SD)
+
+| dataset | graph_variant | knn_pres | geodesic_r | c_dpt_rho | oos_t_rho | offdiag_cos | ora_uniq | ora_fix_uniq |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| paul15 | 1-Pass Raw Cosine | 0.5038 ± 0.0004 | 0.8500 ± 0.0009 | 0.7682 ± 0.0119 | 0.9526 ± 0.0001 | 0.1036 ± 0.0006 | 331.3 ± 7.6 | 115.0 ± 2.0 |
+| paul15 | 2-Pass Zero-PCA (Ours) | 0.5001 ± 0.0017 | 0.8451 ± 0.0006 | 0.7908 ± 0.0143 | 0.9542 ± 0.0006 | 0.1081 ± 0.0008 | 374.3 ± 17.8 | 218.3 ± 10.6 |
+| pancreas | 1-Pass Raw Cosine | 0.5394 ± 0.0008 | 0.8752 ± 0.0010 | 0.9377 ± 0.0006 | 0.9588 ± 0.0003 | 0.1353 ± 0.0005 | 335.3 ± 14.0 | 208.0 ± 3.5 |
+| pancreas | 2-Pass Zero-PCA (Ours) | 0.5397 ± 0.0004 | 0.8746 ± 0.0011 | 0.9398 ± 0.0009 | 0.9589 ± 0.0003 | 0.1379 ± 0.0006 | 359.7 ± 0.6 | 206.7 ± 0.6 |
+| bonemarrow | 1-Pass Raw Cosine | 0.4577 ± 0.0008 | 0.7362 ± 0.0009 | 0.8693 ± 0.0152 | 0.9739 ± 0.0002 | 0.1209 ± 0.0002 | 169.3 ± 2.3 | 68.0 ± 6.1 |
+| bonemarrow | 2-Pass Zero-PCA (Ours) | 0.4578 ± 0.0011 | 0.7329 ± 0.0003 | 0.8686 ± 0.0123 | 0.9743 ± 0.0001 | 0.1268 ± 0.0005 | 153.7 ± 9.8 | 65.3 ± 0.6 |
+
+## 14. Independent CollecTRI Master-TF Regulon Validation (Native Human Datasets, Fixed-Denom BH-FDR, seed=42)
+
+| dataset | model | tf_uniq | tf_dup | top_tfs |
+| --- | --- | --- | --- | --- |
+| bonemarrow | scManifold-NMF (Physical H) | 3 | 1.0000 | P0:MYC(4.9e-04), P3:PAX5(1.6e-02), P1:MYB(3.1e-02) |
+| bonemarrow | cNMF (Physical H) | 2 | 1.0000 | P3:PAX5(3.3e-02), P10:MYB(4.6e-02) |
+| bonemarrow | cNMF (Native h_sc) | 6 | 1.0000 | P3:PAX5(2.3e-06), P3:TCF3(9.8e-05), P3:EBF1(3.6e-03), P4:E2F1(1.7e-02), P10:MYB(1.8e-02) |
+| bonemarrow | scHPF (Physical H) | 2 | 1.0000 | P10:PAX5(1.7e-03), P0:SPI1(2.1e-02) |
+| bonemarrow | scHPF (Native gene_score) | 4 | 1.0000 | P10:TCF3(1.0e-05), P9:GATA1(2.3e-05), P9:KLF1(1.0e-03), P9:NFE2(4.6e-03) |
+| bonemarrow | scPNMF (Physical H) | 6 | 1.0000 | P3:PAX5(6.4e-08), P3:TCF3(1.6e-03), P3:EBF1(3.6e-03), P8:MYC(4.7e-03), P11:KMT2A(1.5e-02) |
+| bonemarrow | GNMF (Physical H) | 7 | 1.0000 | P4:E2F1(6.9e-03), P3:PAX5(1.3e-02), P5:SPI1(1.3e-02), P8:RUNX1(1.3e-02), P7:KLF1(2.2e-02) |
+| bonemarrow | NMF-CD (Physical H) | 3 | 1.0000 | P3:PAX5(3.3e-02), P7:MYC(3.4e-02), P11:MYB(3.4e-02) |
+| kang2018_donor | scManifold-NMF (Physical H) | 21 | 1.3800 | P1:STAT1(3.1e-08), P4:RFXAP(3.1e-08), P4:RFX5(3.5e-08), P4:RFXANK(3.5e-08), P4:CIITA(5.3e-05) |
+| kang2018_donor | cNMF (Physical H) | 113 | 4.1000 | P1:STAT1(2.5e-15), P2:NFKB1(4.6e-08), P2:NFKB2(1.3e-07), P2:REL(1.3e-07), P3:NFE2(1.3e-07) |
+| kang2018_donor | cNMF (Native h_sc) | 88 | 1.4100 | P0:E2F4(4.1e-17), P1:STAT1(9.6e-12), P9:RFXAP(1.1e-10), P0:E2F1(2.2e-10), P9:RFX5(2.2e-10) |
+| kang2018_donor | scHPF (Physical H) | 94 | 3.7900 | P8:STAT1(3.1e-10), P3:NFKB2(2.6e-08), P9:STAT1(2.6e-08), P1:NFE2(1.2e-07), P3:NFKB1(1.4e-07) |
+| kang2018_donor | scHPF (Native gene_score) | 59 | 1.5100 | P8:STAT1(6.1e-08), P1:NFE2(2.4e-07), P1:GATA1(4.7e-06), P1:KLF1(4.7e-06), P1:BCL11A(6.6e-04) |
+| kang2018_donor | scPNMF (Physical H) | 22 | 1.1800 | P4:RFXAP(3.4e-10), P4:RFX5(4.4e-10), P4:RFXANK(4.4e-10), P2:STAT1(1.5e-08), P4:CIITA(8.6e-07) |
+| kang2018_donor | GNMF (Physical H) | 69 | 2.8000 | P2:STAT1(4.6e-09), P4:RFXAP(2.4e-08), P4:RFX5(3.5e-08), P4:RFXANK(3.5e-08), P6:MYC(1.9e-06) |
+| kang2018_donor | NMF-CD (Physical H) | 80 | 3.5400 | P5:STAT1(1.1e-16), P2:STAT1(1.6e-10), P4:RFXAP(1.6e-08), P4:RFX5(2.8e-08), P4:RFXANK(2.8e-08) |

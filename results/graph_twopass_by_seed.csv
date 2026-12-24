@@ -1,0 +1,19 @@
+﻿dataset,graph_variant,seed,knn_pres,geodesic_r,c_dpt_rho,oos_t_rho,offdiag_cos,hk_contam_ge4,ora_uniq,ora_fix_uniq
+paul15,1-Pass Raw Cosine,42,0.5041,0.8511,0.7662,0.9525,0.1035,0,340,113
+paul15,1-Pass Raw Cosine,43,0.504,0.8496,0.7809,0.9527,0.1043,0,328,115
+paul15,1-Pass Raw Cosine,44,0.5033,0.8494,0.7574,0.9526,0.1031,0,326,117
+paul15,2-Pass Zero-PCA (Ours),42,0.5017,0.8448,0.7894,0.9546,0.1074,0,382,220
+paul15,2-Pass Zero-PCA (Ours),43,0.5001,0.8458,0.8058,0.9535,0.109,0,354,207
+paul15,2-Pass Zero-PCA (Ours),44,0.4984,0.8448,0.7773,0.9544,0.108,0,387,228
+pancreas,1-Pass Raw Cosine,42,0.5403,0.8756,0.9376,0.959,0.1349,0,334,210
+pancreas,1-Pass Raw Cosine,43,0.5389,0.8741,0.9383,0.9588,0.1352,0,350,210
+pancreas,1-Pass Raw Cosine,44,0.5389,0.876,0.9372,0.9585,0.1358,0,322,204
+pancreas,2-Pass Zero-PCA (Ours),42,0.5396,0.8753,0.9403,0.9592,0.1372,0,360,206
+pancreas,2-Pass Zero-PCA (Ours),43,0.5393,0.8734,0.9403,0.9588,0.1381,0,359,207
+pancreas,2-Pass Zero-PCA (Ours),44,0.5401,0.8752,0.9387,0.9586,0.1384,0,360,207
+bonemarrow,1-Pass Raw Cosine,42,0.4584,0.7364,0.8783,0.9737,0.1209,0,168,64
+bonemarrow,1-Pass Raw Cosine,43,0.4568,0.7352,0.8778,0.974,0.1211,0,172,65
+bonemarrow,1-Pass Raw Cosine,44,0.458,0.737,0.8517,0.9739,0.1207,0,168,75
+bonemarrow,2-Pass Zero-PCA (Ours),42,0.4573,0.7331,0.8637,0.9743,0.1273,1,148,65
+bonemarrow,2-Pass Zero-PCA (Ours),43,0.4591,0.7329,0.8826,0.9743,0.1263,1,165,66
+bonemarrow,2-Pass Zero-PCA (Ours),44,0.457,0.7326,0.8595,0.9744,0.1267,1,148,65

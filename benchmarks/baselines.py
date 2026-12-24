@@ -265,9 +265,13 @@ def fit_schpf_baseline(
 
     c_raw = (g_shp / g_rte.clamp_min(1e-8)).cpu().numpy().astype(np.float32)
     h_raw = (l_shp / l_rte.clamp_min(1e-8)).T.cpu().numpy().astype(np.float32)
+    e_eta = (t_shp / t_rte.clamp_min(1e-8)).cpu().numpy().reshape(-1).astype(np.float32)
+    h_gene_score_raw = (h_raw * e_eta[None, :]).astype(np.float32)
+    h_gene_score = (h_gene_score_raw / np.maximum(h_gene_score_raw.sum(axis=1, keepdims=True), 1e-12)).astype(np.float32)
     c_bar, h_bar, dead = l1_normalize_ch(c_raw, h_raw)
     return {
         "c_raw": c_raw, "c_bar": c_bar, "h_raw": h_raw, "h_bar": h_bar,
+        "h_gene_score": h_gene_score, "e_eta": e_eta,
         "l_shp": l_shp.cpu(), "l_rte": l_rte.cpu(),
         "a": a, "ap": ap, "xi_rate_prior": xi_rate_prior,
         "dead_factors": dead, "elapsed_seconds": elapsed, "device": dev,

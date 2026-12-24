@@ -67,7 +67,7 @@ def _fmt_mean_std_table(
         for m, s in zip(means[col].values, stds[col].values):
             if np.isnan(m):
                 vals.append("—")
-            elif col in ("ora_uniq",):
+            elif col in ("ora_uniq", "ora_fix_uniq"):
                 vals.append(f"{m:.1f} ± {s:.1f}")
             elif col in ("hk_contam_ge4", "train_s"):
                 vals.append(f"{m:.2f} ± {s:.2f}")
@@ -234,6 +234,47 @@ def main() -> None:
             pd.read_csv(RES_DIR / "scalability_csr_cpu.csv"),
             ["model", "n_50k_median_s", "n_50k_iqr_s", "n_1m_median_s", "n_1m_iqr_s", "speedup_vs_ours"],
             "11. Inductive Engineering Property — Single-Thread CPU Sparse CSR OOS Timing (pbmc68k)",
+        ))
+
+    # 12. H-Axis Dual-Protocol Fairness & Strict Fixed-Denominator BH-FDR Audit
+    h_dual_seed_path = RES_DIR / "fairness_h_axis_by_seed.csv"
+    h_dual_summ_path = RES_DIR / "fairness_h_axis_dual_protocol.csv"
+    if h_dual_summ_path.exists():
+        h_sum = pd.read_csv(h_dual_summ_path)
+        num_c = ["offdiag_cos", "hk_contam_ge4", "ora_uniq", "ora_dup", "ora_fix_uniq", "ora_fix_dup"]
+        t3 = h_sum[h_sum["dataset"].isin(["paul15", "pancreas", "bonemarrow"])].groupby("model", sort=False)[num_c].mean().reset_index()
+        sections.append(_fmt_md(
+            t3, ["model"] + num_c,
+            "12a. H-Axis Dual-Protocol & Fixed-Denominator BH-FDR Audit — 3-Trajectory Mean (paul15, pancreas, bonemarrow)",
+        ))
+        a5 = h_sum.groupby("model", sort=False)[num_c].mean().reset_index()
+        sections.append(_fmt_md(
+            a5, ["model"] + num_c,
+            "12b. H-Axis Dual-Protocol & Fixed-Denominator BH-FDR Audit — All 5 Real Benchmarks Mean",
+        ))
+    if h_dual_seed_path.exists():
+        sections.append(_fmt_mean_std_table(
+            pd.read_csv(h_dual_seed_path), ["dataset", "model"],
+            ["offdiag_cos", "hk_contam_ge4", "ora_uniq", "ora_fix_uniq", "ora_fix_dup"],
+            "12c. H-Axis Dual-Protocol & Fixed-Denominator BH-FDR Per-Dataset Breakdown (3 Seeds, mean ± SD)",
+        ))
+
+    # 13. Zero-PCA Graph 1-Pass vs 2-Pass Self-Denoising Micro-Ablation
+    g2_seed_path = RES_DIR / "graph_twopass_by_seed.csv"
+    if g2_seed_path.exists():
+        sections.append(_fmt_mean_std_table(
+            pd.read_csv(g2_seed_path), ["dataset", "graph_variant"],
+            ["knn_pres", "geodesic_r", "c_dpt_rho", "oos_t_rho", "offdiag_cos", "ora_uniq", "ora_fix_uniq"],
+            "13. Zero-PCA Graph 1-Pass vs 2-Pass Self-Denoising Micro-Ablation (3 Seeds, mean ± SD)",
+        ))
+
+    # 14. Independent CollecTRI Master-TF Regulon Validation
+    tf_path = RES_DIR / "case_studies" / "collectri_tf_audit.csv"
+    if tf_path.exists():
+        sections.append(_fmt_md(
+            pd.read_csv(tf_path),
+            ["dataset", "model", "tf_uniq", "tf_dup", "top_tfs"],
+            "14. Independent CollecTRI Master-TF Regulon Validation (Native Human Datasets, Fixed-Denom BH-FDR, seed=42)",
         ))
 
     OUT_MD.write_text("\n".join(sections), encoding="utf-8")
