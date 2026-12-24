@@ -93,9 +93,10 @@ def main() -> None:
             elinewidth=0.75, capsize=2.0, markeredgecolor="white", markeredgewidth=0.4,
             label=lbl, zorder=z,
         )
-    ax.set_xlabel("Program Orthogonality (1 - offdiag_cos)")
-    ax.set_ylabel("Global Geodesic Correlation (geodesic_r)")
+    ax.set_xlabel(r"Program Orthogonality ($1 - \overline{|\cos|}$)")
+    ax.set_ylabel(r"Global Geodesic Correlation ($r_{\mathrm{geo}}$)")
     ax.set_title("Developmental Trajectories (3-Dataset Mean)")
+    ax.text(-0.12, 1.07, "(a)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_xlim(0.46, 1.01)
     ax.set_ylim(0.69, 0.845)
     ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
@@ -113,9 +114,10 @@ def main() -> None:
             elinewidth=0.75, capsize=2.0, markeredgecolor="white", markeredgewidth=0.4,
             label=lbl, zorder=z,
         )
-    ax.set_xlabel("Local kNN Preservation (knn_pres)")
-    ax.set_ylabel("Unique Enriched Pathways (ora_uniq)")
+    ax.set_xlabel(r"Local $k$NN Preservation")
+    ax.set_ylabel("Unique Enriched Pathways")
     ax.set_title("All 5 Real Benchmarks (5-Dataset Mean)")
+    ax.text(-0.12, 1.07, "(b)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_xlim(0.24, 0.60)
     ax.set_ylim(195.0, 315.0)
     ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
@@ -125,7 +127,7 @@ def main() -> None:
         handles, labels, loc="lower center", ncol=4,
         bbox_to_anchor=(0.5, 0.01), columnspacing=1.1, handletextpad=0.35,
     )
-    fig.subplots_adjust(left=0.10, right=0.98, top=0.90, bottom=0.28, wspace=0.30)
+    fig.subplots_adjust(left=0.10, right=0.98, top=0.86, bottom=0.28, wspace=0.30)
     fig.savefig(OUT / "Fig1_pareto_dual_axis.pdf")
     plt.close(fig)
 

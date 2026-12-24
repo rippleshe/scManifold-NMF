@@ -184,12 +184,20 @@ def main() -> None:
         sections.append(_fmt_md(
             hp_agg,
             ["param", "value", "knn_pres", "geodesic_r", "c_dpt_rho", "oos_t_rho", "offdiag_cos", "hk_contam_ge4", "ora_uniq"],
-            "6. 3-Hyperparameter 1-Factor Sensitivity (3-Trajectory Mean: paul15, pancreas, bonemarrow)",
+            "6. 3-Hyperparameter 1-Factor Sensitivity (3-Trajectory Mean: paul15, pancreas, bonemarrow; seed=42)",
         ))
 
     # 7. K+1 Extra-Rank Fairness Audit
+    k1_seed_path = RES_DIR / "fairness_kplus1_by_seed.csv"
     k1_path = RES_DIR / "fairness_kplus1_audit.csv"
-    if k1_path.exists():
+    if k1_seed_path.exists():
+        k1_df = pd.read_csv(k1_seed_path)
+        sections.append(_fmt_mean_std_table(
+            k1_df, ["dataset", "model", "rank_used"],
+            ["knn_pres", "geodesic_r", "offdiag_cos", "hk_contam_ge4", "ora_uniq", "cos_mean", "cos_min", "collapsed"],
+            "7. K+1 Extra-Rank Fairness Audit (scManifold-NMF K+b vs Competitors K+1; 3 Seeds mean ± SD, pbmc68k seed=42)",
+        ))
+    elif k1_path.exists():
         sections.append(_fmt_md(
             pd.read_csv(k1_path),
             ["dataset", "model", "rank_used", "knn_pres", "geodesic_r", "offdiag_cos", "hk_contam_ge4", "ora_uniq", "cos_mean", "cos_min", "collapsed"],
@@ -201,7 +209,7 @@ def main() -> None:
         sections.append(_fmt_md(
             pd.read_csv(RES_DIR / "kkt_depth_T_sensitivity.csv"),
             ["dataset", "T_kkt", "knn_pres", "geodesic_r", "c_dpt_rho", "test_mse", "offdiag_cos", "ora_uniq", "cos_mean", "train_s"],
-            "8. Unrolled Prox-KKT Depth Sensitivity (T in {0, 1, 2, 4, 6})",
+            "8. Unrolled Prox-KKT Depth Sensitivity (T in {0, 1, 2, 4, 6}; seed=42 / sim seed=100)",
         ))
 
     # 9. Unsupervised Rank K Selection Guide
@@ -209,7 +217,7 @@ def main() -> None:
         sections.append(_fmt_md(
             pd.read_csv(RES_DIR / "rank_selection_K_guide.csv"),
             ["dataset", "K", "val_mse", "j50_stability", "cos_stability", "offdiag_cos", "ora_dup", "knn_pres", "ora_uniq"],
-            "9. Unsupervised Rank K Selection Guide",
+            "9. Unsupervised Rank K Selection Guide (seeds 42 & 43)",
         ))
 
     # 10. Dual-Protocol Coordinate Fairness Audit
@@ -217,7 +225,7 @@ def main() -> None:
         sections.append(_fmt_md(
             pd.read_csv(RES_DIR / "fairness_dual_protocol_audit.csv"),
             ["dataset", "protocol", "model", "knn_pres", "trust", "geodesic_r", "c_dpt_rho"],
-            "10. Dual-Protocol Coordinate Fairness Audit (Spherical_L2 vs Native_Raw)",
+            "10. Dual-Protocol Coordinate Fairness Audit (Spherical_L2 vs Native_Raw; seed=42 / sim seed=100)",
         ))
 
     # 11. Single-Thread CPU CSR Scalability (Engineering Property)

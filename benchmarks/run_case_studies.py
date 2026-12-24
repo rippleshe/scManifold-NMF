@@ -35,10 +35,12 @@ import torch
 from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos
 from benchmarks.baselines import (
     fit_cnmf_baseline,
+    fit_gnmf_baseline,
     fit_nmf_cd_baseline,
     fit_schpf_baseline,
     fit_scpnmf_baseline,
     infer_cnmf_oos,
+    infer_gnmf_oos,
     infer_nmf_cd_oos,
     infer_schpf_oos,
     infer_scpnmf_oos,
@@ -114,6 +116,7 @@ def run_pancreas_case_study() -> dict:
         "cNMF": (fit_cnmf_baseline(cnt_tr, latent_dim=k, n_restarts=20, seed=42, device=DEV), None),
         "scHPF": (fit_schpf_baseline(cnt_tr, latent_dim=k, seed=42, device=DEV), None),
         "scPNMF": (fit_scpnmf_baseline(x_tr, latent_dim=k, seed=42, device=DEV), None),
+        "GNMF": (fit_gnmf_baseline(x_tr, latent_dim=k, graph_gamma=0.20, ortho_beta=0.25, seed=42, device=DEV), None),
         "NMF-CD": (fit_nmf_cd_baseline(x_tr, latent_dim=k, seed=42), None),
     }
     infs = {
@@ -121,6 +124,7 @@ def run_pancreas_case_study() -> dict:
         "cNMF": infer_cnmf_oos(fits["cNMF"][0], cnt_te),
         "scHPF": infer_schpf_oos(fits["scHPF"][0], cnt_te, seed=42),
         "scPNMF": infer_scpnmf_oos(fits["scPNMF"][0], x_te),
+        "GNMF": infer_gnmf_oos(fits["GNMF"][0], x_te, steps=300),
         "NMF-CD": infer_nmf_cd_oos(fits["NMF-CD"][0], x_te),
     }
 
@@ -138,7 +142,7 @@ def run_pancreas_case_study() -> dict:
 
     prog_tables = []
     metrics_out = {}
-    for mname in ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "NMF-CD"):
+    for mname in ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD"):
         fit = fits[mname][0]
         inf = infs[mname]
         c_repr = prepare_manifold_repr(inf["c_bar"], False)
@@ -159,7 +163,19 @@ def run_pancreas_case_study() -> dict:
 
     pd.concat(prog_tables, ignore_index=True).to_csv(OUT_DIR / "pancreas_programs.csv", index=False, encoding="utf-8-sig")
     print(f"  Basal top-10 genes: {', '.join(b_df['gene'].tolist()[:10])}", flush=True)
-    return {"metrics": metrics_out, "basal_top10": b_df["gene"].tolist()[:10]}
+
+    import umap
+    u_pan = prepare_manifold_repr(infs["scManifold-NMF"]["c_bar"], False)
+    pan_umap = umap.UMAP(n_neighbors=15, min_dist=0.35, metric="euclidean", random_state=42).fit_transform(u_pan).astype(np.float32)
+    c_pan_bar = infs["scManifold-NMF"]["c_bar"]
+    c_pan_prop = (c_pan_bar / np.maximum(c_pan_bar.sum(axis=1, keepdims=True), 1e-12)).astype(np.float32)
+    emb_pan = {
+        "pan_umap": pan_umap,
+        "pan_dpt": t_te.astype(np.float32),
+        "pan_stage": np.asarray(y_te, dtype=np.str_),
+        "pan_c_prop": c_pan_prop,
+    }
+    return {"metrics": metrics_out, "basal_top10": b_df["gene"].tolist()[:10]}, emb_pan
 
 
 def run_kang_case_study() -> dict:
@@ -180,6 +196,7 @@ def run_kang_case_study() -> dict:
         "cNMF": fit_cnmf_baseline(cnt_tr, latent_dim=k, n_restarts=20, seed=42, device=DEV),
         "scHPF": fit_schpf_baseline(cnt_tr, latent_dim=k, seed=42, device=DEV),
         "scPNMF": fit_scpnmf_baseline(x_tr, latent_dim=k, seed=42, device=DEV),
+        "GNMF": fit_gnmf_baseline(x_tr, latent_dim=k, graph_gamma=0.20, ortho_beta=0.25, seed=42, device=DEV),
         "NMF-CD": fit_nmf_cd_baseline(x_tr, latent_dim=k, seed=42),
     }
     infs = {
@@ -187,12 +204,14 @@ def run_kang_case_study() -> dict:
         "cNMF": infer_cnmf_oos(fits["cNMF"], cnt_te),
         "scHPF": infer_schpf_oos(fits["scHPF"], cnt_te, seed=42),
         "scPNMF": infer_scpnmf_oos(fits["scPNMF"], x_te),
+        "GNMF": infer_gnmf_oos(fits["GNMF"], x_te, steps=300),
         "NMF-CD": infer_nmf_cd_oos(fits["NMF-CD"], x_te),
     }
 
     prog_tables = []
     metrics_out = {}
-    for mname in ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "NMF-CD"):
+    ours_ifn_idx = 1
+    for mname in ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD"):
         fit, inf = fits[mname], infs[mname]
         c_repr = prepare_manifold_repr(inf["c_bar"], False)
         g = evaluate_manifold_geometry(c_repr, z_te, labels_ref=y_te, seed=42)
@@ -200,6 +219,8 @@ def run_kang_case_study() -> dict:
         hk = strict_hk_audit(fit["h_bar"], ds["gene_names"], b_basal=fit.get("b_basal"))
         ora_sum, ora_rows = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, return_details=True)
         kd = evaluate_kang_ifn_decoupling(fit["c_bar"], s_tr, inf["c_bar"], y_te, s_te)
+        if mname == "scManifold-NMF":
+            ours_ifn_idx = int(kd["ifn_idx"])
         prog_tables.append(_extract_program_table(mname, "kang2018_donor", fit["h_bar"], inf["c_bar"], y_te, ds["gene_names"], ora_rows))
         metrics_out[mname] = {
             "ifn_program": f"P{kd['ifn_idx']}",
@@ -214,13 +235,29 @@ def run_kang_case_study() -> dict:
         print(f"  {mname:16s}: {metrics_out[mname]}", flush=True)
 
     pd.concat(prog_tables, ignore_index=True).to_csv(OUT_DIR / "kang_programs.csv", index=False, encoding="utf-8-sig")
-    return {"metrics": metrics_out}
+
+    import umap
+    u_kang = prepare_manifold_repr(infs["scManifold-NMF"]["c_bar"], False)
+    kang_umap = umap.UMAP(n_neighbors=15, min_dist=0.35, metric="euclidean", random_state=42).fit_transform(u_kang).astype(np.float32)
+    c_kang_bar = infs["scManifold-NMF"]["c_bar"]
+    c_kang_prop = (c_kang_bar / np.maximum(c_kang_bar.sum(axis=1, keepdims=True), 1e-12)).astype(np.float32)
+    emb_kang = {
+        "kang_umap": kang_umap,
+        "kang_stim": np.asarray(s_te, dtype=np.str_),
+        "kang_ct": np.asarray(y_te, dtype=np.str_),
+        "kang_c_prop": c_kang_prop,
+        "kang_ifn_idx": np.asarray(ours_ifn_idx, dtype=np.int32),
+    }
+    return {"metrics": metrics_out}, emb_kang
 
 
 if __name__ == "__main__":
+    pan_res, emb_pan = run_pancreas_case_study()
+    kang_res, emb_kang = run_kang_case_study()
     summary = {
-        "pancreas": run_pancreas_case_study(),
-        "kang2018_donor": run_kang_case_study(),
+        "pancreas": pan_res,
+        "kang2018_donor": kang_res,
     }
     (OUT_DIR / "case_studies_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\n[DONE] Case study tables saved to {OUT_DIR}", flush=True)
+    np.savez_compressed(OUT_DIR / "case_study_embeddings.npz", **emb_pan, **emb_kang)
+    print(f"\n[DONE] Case study tables & embeddings saved to {OUT_DIR}", flush=True)

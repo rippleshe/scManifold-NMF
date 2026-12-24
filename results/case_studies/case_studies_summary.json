@@ -33,6 +33,14 @@
         "hk_contam_ge4": 0,
         "ora_uniq": 313
       },
+      "GNMF": {
+        "knn_pres": 0.526,
+        "geodesic_r": 0.7937,
+        "c_dpt_rho": 0.937,
+        "offdiag_cos": 0.1833,
+        "hk_contam_ge4": 0,
+        "ora_uniq": 350
+      },
       "NMF-CD": {
         "knn_pres": 0.5636,
         "geodesic_r": 0.7253,
@@ -96,6 +104,16 @@
         "offdiag_cos": 0.0192,
         "hk_contam_ge4": 0,
         "ora_uniq": 261
+      },
+      "GNMF": {
+        "ifn_program": "P2",
+        "ifn_auc": 0.9988,
+        "ifn_ct_eta2": 0.0552,
+        "knn_pres": 0.3637,
+        "geodesic_r": 0.7799,
+        "offdiag_cos": 0.1111,
+        "hk_contam_ge4": 0,
+        "ora_uniq": 288
       },
       "NMF-CD": {
         "ifn_program": "P2",

@@ -245,6 +245,7 @@ def run_kplus1_fairness_audit() -> pd.DataFrame:
         torch.cuda.empty_cache()
 
     df_raw = pd.DataFrame(raw_rows)
+    df_raw.to_csv(OUT_DIR / "fairness_kplus1_by_seed.csv", index=False, encoding="utf-8-sig")
     num_cols = [c for c in df_raw.columns if c not in ("dataset", "model", "seed")]
     summ = df_raw.groupby(["dataset", "model"], sort=False)[num_cols].mean().reset_index()
     summ["rank_used"] = summ["rank_used"].astype(int)

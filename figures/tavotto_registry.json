@@ -36,6 +36,15 @@
     "Fig4_sensitivity_and_fairness"
    ],
    "sha256": "d82540a70db6b17e9e2fc1100e42ce087be4bdf9ccd9934c2c6d097b5201ad83"
+  },
+  "Fig5_biological_case_studies.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "Fig5_biological_case_studies"
+   ],
+   "sha256": "212f252b5b482018c441bacd0b1bee777b8b1d26e328c0c3581974800759ef4f"
   }
  }
 }

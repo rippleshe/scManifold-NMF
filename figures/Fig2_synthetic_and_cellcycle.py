@@ -89,8 +89,9 @@ def main() -> None:
     ax.set_xticks(x_sim)
     ax.set_xticklabels(SIM_LABELS)
     ax.set_xlabel("NB Synthetic Benchmark")
-    ax.set_ylabel("Geodesic Correlation (geodesic_r)")
+    ax.set_ylabel(r"Geodesic Correlation ($r_{\mathrm{geo}}$)")
     ax.set_title("Synthetic Manifold Geodesic Fidelity")
+    ax.text(-0.14, 1.05, "(a)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_ylim(0.38, 0.92)
     ax.grid(True, axis="y", linestyle="--", linewidth=0.5, alpha=0.35)
 
@@ -108,8 +109,9 @@ def main() -> None:
     ax.set_xticks(x_sim)
     ax.set_xticklabels(SIM_LABELS)
     ax.set_xlabel("NB Synthetic Benchmark")
-    ax.set_ylabel("Program Recovery Cosine (cos_mean)")
+    ax.set_ylabel(r"Program Cosine ($\overline{\cos}$)")
     ax.set_title("Synthetic Ground-Truth Program Recovery")
+    ax.text(-0.14, 1.06, "(b)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_ylim(0.66, 1.02)
     ax.grid(True, axis="y", linestyle="--", linewidth=0.5, alpha=0.35)
 
@@ -128,8 +130,9 @@ def main() -> None:
     ax.set_xticks(xm)
     ax.set_xticklabels(["Ours", "NMF-CD", "GNMF", "scPNMF", "cNMF", "scHPF", "PCA"], rotation=22, ha="right")
     ax.set_xlabel("Method")
-    ax.set_ylabel("OOS 15-NN Prediction R²")
+    ax.set_ylabel(r"OOS 15-NN Prediction ($R^2$)")
     ax.set_title("Pancreas E15.5 Cell-Cycle (PCA-Free)")
+    ax.text(-0.14, 1.05, "(c)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_ylim(0.0, 1.22)
     ax.legend(loc="upper center", ncol=2, columnspacing=0.9, handletextpad=0.35)
     ax.grid(True, axis="y", linestyle="--", linewidth=0.5, alpha=0.35)
@@ -147,8 +150,9 @@ def main() -> None:
             label=m, zorder=(5 if m == "scManifold-NMF" else 3),
         )
     ax.set_xlabel("Unseen-Donor IFN Detection (AUC)")
-    ax.set_ylabel("Lineage Leakage Variance (η²)")
+    ax.set_ylabel(r"Lineage Leakage Variance ($\eta^2$)")
     ax.set_title("Kang2018 Cross-Donor IFN Decoupling")
+    ax.text(-0.14, 1.05, "(d)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_xlim(0.958, 1.004)
     ax.set_ylim(-0.02, 0.72)
     ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
@@ -158,7 +162,7 @@ def main() -> None:
         handles, labels, loc="lower center", ncol=6,
         bbox_to_anchor=(0.5, 0.01), columnspacing=0.9, handletextpad=0.3,
     )
-    fig.subplots_adjust(left=0.08, right=0.98, top=0.93, bottom=0.16, wspace=0.26, hspace=0.46)
+    fig.subplots_adjust(left=0.09, right=0.98, top=0.92, bottom=0.16, wspace=0.28, hspace=0.50)
     fig.savefig(OUT / "Fig2_synthetic_and_cellcycle.pdf")
     plt.close(fig)
 

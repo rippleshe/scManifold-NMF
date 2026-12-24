@@ -30,7 +30,7 @@ scManifold-NMF/
 │   └── test_invariants.py       # Graph symmetry, monotone MU, ridge envelope, sparse & CSR tests
 ├── data/README.md               # Public dataset accessions, splits & leak-free protocol
 ├── results/                     # Unified benchmark CSVs, case study tables & SUMMARY_TABLES.md
-├── figures/                     # 4 Oxford Bioinformatics 178 mm vector PDF/PNG figures + scripts
+├── figures/                     # 5 Oxford Bioinformatics 178 mm vector PDF/PNG figures + scripts
 ├── docs/                        # Math, data protocol & fairness documentation synced to code
 ├── 核心叙事.md                   # ISMB/ECCB 2027 positioning, 9-page blueprint & transparent bounds
 └── pyproject.toml
@@ -98,17 +98,18 @@ python benchmarks/run_case_studies.py
 # 6. Render all benchmark & audit summary tables (Tables 0a-0c and 1-11)
 python benchmarks/summarize_results.py
 
-# 7. Regenerate all 4 Oxford Bioinformatics (178 mm) publication figures
+# 7. Regenerate all 5 Oxford Bioinformatics (178 mm) publication figures
 python figures/Fig1_pareto_dual_axis.py
 python figures/Fig2_synthetic_and_cellcycle.py
 python figures/Fig3_basal_ablation_kkt.py
 python figures/Fig4_sensitivity_and_fairness.py
+python figures/Fig5_biological_case_studies.py
 ```
 
 ## Documentation Index
 
 - [核心叙事.md](核心叙事.md): ISMB/ECCB 2027 论文定位、9 页写作结构与图表索引、全套实测与坦诚边界
-- [figures/README.md](figures/README.md): 4 张 *Bioinformatics* 178 mm 双栏出版主图清单、脚本与预检状态
+- [figures/README.md](figures/README.md): 5 张 *Bioinformatics* 178 mm 双栏出版主图清单、脚本与预检状态
 - [data/README.md](data/README.md): 5 套真实数据集与 3 套通路库的公开出处及零泄露预处理说明
 - [01\_数据协议与评估指标.md](docs/01_数据协议与评估指标.md): 数据协议、双轴评估指标与跨物种 ORA 映射说明
 - [02\_主模型数学原理与消融设计.md](docs/02_主模型数学原理与消融设计.md): 零 PCA 对称图、闭式岭本底、固定 $C$ 单调 MU 与近端 KKT 展开推导

@@ -13,16 +13,17 @@ dependencies = [
     "numpy",
     "scipy",
     "scikit-learn",
-    "pandas",
     "torch",
 ]
 
 [project.optional-dependencies]
 benchmarks = [
+    "pandas",
     "anndata",
     "scanpy",
     "statsmodels",
     "joblib",
+    "umap-learn",
 ]
 
 [tool.setuptools.packages.find]

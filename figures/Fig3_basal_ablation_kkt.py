@@ -49,12 +49,12 @@ def main() -> None:
                 b_weights.append(float(row["b_weight"]))
                 is_exo.append(g in EXOCRINE_AMBIENT)
 
-    # 2. Load 4-row ablation (mean ± SD across 3 seeds) on paul15 (C+H) and sim_realspan_hk (cos_mean)
+    # 2. Load 4-row ablation (mean ± SD across 3 seeds) on paul15 (kNN, Geo), pancreas (Crosstalk), and HK-Sim (cos)
     abl_vals: dict[tuple[str, str], dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
     with (RESULTS / "ablation_by_seed.csv").open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             key = (row["dataset"], row["variant"])
-            for col in ("knn_pres", "geodesic_r", "cos_mean"):
+            for col in ("knn_pres", "geodesic_r", "offdiag_cos", "cos_mean"):
                 v = row.get(col, "")
                 if v != "" and v.lower() != "nan":
                     abl_vals[key][col].append(float(v))
@@ -67,9 +67,12 @@ def main() -> None:
             t_data[ds][0].append(int(row["T_kkt"]))
             t_data[ds][1].append(float(row["test_mse"]))
 
-    fig, axes = plt.subplots(1, 3, figsize=(COL_2, COL_2 * 0.45))
+    fig, axes = plt.subplots(
+        1, 3, figsize=(COL_2, COL_2 * 0.46),
+        gridspec_kw={"width_ratios": [0.95, 1.32, 0.98]},
+    )
 
-    # Panel 1: Top-12 Basal Offset Genes on Pancreas E15.5 (horizontal bars from 0, sorted descending)
+    # Panel (a): Top-12 Basal Offset Genes on Pancreas E15.5 (horizontal bars from 0, sorted descending)
     ax = axes[0]
     y_pos = np.arange(len(genes))
     bar_colors = ["#D95F02" if e else "#2B6CB0" for e in is_exo]
@@ -77,39 +80,42 @@ def main() -> None:
     ax.set_yticks(y_pos)
     ax.set_yticklabels(genes)
     ax.set_ylim(14.8, -0.8)
-    ax.set_xlabel("Basal Weight (b_g)")
+    ax.set_xlabel(r"Basal Weight ($b_g$)")
     ax.set_ylabel("Gene Symbol")
     ax.set_title("Pancreas Basal Top-12")
+    ax.text(-0.26, 1.05, "(a)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_xlim(0.0, 0.96)
     exo_patch = mpl.patches.Patch(facecolor="#D95F02", edgecolor="#222222", linewidth=0.5, label="Exocrine ambient")
     hk_patch = mpl.patches.Patch(facecolor="#2B6CB0", edgecolor="#222222", linewidth=0.5, label="Constitutive/Ribo")
     ax.legend(handles=[exo_patch, hk_patch], loc="lower right", handlelength=1.1, handletextpad=0.35)
     ax.grid(True, axis="x", linestyle="--", linewidth=0.5, alpha=0.35)
 
-    # Panel 2: Structural Ablation (paul15 kNN & geodesic_r + sim_realspan_hk cos_mean)
+    # Panel (b): Structural Ablation covering all 4 modules (kNN, Geo, HK-Sim cos, Pancreas Crosstalk)
     ax = axes[1]
     xv = np.arange(len(ABL_VARIANTS), dtype=np.float64)
-    w = 0.25
+    w = 0.19
     metrics_cfg = [
-        ("paul15", "knn_pres", "paul15 kNN", "#0B3C5D", -w),
-        ("paul15", "geodesic_r", "paul15 Geo", "#1B9E77", 0.0),
-        ("sim_realspan_hk", "cos_mean", "HK-Sim cos", "#D95F02", w),
+        ("paul15", "knn_pres", r"Paul15 $k$NN ($\uparrow$)", "#0B3C5D", -1.5 * w),
+        ("paul15", "geodesic_r", r"Paul15 Geo ($\uparrow$)", "#1B9E77", -0.5 * w),
+        ("sim_realspan_hk", "cos_mean", r"HK-Sim $\overline{\cos}$ ($\uparrow$)", "#D95F02", 0.5 * w),
+        ("pancreas", "offdiag_cos", r"Pan. Crosstalk ($\downarrow$)", "#E7298A", 1.5 * w),
     ]
     for ds, col, lbl, clr, off in metrics_cfg:
         ms = [float(np.mean(abl_vals[(ds, v)][col])) for v in ABL_VARIANTS]
         sds = [float(np.std(abl_vals[(ds, v)][col], ddof=1)) for v in ABL_VARIANTS]
-        ax.bar(xv + off, ms, width=w, yerr=sds, capsize=1.5, error_kw={"elinewidth": 0.75},
+        ax.bar(xv + off, ms, width=w, yerr=sds, capsize=1.3, error_kw={"elinewidth": 0.75},
                color=clr, edgecolor="#222222", linewidth=0.5, label=lbl)
     ax.set_xticks(xv)
     ax.set_xticklabels(ABL_SHORT)
     ax.set_xlabel("Model Variant")
-    ax.set_ylabel("Score")
+    ax.set_ylabel("Metric Value")
     ax.set_title("4-Row Structural Ablation")
-    ax.set_ylim(0.0, 1.32)
-    ax.legend(loc="upper center", ncol=2, columnspacing=0.6, handlelength=1.0, handletextpad=0.3)
+    ax.text(-0.14, 1.05, "(b)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
+    ax.set_ylim(0.0, 1.34)
+    ax.legend(loc="upper center", ncol=2, columnspacing=0.65, handlelength=0.95, handletextpad=0.25, fontsize=8.0)
     ax.grid(True, axis="y", linestyle="--", linewidth=0.5, alpha=0.35)
 
-    # Panel 3: Prox-KKT Unrolling Depth T vs Test Reconstruction MSE (ordered axis -> line plot)
+    # Panel (c): Prox-KKT Unrolling Depth T vs Test Reconstruction MSE (ordered axis -> line plot)
     ax = axes[2]
     ds_styles = [
         ("paul15", "Paul15", "#0B3C5D", "o"),
@@ -121,14 +127,15 @@ def main() -> None:
         ts, mses = t_data[ds]
         ax.plot(ts, mses, marker=mk, markersize=4.5, linewidth=1.0, color=clr, label=lbl)
     ax.set_xticks([0, 1, 2, 4, 6])
-    ax.set_xlabel("Unrolling Depth (T steps)")
+    ax.set_xlabel(r"Unrolling Depth ($T$ steps)")
     ax.set_ylabel("OOS Test MSE")
     ax.set_title("Prox-KKT Depth Convergence")
+    ax.text(-0.18, 1.05, "(c)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_ylim(0.50, 1.12)
     ax.legend(loc="upper right", ncol=2, columnspacing=0.7, handlelength=1.2, handletextpad=0.3)
     ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
 
-    fig.subplots_adjust(left=0.11, right=0.985, top=0.90, bottom=0.19, wspace=0.34)
+    fig.subplots_adjust(left=0.11, right=0.985, top=0.88, bottom=0.19, wspace=0.30)
     fig.savefig(OUT / "Fig3_basal_ablation_kkt.pdf")
     plt.close(fig)
 
