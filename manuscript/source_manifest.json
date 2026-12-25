@@ -572,6 +572,116 @@
         "verified_by": "Direct NCBI GEO FTP download and SHA-256 verification",
         "verified_on": "2026-12-24"
       }
+    },
+    {
+      "evidence_id": "E027",
+      "source_type": "journal_article",
+      "title": "SoupX removes ambient RNA contamination from droplet-based single-cell RNA sequencing data",
+      "authors": ["Matthew D. Young", "Sam Behjati"],
+      "year": 2020,
+      "identifiers": {
+        "doi": "10.1093/gigascience/giaa151",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W3114078084"
+      },
+      "locator": "GigaScience 2020, 9(12): giaa151; droplet ambient RNA removal",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-25"
+      }
+    },
+    {
+      "evidence_id": "E028",
+      "source_type": "journal_article",
+      "title": "Decontamination of ambient RNA in single-cell RNA-seq with DecontX",
+      "authors": ["Shiyi Yang", "Sean E. Corbett", "Yusuke Koga", "Zhe Wang", "William Evan Johnson", "Masanao Yajima"],
+      "year": 2020,
+      "identifiers": {
+        "doi": "10.1186/s13059-020-1950-6",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W3010766518"
+      },
+      "locator": "Genome Biology 2020, 21(1): 57; Bayesian ambient RNA decontamination",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-25"
+      }
+    },
+    {
+      "evidence_id": "E029",
+      "source_type": "journal_article",
+      "title": "Unsupervised removal of systematic background noise from droplet-based single-cell experiments using CellBender",
+      "authors": ["Stephen J. Fleming", "Mark D. Chaffin", "Alessandro Arduini", "Amer-Denis Akkad", "Eric Banks", "John C. Marioni"],
+      "year": 2023,
+      "identifiers": {
+        "doi": "10.1038/s41592-023-01943-7",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W4385638791"
+      },
+      "locator": "Nature Methods 2023, 20(9): 1323-1335; deep generative empty-droplet background removal",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-25"
+      }
+    },
+    {
+      "evidence_id": "E030",
+      "source_type": "journal_article",
+      "title": "Scikit-learn: Machine Learning in Python",
+      "authors": ["Fabian Pedregosa", "Gaël Varoquaux", "Alexandre Gramfort", "Vincent Michel", "Bertrand Thirion", "Olivier Grisel"],
+      "year": 2011,
+      "identifiers": {
+        "doi": "",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2997591727"
+      },
+      "locator": "Journal of Machine Learning Research 2011; coordinate-descent NMF and PCA baselines",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-25"
+      }
+    },
+    {
+      "evidence_id": "E031",
+      "source_type": "preprint",
+      "title": "UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction",
+      "authors": ["Leland McInnes", "John Healy", "James L. Melville"],
+      "year": 2018,
+      "identifiers": {
+        "doi": "10.48550/arxiv.1802.03426",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2786672974"
+      },
+      "locator": "arXiv 2018 (1802.03426); low-dimensional cell manifold visualization",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-25"
+      }
     }
   ]
 }

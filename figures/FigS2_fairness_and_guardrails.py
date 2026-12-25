@@ -97,8 +97,10 @@ def main() -> None:
         ax.scatter(knns, [idx] * len(knns), s=20, color="#FDAE6B", edgecolor="#D95F02", linewidth=0.5, zorder=3)
         ax.scatter([k_def], [idx], s=40, color="#D95F02", marker="s", zorder=4,
                    label=(r"Default ($k$NN)" if idx == 0 else None))
-    ax.axvline(0.8167, color="#0B3C5D", linestyle=":", linewidth=0.75, alpha=0.6)
-    ax.axvline(0.4996, color="#D95F02", linestyle=":", linewidth=0.75, alpha=0.6)
+    def_geo_ref = float(np.mean(sec_geo[("gamma_prox", 0.25)]))
+    def_knn_ref = float(np.mean(sec_knn[("gamma_prox", 0.25)]))
+    ax.axvline(def_geo_ref, color="#0B3C5D", linestyle=":", linewidth=0.75, alpha=0.6)
+    ax.axvline(def_knn_ref, color="#D95F02", linestyle=":", linewidth=0.75, alpha=0.6)
     ax.set_yticks(y_pos)
     ax.set_yticklabels([s[1] for s in sec_specs])
     ax.set_ylim(4.55, -0.55)
@@ -121,15 +123,15 @@ def main() -> None:
     g_2p_02 = float(np.mean(gnmf_geo["GNMF (Same 2-Pass Graph, gamma=0.20)"]))
     g_2p_10 = float(np.mean(gnmf_geo["GNMF (Same 2-Pass Graph, gamma=1.00)"]))
 
-    ax.axhline(ours_geo, color="#0B3C5D", linestyle="-", linewidth=1.35, label=r"Ours $r_{\mathrm{geo}}$ (0.817)")
+    ax.axhline(ours_geo, color="#0B3C5D", linestyle="-", linewidth=1.35, label=rf"Ours $r_{{\mathrm{{geo}}}}$ ({ours_geo:.3f})")
     ax.plot(xg, g_pca_geo, marker="o", markersize=4.5, linewidth=1.0, color="#1B9E77", label=r"GNMF (PCA-50) $r_{\mathrm{geo}}$")
     ax.scatter([2, 4], [g_2p_02, g_2p_10], s=52, marker="^", color="#E7298A", edgecolor="#440022", linewidth=0.5,
                zorder=6, label=r"GNMF (Same 2-Pass) $r_{\mathrm{geo}}$")
-    ax.axhline(ours_knn, color="#0B3C5D", linestyle="--", linewidth=0.95, alpha=0.80, label=r"Ours $k$NN (0.500)")
+    ax.axhline(ours_knn, color="#0B3C5D", linestyle="--", linewidth=0.95, alpha=0.80, label=rf"Ours $k$NN ({ours_knn:.3f})")
     ax.plot(xg, g_pca_knn, marker="s", markersize=4.0, linewidth=0.9, linestyle="--", color="#1B9E77", alpha=0.85,
             label=r"GNMF (PCA-50) $k$NN")
-    ax.annotate("0.731", xy=(2, g_2p_02), xytext=(2.0, g_2p_02 + 0.025), fontsize=7.0, color="#B01060", ha="center", fontweight="bold")
-    ax.annotate("0.745", xy=(4, g_2p_10), xytext=(4.0, g_2p_10 + 0.025), fontsize=7.0, color="#B01060", ha="center", fontweight="bold")
+    ax.annotate(f"{g_2p_02:.3f}", xy=(2, g_2p_02), xytext=(2.0, g_2p_02 + 0.025), fontsize=7.5, color="#B01060", ha="center", fontweight="bold")
+    ax.annotate(f"{g_2p_10:.3f}", xy=(4, g_2p_10), xytext=(4.0, g_2p_10 + 0.025), fontsize=7.5, color="#B01060", ha="center", fontweight="bold")
     ax.set_xticks(xg)
     ax.set_xticklabels(["0.05", "0.10", "0.20", "0.50", "1.00", "2.00"])
     ax.set_xlabel(r"GNMF Graph Weight ($\gamma_{\mathrm{graph}}$)")
@@ -167,7 +169,7 @@ def main() -> None:
     ax_r.tick_params(labelsize=7.6, direction="in")
     ax.set_ylim(0, 56)
     ax_r.set_ylim(0, 152)
-    ax.set_title("GO-DAG Theme Collapse & Rank-Free Guardrails")
+    ax.set_title("GO-DAG Theme Collapse & Rank-Free Enrichment")
     ax.text(-0.18, 1.06, "(c)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax_r.legend([b1, b2], ["ORA Themes (Left)", "Rank-Free MWU (Right)"],
                 loc="upper right", fontsize=7.0, handletextpad=0.35, frameon=True, facecolor="white", edgecolor="none", framealpha=0.92)

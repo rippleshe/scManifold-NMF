@@ -48,13 +48,13 @@ def main() -> None:
             hp_geo[(p, mult)].append(float(row["geodesic_r"]))
             hp_knn[(p, mult)].append(float(row["knn_pres"]))
 
-    # 2. Load unsupervised rank K guide (both val_mse & j50_stability)
+    # 2. Load 5-seed unsupervised rank K guide (all 4 datasets: j50_5seed + val_mse_mean)
     k_data: dict[str, tuple[list[int], list[float], list[float]]] = defaultdict(lambda: ([], [], []))
-    with (RESULTS / "rank_selection_K_guide.csv").open(encoding="utf-8-sig", newline="") as f:
+    with (RESULTS / "e7_rank_k_5seed_guide.csv").open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             k_data[row["dataset"]][0].append(int(row["K"]))
-            k_data[row["dataset"]][1].append(float(row["j50_stability"]))
-            k_data[row["dataset"]][2].append(float(row["val_mse"]))
+            k_data[row["dataset"]][1].append(float(row["j50_5seed"]))
+            k_data[row["dataset"]][2].append(float(row["val_mse_mean"]))
 
     # 3. Load K+1 extra-rank fairness audit on sim_realspan_hk (mean ± SD across 3 seeds)
     k1_order = [
@@ -101,29 +101,30 @@ def main() -> None:
     ax.legend(loc="center right", ncol=1, handletextpad=0.3)
     ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
 
-    # Panel (b): Unsupervised Rank K Selection Guide (dual axis: J_50 solid + val_mse dashed)
+    # Panel (b): 5-Seed Unsupervised Rank K Selection Guide (4 datasets: J_50 solid + val_mse dashed)
     ax = axes[0, 1]
     ax_r = ax.twinx()
     for ds, lbl, clr, mk in (
         ("paul15", "Paul15", "#0B3C5D", "o"),
         ("pancreas", "Pancreas", "#7570B3", "D"),
         ("bonemarrow", "BoneMarrow", "#1B9E77", "^"),
+        ("kang2018_donor", "Kang2018", "#D95F02", "s"),
     ):
         ks, j50s, mses = k_data[ds]
-        ax.plot(ks, j50s, marker=mk, markersize=4.5, linewidth=1.0, color=clr, label=lbl)
-        ax_r.plot(ks, mses, marker=mk, markersize=3.2, linewidth=0.8, linestyle="--", alpha=0.65, color=clr)
-    ax.axhline(0.90, color="#666666", linestyle=":", linewidth=0.75, label=r"$J_{50} = 0.90$")
-    ax.set_xticks([6, 8, 10, 12, 16, 20, 24])
+        ax.plot(ks, j50s, marker=mk, markersize=4.3, linewidth=1.0, color=clr, label=lbl)
+        ax_r.plot(ks, mses, marker=mk, markersize=3.0, linewidth=0.8, linestyle="--", alpha=0.65, color=clr)
+    ax.axhline(0.85, color="#666666", linestyle=":", linewidth=0.8, label=r"$J_{50} = 0.85$")
+    ax.set_xticks([6, 8, 10, 12, 16, 20])
     ax.set_xlabel(r"Factor Rank ($K$)")
-    ax.set_ylabel(r"Stability $J_{50}$ (Solid)")
+    ax.set_ylabel(r"5-Seed $J_{50}$ (Solid)")
     ax_r.set_ylabel("Val. MSE (Dashed)", fontsize=8.5, fontweight="bold")
     ax_r.tick_params(labelsize=8.0, direction="in")
-    ax.set_title("Unsupervised Rank Selection Guide")
+    ax.set_title("5-Seed Unsupervised Rank Selection Guide")
     ax.text(-0.14, 1.05, "(b)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
-    ax.set_ylim(0.46, 1.05)
-    ax_r.set_ylim(0.50, 0.92)
+    ax.set_ylim(0.38, 1.05)
+    ax_r.set_ylim(0.20, 0.90)
     h_b, l_b = ax.get_legend_handles_labels()
-    leg_b = ax_r.legend(h_b, l_b, loc="lower left", ncol=2, columnspacing=0.65, handletextpad=0.3, frameon=True, facecolor="white", edgecolor="none", framealpha=0.92)
+    leg_b = ax_r.legend(h_b, l_b, loc="lower left", ncol=3, columnspacing=0.45, handletextpad=0.25, fontsize=7.0, frameon=True, facecolor="white", edgecolor="none", framealpha=0.92)
     leg_b.set_zorder(10)
     ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
 

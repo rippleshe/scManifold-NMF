@@ -5,7 +5,7 @@ Inductive non-negative matrix factorization with unrolled proximal-KKT encoding 
 scManifold-NMF jointly learns low-dimensional cell manifolds and low-crosstalk gene programs without PCA supervision, using three globally fixed regularization weights ($\lambda_{\text{man}}=1.0$, $\beta=0.25$, $\lambda_b=1.0$):
 
 1. **Zero-PCA 2-pass cell graph and proximal-KKT encoder**: A self-denoised symmetric kNN graph regularizes a 4-step unrolled multiplicative encoder ($W \neq H^\top$), decoupling encoding geometry from dictionary reconstruction while enabling single-pass sparse projection on unseen cells. For fixed $(W, H, b)$ and $\gamma > 0$, the inner multiplicative map is monotonically non-increasing and provably converges from positive initialization to the unique KKT minimizer of the strongly convex proximal NNLS subproblem.
-2. **Spatial-dispersion ridge basal offset**: Operating in $\log(1+\text{CP10K})$ representation space, a non-negative constitutive baseline offset $b \ge 0$ satisfies the exact algebraic envelope $b_g \le \bar{x}_g / (1 + \lambda_b r_g^2)$ and admits an exact gene-wise closed-form block minimizer $b_g^{\star}(C, H) = [\bar{x}_g - (\bar{c}H)_g]_+ / (1 + \lambda_b r_g^2)$ (`basal_mode="closed_form"`) alongside the default damped multiplicative step (`basal_mode="mu"`).
+2. **Spatial-dispersion exact closed-form ridge basal offset**: Operating in $\log(1+\text{CP10K})$ representation space, a non-negative constitutive baseline offset $b \ge 0$ is solved in one exact closed-form step $b_g^{\star}(C, H) = [\bar{x}_g - (\bar{c}H)_g]_+ / (1 + \lambda_b r_g^2)$ (`basal_mode="closed_form"`, default), satisfying the exact algebraic envelope $b_g^{\star} \le \bar{x}_g / (1 + \lambda_b r_g^2)$ while setting 85%–91% of dynamic foreground genes identically to zero (damped multiplicative option `basal_mode="mu"` retained for ablation parity; legacy MU-default state archived at Git tag `v1.0-mu-default`).
 3. **Soft-orthogonal dictionary updates and AnnData support**: Multiplicative updates suppress inter-program overlap while maintaining one-to-one marker specificity, packaged with a native AnnData/Scanpy interface.
 
 ## Repository Layout
@@ -38,8 +38,8 @@ scManifold-NMF/
 │   └── test_invariants.py       # Unit tests for MM descent bound, KKT convergence, closed-form b*, CSR & AnnData
 ├── data/README.md               # Dataset provenance, splits, and pathway libraries
 ├── results/                     # Benchmark CSV outputs and SUMMARY_TABLES.md
-├── figures/                     # 4 main figures (Fig1-Fig4) and 3 supplementary figures (FigS1-FigS3)
-├── manuscript/                  # Chinese core draft, OpenAlex source manifest, and consistency checks
+├── figures/                     # 4 main figures (Fig1-Fig4) and 4 supplementary figures (FigS1-FigS4)
+├── manuscript/                  # Chinese core draft, Bioinformatics LaTeX/PDF (<=9p) + Supplement, manifests
 ├── docs/                        # Technical notes on data protocol, math proofs, and baseline fairness
 └── pyproject.toml
 ```
@@ -56,7 +56,7 @@ model = ScManifoldNMF(
     lambda_man=1.0,
     ortho_beta=0.25,
     lambda_b=1.0,
-    basal_mode="mu",      # or "closed_form" for exact 1-step ridge minimizer b*(C, H)
+    basal_mode="closed_form", # default exact 1-step ridge minimizer b*(C, H); or "mu" for damped MU
     kkt_steps=4,
     seed=42,
     device="cuda",
@@ -91,7 +91,7 @@ Full tables across all 17 unified table groups (Tables 1–17) are compiled in [
 
 | Scope | Method (Protocol) | `hvg_geo` (Zero-PCA) ↑ | `knn_pres` ↑ | `geodesic_r` ↑ | `offdiag_cos` ↓ | `ora_theme` ↑ | `cos_stab` ↑ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **3 Trajectories** | **scManifold-NMF** | 0.770 | 0.500 | 0.816 | 0.125 | 30.7 | **0.997** |
+| **3 Trajectories** | **scManifold-NMF** | 0.770 | 0.499 | 0.816 | 0.125 | 30.3 | **0.996** |
 | *(paul15, pancreas,* | cNMF *(Physical / Native)* | 0.674 | 0.378 | 0.719 | 0.355 / 0.290 | 16.7 / 28.7 | 0.972 |
 | *bonemarrow)* | scHPF *(Physical / Native)* | 0.681 | 0.364 | 0.728 | 0.327 / 0.218 | 21.3 / 19.7 | 0.841 |
 | | scPNMF *(Euclidean core)* | 0.756 | 0.415 | 0.807 | **0.040** | 29.3 | 0.994 |
@@ -99,15 +99,15 @@ Full tables across all 17 unified table groups (Tables 1–17) are compiled in [
 | | NMF-CD | 0.706 | **0.524** | 0.745 | 0.491 | 32.3 | 0.976 |
 | | LDVAE *(Native / Spherical)* | 0.665 / **0.793** | 0.507 / **0.542** | 0.725 / **0.836** | 0.331 | 19.0 | 0.583 |
 | *(Reference)* | PCA *(Native / Spherical)* | *0.758 / 0.850* | *0.639 / 0.705* | *0.820 / 0.882* | *0.316* | *—* | *0.999* |
-| **All 5 Real** | **scManifold-NMF** | — | 0.425 | **0.790** | 0.097 | **40.4** | 0.959 |
+| **All 5 Real** | **scManifold-NMF** | — | 0.426 | **0.790** | 0.097 | 39.4 | 0.960 |
 | *(+ kang\_donor,* | cNMF *(Native h\_sc)* | — | 0.287 | 0.669 | 0.230 | 37.6 | **0.983** |
 | *pbmc68k)* | GNMF / NMF-CD | — | 0.411 / **0.440** | 0.729 / 0.744 | 0.133 / 0.365 | 40.0 / **40.8** | 0.941 / 0.950 |
 | | LDVAE *(Native)* | — | 0.399 | 0.637 | 0.350 | 21.8 | 0.617 |
 
 Key mechanistic and biological findings (detailed in `results/SUMMARY_TABLES.md`):
 
-- **8-donor cross-validation (E8)**: Across all 8 held-out donors in Kang2018 (4-fold leave-two-donors-out with strict train-donor HVG selection per fold), scManifold-NMF achieves the lowest IFN lineage leakage $\eta^2 = 0.077 \pm 0.079$ (donor block-bootstrap 95% CI `[0.039, 0.135]`, paired Wilcoxon $p = 0.0078$ vs LDVAE `0.331`, scHPF `0.416`, NMF-CD `0.628`; $p = 0.023$ vs cNMF `0.118`; GNMF `0.398`) with mean IFN AUC `0.988`, while LDVAE leads on cell-type macro-F1 (`0.802` vs `0.744`).
-- **Mechanism disentanglement & closed-form basal parity (E1–E2, 10 seeds)**: Fixed-decoder and end-to-end 10-seed controls separate global manifold geometry (driven by $W + \lambda_{\text{man}}$) from local geometry and reconstruction recovery (driven by 4-step proximal KKT unrolling over linear $T=0$ and ordinary NNLS). Exact closed-form ridge updates (`basal_mode="closed_form"`) yield virtually identical dictionaries ($\cos \ge 0.998$) to the default multiplicative step.
+- **8-donor cross-validation (E8)**: Across all 8 held-out donors in Kang2018 (4-fold leave-two-donors-out with strict train-donor HVG selection per fold), scManifold-NMF achieves the lowest IFN lineage leakage $\eta^2 = 0.077 \pm 0.079$ (donor block-bootstrap 95% CI `[0.039, 0.135]`, paired Wilcoxon $p = 0.0078$ vs LDVAE `0.331`, scHPF `0.416`, NMF-CD `0.628`; $p = 0.0156$ vs cNMF `0.118` & scPNMF `0.174`; GNMF `0.398`) with mean IFN AUC `0.989` and zero-PCA HVG geodesic `0.743`, while LDVAE leads on cell-type macro-F1 (`0.802` vs `0.744`).
+- **Mechanism disentanglement & closed-form basal parity (E1–E2, 10 seeds)**: Fixed-decoder and end-to-end 10-seed controls separate global manifold geometry (driven by $W + \lambda_{\text{man}}$) from local geometry and reconstruction recovery (driven by 4-step proximal KKT unrolling over linear $T=0$ and ordinary NNLS). The default exact closed-form ridge update (`basal_mode="closed_form"`) matches multiplicative updates (`cos >= 0.998`) while zeroing 84.8%–90.9% of foreground genes directly.
 - **Scope boundaries (E3–E6)**: The global basal offset protects foreground programs under uniform and moderately heterogeneous contamination ($\text{CV} \le 0.50$, up to 3x lineage skew) and tracks physical raw-UMI soup spike-in monotonically, while honestly breaking down under extreme cell-specific contamination variance ($\text{CV} \ge 0.75\text{–}1.00$) or when a real biological program is uniformly constant across 100% of sampled cells (demonstrated on Kang2018 stim-only cells).
 
 ## Reproduction Commands

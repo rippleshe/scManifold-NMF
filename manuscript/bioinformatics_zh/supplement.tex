@@ -1,0 +1,402 @@
+% !TeX program = xelatex
+% Companion Supplementary Material for scManifold-NMF (Oxford Bioinformatics Chinese Draft)
+\documentclass[webpdf,modern,large,namedate]{oup-authoring-template}
+\onecolumn
+
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{etoolbox}
+
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setCJKmainfont[BoldFont=FandolHei,ItalicFont=FandolKai]{FandolSong}
+\setCJKsansfont{FandolHei}
+\setCJKmonofont{FandolFang}
+\xeCJKsetup{CJKecglue={\hskip 0.10em plus 0.05em minus 0.03em}}
+
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\figurename}{补充图}
+\renewcommand{\tablename}{补充表}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\refname}{参考文献}
+\makeatletter
+\renewcommand{\fnum@table}{\tablename~\thetable}
+\patchcmd{\@maketitle}{Abstract}{摘要}{}{}
+\patchcmd{\@maketitle}{Abstract}{摘要}{}{}
+\patchcmd{\@maketitle}{Abstract}{摘要}{}{}
+\makeatother
+
+\graphicspath{{../../figures/}}
+
+\begin{document}
+
+\journaltitle{Bioinformatics — 补充材料}
+\DOI{待定（ISMB/ECCB 2027 补充材料中文稿）}
+\copyrightyear{2027}
+\pubyear{2027}
+\access{Supplementary Data}
+\appnotes{Supplementary Material}
+\firstpage{1}
+
+\title[scManifold-NMF 补充材料]{补充材料：面向单细胞转录组的归纳式流形保真与本底分离非负矩阵分解方法}
+
+\author[1,$\ast$]{[待作者填写]}
+\authormark{[待作者填写] 等}
+\address[1]{\orgdiv{[待填写院系]}, \orgname{[待填写单位]}}
+\corresp[$\ast$]{通信作者：\href{mailto:tbd@example.org}{[待填写通信作者邮箱]}}
+
+\abstract{本补充材料给出正文性质 1 与性质 2 的完整数学证明、统一复合目标各项公式与理论保证边界汇总（补充说明 S1--S3）、完整超参数与基线配置表、全量五种子逐数据集均值与标准差表、块自助区间与八供体配对检验统计表、十种子机制拆解与 E3--E6 边界压力测试明细、CollecTRI 调控子与经典标志基因专一性表（补充表 S1--S10），以及补充图 S1--S4。}
+
+\maketitle
+
+\section{性质 1 与性质 2 的完整数学证明}
+
+\subsection{性质 1：近端 KKT 乘性展开的单调非增性与唯一全局解收敛}
+
+固定非负参数 $(W,H,b)$ 与阻尼系数 $\gamma > 0$。内层近端目标按细胞行完全解耦，单细胞 $i$ 的子问题写作：
+\begin{equation}
+\min_{c \in \mathbb{R}_{\ge 0}^K} f_i(c) = \frac{1}{2} c^\top Q c + (p_i^- - p_i^+)^\top c + \text{const},
+\end{equation}
+其中 $Q = H H^\top + \gamma I_K \succeq \gamma I_K$（严格正定且逐元素非负），$p_i^+ = H x_i + \gamma c_i^{(0)} > 0$，$p_i^- = H b \ge 0$。因 $f_i$ 在闭凸集 $\mathbb{R}_{\ge 0}^K$ 上 $\gamma$-强凸，存在唯一全局极小解 $c_i^*$，其充要 KKT 条件为 $c_i^* \ge 0$、$\nabla f_i(c_i^*) = Q c_i^* + p_i^- - p_i^+ \ge 0$ 与互补松弛 $c_{i,k}^* \nabla_k f_i(c_i^*) = 0$。
+
+\textbf{第一步（主元最小化紧上界构造）：}在任意严格正点 $c' > 0$ 定义对角矩阵 $K(c') = \operatorname{diag}\bigl((Q c' + p_i^-)\oslash c'\bigr)$。对任意向量 $v \in \mathbb{R}^K$，直接展开可得：
+\begin{equation}
+v^\top \bigl(K(c') - Q\bigr) v = \sum_{k=1}^{K} \frac{p_{i,k}^-}{c'_k} v_k^2 + \frac{1}{2}\sum_{k,l=1}^{K} Q_{kl} c'_k c'_l \left(\frac{v_k}{c'_k} - \frac{v_l}{c'_l}\right)^2 \ge 0.
+\end{equation}
+因此二次代理函数 $G(c,c') = f_i(c') + (c-c')^\top \nabla f_i(c') + \frac{1}{2}(c-c')^\top K(c')(c-c')$ 满足 $G(c,c') \ge f_i(c)$ 且 $G(c',c') = f_i(c')$。令 $\nabla_c G(c,c') = 0$，得唯一极小点 $c^{\text{new}} = c' \odot p_i^+ \oslash (Q c' + p_i^-) > 0$，即正文式~(3)；由正初值归纳保证全体迭代点严格为正。
+
+\textbf{第二步（精确充分下降界与单调非增性）：}由于 $K_{kk}(c') = ((Q c')_k + p_{i,k}^-)/c'_k \ge Q_{kk} \ge \gamma > 0$，利用二次函数在极小点处的精确展开得：
+\begin{equation}
+f_i\bigl(c^{(t-1)}\bigr) - f_i\bigl(c^{(t)}\bigr) \ge G\bigl(c^{(t-1)}, c^{(t-1)}\bigr) - G\bigl(c^{(t)}, c^{(t-1)}\bigr) = \frac{1}{2}\bigl(c^{(t)} - c^{(t-1)}\bigr)^\top K\bigl(c^{(t-1)}\bigr)\bigl(c^{(t)} - c^{(t-1)}\bigr) \ge \frac{\gamma}{2}\bigl\lVert c^{(t)} - c^{(t-1)} \bigr\rVert_2^2.
+\end{equation}
+由此可见，目标序列 $\{f_i(c^{(t)})\}$ 单调非增，当且仅当 $c^{(t-1)}$ 不是不动点时严格下降；到达不动点后函数值保持恒定。
+
+\textbf{第三步（收敛至唯一 KKT 全局极小解 $c_i^*$）：}将上式对 $t$ 求和并结合 $f_i$ 下界有界，得 $\sum_{t=1}^{\infty} \lVert c^{(t)} - c^{(t-1)} \rVert_2^2 < \infty$，从而 $\lVert c^{(t)} - c^{(t-1)} \rVert_2 \to 0$。强凸性保证子水平集 $\{c \ge 0 : f_i(c) \le f_i(c^{(0)})\}$ 紧致。任取聚点 $\bar{c}$：对任意正分量 $\bar{c}_k > 0$，因 $(Q\bar{c} + p_i^-)_k \ge \gamma \bar{c}_k > 0$，在步长趋零极限下必有 $(Q\bar{c}+p_i^-)_k = p_{i,k}^+$，即 $\nabla_k f_i(\bar{c}) = 0$。于是任何聚点均满足互补松弛 $\bar{c}_k \nabla_k f_i(\bar{c}) = 0$。对任意支撑子集 $S \subseteq \{1,\dots,K\}$，主子矩阵 $Q_{SS} \succeq \gamma I_{|S|}$ 严格正定，线性系统 $Q_{SS} \bar{c}_S = (p_i^+ - p_i^-)_S$ 至多一解，因此满足互补松弛的驻点至多有 $2^K$ 个。根据紧致有界且步长趋零序列的聚点集紧致连通性质（Ostrowski 定理），有限集中的连通子集必为单点，故整条序列收敛至唯一极限 $\bar{c}$。
+
+最后检验零分量的对偶可行性：假设存在索引 $k$ 使 $\bar{c}_k = 0$ 且 $\nabla_k f_i(\bar{c}) < 0$，即 $(Q\bar{c}+p_i^-)_k < p_{i,k}^+$。由连续性存在 $T_0$，使所有 $t \ge T_0$ 满足 $(Q c^{(t)} + p_i^-)_k < p_{i,k}^+$，于是乘子严格大于 1，推出 $c_k^{(t+1)} > c_k^{(t)} \ge c_k^{(T_0)} > 0$，与 $c_k^{(t)} \to 0$ 矛盾。因此所有零分量必满足 $\nabla_k f_i(\bar{c}) \ge 0$，从而 $\bar{c}$ 满足全部 KKT 充要条件且必等于唯一全局极小解 $c_i^*$。数值实现施加下界 $\epsilon=10^{-8}$ 防除零，使极限落于 $c_i^*$ 的 $O(\epsilon)$ 邻域。
+
+\subsection{性质 2：固定 \texorpdfstring{$(C,H)$}{(C,H)} 下的精确闭式岭本底及乘性极限}
+
+固定非负 $(C,H)$，式~(5) 中与 $b$ 相关的子目标按基因完全解耦为：
+\begin{equation}
+\mathcal{J}_b(b) = \sum_{g=1}^{G}\left[\frac{1}{2N}\sum_{i=1}^{N}\bigl((CH)_{ig} + b_g - X_{ig}\bigr)^2 + \frac{\lambda_b}{2} r_g^2 b_g^2\right].
+\end{equation}
+关于 $b_g$ 求偏导得 $\partial \mathcal{J}_b / \partial b_g = (1+\lambda_b r_g^2)b_g - \bigl(\bar{x}_g - (\bar{c}H)_g\bigr)$，二阶导数为 $1+\lambda_b r_g^2 \ge 1 > 0$。在非负约束 $b_g \ge 0$ 下，唯一全局极小解即为正文式~(6)：
+\begin{equation}
+b_g^\star(C,H) = \frac{\max\bigl(\bar{x}_g - (\bar{c}H)_g,\; 0\bigr)}{1 + \lambda_b r_g^2} \le \frac{\bar{x}_g}{1 + \lambda_b r_g^2} = b_g^{(0)}.
+\end{equation}
+作为对照的乘性更新 $b_g \leftarrow b_g \cdot \bar{x}_g / \bigl((\bar{c}H)_g + (1+\lambda_b r_g^2)b_g\bigr)$ 对应同一严格凸一元二次函数的一维主元最小化步，单调非增且恒守 $b_g \le b_g^{(0)}$ 并渐近收敛至 $b_g^\star(C,H)$，但在有限步下无法将残差非正的动态基因精确压至 0。
+
+\section{流形正则定义与理论保证边界汇总}
+
+编码器流形损失由方差归一化对称图拉普拉斯项与硬负例局部距离排序项等权组成：
+\begin{equation}
+\mathcal{L}_{\text{lap}} = \frac{\frac{1}{n_{\text{anc}}}\sum_{a}\sum_{p=1}^{k_{\text{pos}}} \tilde{w}_{a,p}\lVert u_a - u_{a,p} \rVert_2^2}{\sum_{k=1}^{K}\operatorname{Var}(u_{\text{rand},:,k})}, \qquad
+\mathcal{L}_{\text{loc}} = \frac{1}{n_{\text{anc}}}\sum_{a=1}^{n_{\text{anc}}}\Bigl(1 - \operatorname{Pearson}\bigl([d_U^{\text{pos}}(a),\, d_U^{\text{hard}}(a)],\, [d_{\widetilde{X}}^{\text{pos}}(a),\, d_{\widetilde{X}}^{\text{hard}}(a)]\bigr)\Bigr),
+\end{equation}
+其中 $u_i$ 为经字典一范数对齐并做逐细胞单位化后的流形坐标，$k_{\text{pos}}=5$ 为从对称图 $S$ 非零边采样的正例近邻，$k_{\text{hard}}=20$ 为非近邻负例池中在去噪坐标 $\widetilde{X}$ 上最近的硬负例。表~\ref{tab:s1} 汇总了全部固定超参数、对比基线配置与优化保证边界。
+
+\section{基线实现、输入尺度与防泄露统计口径}
+
+所有对比方法共用相同的数据切分、训练集 2,000 个高变基因索引与五组随机种子（真实 42--46；合成 100--104），均不使用验证集调参：cNMF 采用 20 次随机重启共识聚类与 500 步 GPU 非负回归外推，双报物理字典与原生方差谱；scHPF 采用 500 轮 GPU 坐标上升变分推断与 80 轮测试推断，双报物理字典与原生基因得分；scPNMF 采用欧氏投影核心（另在合成数据核验均值聚类与 NNDSVD 初始化）；GNMF 采用同等 $\beta=0.25$ 软正交与 350 轮图正则更新（另扫 40 倍图权重与同两遍图隔离）；NMF-CD 调用 scikit-learn 官方坐标下降实现；LDVAE 调用 scvi-tools 官方 LinearSCVI（主测 250 轮并核验官方 400 轮），双报原生坐标与球面归一化坐标。
+
+\begin{table}[!htbp]
+\centering
+\caption{scManifold-NMF 全量固定参数配置与各模块理论保证边界汇总\label{tab:s1}}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\toprule
+参数层级 / 模块 & 名称与默认设定 & 理论保证属性 & 工程作用与敏感性说明 \\
+\midrule
+核心正则权重 & $\lambda_{\text{man}}=1.0,\;\beta=0.25,\;\lambda_b=1.0$ & 跨全基准锁定 & 16 倍扫描内三条轨迹测地波动 $<0.014$ \\
+结构与展开常数 & $T=4,\;\gamma=0.25,\;k_{\text{nbr}}=15$ & 内层严格单调收敛 & 宽区间平坦（补充图 S2a），兼顾精度与正交性 \\
+本底更新模式 & 精确一步闭式解 $b^\star$（默认） & 块严格全局最优与上界 & 与乘性本底字典余弦 $\ge 0.998$，85\%--91\% 精确归零 \\
+字典更新与规范固定 & $\beta>0$ 软正交 MU + 行 $L_2$ 单位化 & 经验性块交替步 & $\beta=0$ 时严格单调；行单位化保持 $\gamma$ 无量纲 \\
+优化调度 & 280 步，前 65\% 交替，后 35\% 冻结 $(H,b)$ & 经验性交替优化 & AdamW 权重衰减 $10^{-3}$，后期消除移动目标漂移 \\
+计算复杂度 & 训练 $O(N^2G + S_{\text{hb}}NGK)$；外推 $O(\text{nnz}K + MTK^2)$ & 训练稠密 $O(NG)$ 内存 & 适合数万细胞训练集，外推稀疏单次前向 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{四套负二项合成流形逐数据集五种子表现（种子 100--104，均值 $\pm$ 标准差）\label{tab:s2}}
+\footnotesize
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+数据集 & 方法 & 局部近邻 $\uparrow$ & 全局测地 $\uparrow$ & 伪时间 $R^2$ $\uparrow$ & 真字典余弦 $\uparrow$ & 塌缩率 $\downarrow$ \\
+\midrule
+\multirow{4}{*}{双分支（sim\_bifurcation）}
+ & \textbf{scManifold-NMF} & $0.484\pm0.006$ & $0.578\pm0.008$ & $0.995\pm0.000$ & $\mathbf{0.968\pm0.006}$ & $\mathbf{0\%}$ \\
+ & cNMF / GNMF & 0.422 / 0.479 & 0.459 / 0.566 & 0.993 / 0.995 & 0.952 / 0.962 & 0\% / 0\% \\
+ & NMF-CD / scPNMF & 0.474 / 0.503 & 0.547 / 0.566 & 0.995 / 0.992 & 0.958 / 0.763 & 0\% / 100\% \\
+ & scHPF / LDVAE & 0.418 / 0.509 & 0.451 / 0.599 & 0.990 / 0.994 & 0.913 / 0.561 & 40\% / 100\% \\
+\midrule
+\multirow{4}{*}{周期环（sim\_cycle）}
+ & \textbf{scManifold-NMF} & $0.505\pm0.009$ & $0.867\pm0.014$ & $0.857\pm0.012$ & $0.945\pm0.058$ & 20\% \\
+ & cNMF / GNMF & 0.557 / 0.552 & 0.797 / 0.848 & 0.797 / 0.850 & 0.983 / 0.802 & 0\% / 100\% \\
+ & NMF-CD / scPNMF & 0.531 / 0.502 & 0.843 / 0.873 & 0.866 / 0.853 & 0.956 / 0.904 & 0\% / 60\% \\
+ & scHPF / LDVAE & 0.567 / 0.458 & 0.793 / 0.812 & 0.796 / 0.831 & 0.985 / 0.509 & 0\% / 100\% \\
+\midrule
+\multirow{4}{*}{强相关轨迹（trajectory\_corr）}
+ & \textbf{scManifold-NMF} & $0.732\pm0.013$ & $\mathbf{0.825\pm0.010}$ & $0.997\pm0.000$ & $0.947\pm0.055$ & 20\% \\
+ & cNMF / GNMF & 0.841 / 0.746 & 0.720 / 0.782 & 0.997 / 0.998 & 0.976 / 0.920 & 0\% / 40\% \\
+ & NMF-CD / scPNMF & 0.757 / 0.632 & 0.771 / 0.809 & 0.998 / 0.995 & 0.958 / 0.841 & 0\% / 80\% \\
+ & scHPF / LDVAE & 0.809 / 0.583 & 0.713 / 0.768 & 0.997 / 0.995 & 0.958 / 0.543 & 20\% / 100\% \\
+\midrule
+\multirow{4}{*}{高看家四分支（sim\_realspan\_hk）}
+ & \textbf{scManifold-NMF} & $0.687\pm0.012$ & $\mathbf{0.686\pm0.003}$ & $0.992\pm0.001$ & $\mathbf{0.940\pm0.006}$ & $\mathbf{0\%}$ \\
+ & cNMF / GNMF & 0.675 / 0.674 & 0.591 / 0.651 & 0.989 / 0.990 & 0.892 / 0.852 & 40\% / 100\% \\
+ & NMF-CD / scPNMF & 0.699 / 0.644 & 0.644 / 0.662 & 0.992 / 0.990 & 0.889 / 0.819 & 0\% / 100\% \\
+ & scHPF / LDVAE & 0.646 / 0.621 & 0.548 / 0.644 & 0.983 / 0.989 & 0.810 / 0.591 & 80\% / 100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{五套真实单细胞基准逐数据集五种子明细（种子 42--46，均值 $\pm$ 标准差，展示 scManifold-NMF 及四类主要基线）\label{tab:s3}}
+\footnotesize
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+数据集 & 方法 & 主成分局部近邻 $\uparrow$ & 主成分全局测地 $\uparrow$ & 外推准确率 $\uparrow$ & 平均串扰 $\downarrow$ & 固定分母通路数 $\uparrow$ \\
+\midrule
+\multirow{5}{*}{Paul15 ($K=12$)}
+ & \textbf{scManifold-NMF} & $0.502\pm0.003$ & $\mathbf{0.844\pm0.002}$ & $0.664\pm0.007$ & $0.108\pm0.001$ & $\mathbf{217.2\pm12.8}$ \\
+ & cNMF / scPNMF & 0.338 / 0.447 & 0.692 / 0.833 & 0.675 / 0.668 & 0.403 / 0.042 & 39.0 / 152.0 \\
+ & GNMF / NMF-CD & 0.490 / 0.518 & 0.701 / 0.753 & 0.684 / 0.672 & 0.135 / 0.438 & 130.2 / 134.8 \\
+ & scHPF / LDVAE & 0.378 / 0.482 & 0.756 / 0.711 & 0.737 / 0.667 & 0.375 / 0.309 & 85.4 / 53.2 \\
+\midrule
+\multirow{4}{*}{Pancreas ($K=10$)}
+ & \textbf{scManifold-NMF} & $0.539\pm0.001$ & $\mathbf{0.875\pm0.001}$ & $0.897\pm0.003$ & $0.138\pm0.000$ & $203.8\pm2.2$ \\
+ & cNMF / scPNMF & 0.433 / 0.396 & 0.724 / 0.873 & 0.874 / 0.849 & 0.218 / 0.044 & 77.0 / 168.0 \\
+ & GNMF / NMF-CD & 0.526 / 0.564 & 0.794 / 0.725 & 0.897 / 0.896 & 0.183 / 0.519 & 227.8 / 226.0 \\
+ & scHPF / LDVAE & 0.372 / 0.575 & 0.697 / 0.814 & 0.828 / 0.905 & 0.164 / 0.325 & 67.6 / 113.0 \\
+\midrule
+\multirow{4}{*}{BoneMarrow ($K=12$)}
+ & \textbf{scManifold-NMF} & $0.457\pm0.001$ & $0.730\pm0.001$ & $0.861\pm0.002$ & $0.127\pm0.001$ & $65.2\pm1.3$ \\
+ & cNMF / scPNMF & 0.362 / 0.401 & 0.741 / 0.715 & 0.835 / 0.854 & 0.444 / 0.033 & 40.0 / 75.8 \\
+ & GNMF / NMF-CD & 0.433 / 0.491 & 0.683 / 0.757 & 0.858 / 0.870 & 0.180 / 0.515 & 81.0 / 67.0 \\
+ & scHPF / LDVAE & 0.343 / 0.463 & 0.730 / 0.650 & 0.832 / 0.865 & 0.441 / 0.358 & 42.8 / 28.2 \\
+\midrule
+\multirow{4}{*}{Kang2018 ($K=12$)}
+ & \textbf{scManifold-NMF} & $0.368\pm0.004$ & $\mathbf{0.798\pm0.016}$ & $0.906\pm0.001$ & $0.073\pm0.000$ & $139.4\pm1.1$ \\
+ & cNMF / scPNMF & 0.196 / 0.347 & 0.605 / 0.791 & 0.882 / 0.909 & 0.367 / 0.020 & 190.6 / 136.2 \\
+ & GNMF / NMF-CD & 0.367 / 0.366 & 0.794 / 0.772 & 0.905 / 0.910 & 0.112 / 0.225 & 137.2 / 136.0 \\
+ & scHPF / LDVAE & 0.191 / 0.306 & 0.646 / 0.554 & 0.884 / 0.922 & 0.165 / 0.348 & 150.2 / 87.6 \\
+\midrule
+\multirow{4}{*}{PBMC68k ($K=16$)}
+ & \textbf{scManifold-NMF} & $0.261\pm0.009$ & $0.703\pm0.017$ & $0.682\pm0.001$ & $0.041\pm0.001$ & $114.6\pm8.8$ \\
+ & cNMF / scPNMF & 0.107 / 0.246 & 0.583 / 0.682 & 0.646 / 0.686 & 0.505 / 0.008 & 167.2 / 142.0 \\
+ & GNMF / NMF-CD & 0.236 / 0.263 & 0.674 / 0.711 & 0.685 / 0.689 & 0.056 / 0.127 & 125.6 / 136.6 \\
+ & scHPF / LDVAE & 0.120 / 0.168 & 0.562 / 0.458 & 0.658 / 0.680 & 0.318 / 0.408 & 146.4 / 81.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{单胚胎/单供体独立生物外推的阶段与簇级块自助 95\% 置信区间（五种子 42--46 均值）\label{tab:s4}}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llccc@{}}
+\toprule
+独立生物任务 & 方法 & 五种子 $R^2$ 均值 $\pm$ SD & 阶段/簇级块自助 95\% 区间 & Spearman 秩相关 \\
+\midrule
+\multirow{3}{*}{Pancreas: S 期得分}
+ & \textbf{scManifold-NMF} & $0.8816\pm0.0003$ & $[0.3943,\;0.9381]$ & 0.7515 \\
+ & GNMF / cNMF / NMF-CD & 0.8749 / 0.8621 / 0.8719 & $[0.396,0.926]$ / $[0.401,0.903]$ / $[0.359,0.929]$ & 0.745 / 0.721 / 0.729 \\
+ & LDVAE（原生 / 球面） & 0.8647 / 0.8676 & $[0.364,0.917]$ / $[0.361,0.920]$ & 0.725 / 0.723 \\
+\midrule
+\multirow{3}{*}{Pancreas: G2/M 期得分}
+ & \textbf{scManifold-NMF} & $0.9338\pm0.0002$ & $[0.4988,\;0.9613]$ & 0.5986 \\
+ & GNMF / cNMF / NMF-CD & 0.9362 / 0.9323 / 0.9185 & $[0.479,0.964]$ / $[0.441,0.964]$ / $[0.435,0.953]$ & 0.559 / 0.563 / 0.548 \\
+ & LDVAE（原生 / 球面） & 0.9036 / 0.9144 & $[0.437,0.937]$ / $[0.463,0.943]$ & 0.547 / 0.549 \\
+\midrule
+\multirow{3}{*}{BoneMarrow: 伪时间}
+ & \textbf{scManifold-NMF} & $0.9515\pm0.0003$ & $[0.8261,\;0.9684]$ & 0.9744 \\
+ & GNMF / cNMF / NMF-CD & 0.9484 / 0.9229 / 0.9445 & $[0.817,0.968]$ / $[0.725,0.948]$ / $[0.790,0.964]$ & 0.973 / 0.959 / 0.970 \\
+ & LDVAE（原生 / 球面） & 0.9500 / 0.9400 & $[0.812,0.967]$ / $[0.778,0.961]$ & 0.973 / 0.969 \\
+\midrule
+\multirow{3}{*}{BoneMarrow: 分化潜能}
+ & \textbf{scManifold-NMF} & $0.9536\pm0.0003$ & $[0.8617,\;0.9752]$ & 0.9764 \\
+ & GNMF / cNMF / NMF-CD & 0.9456 / 0.9111 / 0.9349 & $[0.821,0.972]$ / $[0.698,0.958]$ / $[0.804,0.966]$ & 0.974 / 0.961 / 0.972 \\
+ & LDVAE（原生 / 球面） & 0.9473 / 0.9353 & $[0.830,0.975]$ / $[0.778,0.966]$ & 0.971 / 0.966 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Kang2018 全部八位独立供体四折交叉验证供体级统计检验（E8，$n=8$ 供体；10,000 次供体块自助区间与配对 Wilcoxon 检验）\label{tab:s5}}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llccccc@{}}
+\toprule
+核心指标 & 方法 & 供体均值 $\pm$ SD & 中位数 (IQR) & 供体块自助 95\% CI & 配对 $p$ 值 & BH 校正 $q$ 值 \\
+\midrule
+\multirow{7}{*}{\begin{tabular}[c]{@{}l@{}}干扰素谱系\\泄漏 $\eta^2$ $\downarrow$\end{tabular}}
+ & \textbf{scManifold-NMF} & $\mathbf{0.0773\pm0.0794}$ & 0.0467 (0.0460) & $[0.0385,0.1353]$ & --- & --- \\
+ & cNMF & $0.1178\pm0.0640$ & 0.1061 (0.0397) & $[0.0828,0.1637]$ & 0.0156 & 0.0187 \\
+ & scPNMF & $0.1743\pm0.0704$ & 0.1892 (0.1025) & $[0.1279,0.2189]$ & 0.0156 & 0.0187 \\
+ & LDVAE & $0.3313\pm0.1914$ & 0.2896 (0.2357) & $[0.2153,0.4610]$ & 0.0078 & 0.0156 \\
+ & GNMF & $0.3981\pm0.2869$ & 0.4046 (0.5100) & $[0.2140,0.5839]$ & 0.1094 & 0.1094 \\
+ & scHPF & $0.4158\pm0.1974$ & 0.4405 (0.3294) & $[0.2842,0.5455]$ & 0.0078 & 0.0156 \\
+ & NMF-CD & $0.6283\pm0.0713$ & 0.6394 (0.0457) & $[0.5792,0.6720]$ & 0.0078 & 0.0156 \\
+\midrule
+\multirow{7}{*}{\begin{tabular}[c]{@{}l@{}}零 PCA\\全基因测地 $\uparrow$\end{tabular}}
+ & \textbf{scManifold-NMF} & $0.7426\pm0.0704$ & 0.7712 (0.0347) & $[0.6907,0.7780]$ & --- & --- \\
+ & GNMF & $0.7476\pm0.0490$ & 0.7641 (0.0325) & $[0.7123,0.7722]$ & 0.6406 & 0.7687 \\
+ & NMF-CD & $0.7471\pm0.0279$ & 0.7520 (0.0134) & $[0.7279,0.7634]$ & 1.0000 & 1.0000 \\
+ & scPNMF & $0.7244\pm0.0832$ & 0.7534 (0.0246) & $[0.6632,0.7638]$ & 0.0234 & 0.0352 \\
+ & scHPF & $0.6529\pm0.0741$ & 0.6735 (0.0510) & $[0.6009,0.6939]$ & 0.0078 & 0.0156 \\
+ & cNMF & $0.5943\pm0.0837$ & 0.6220 (0.0670) & $[0.5361,0.6432]$ & 0.0078 & 0.0156 \\
+ & LDVAE & $0.5867\pm0.1056$ & 0.5957 (0.0645) & $[0.5084,0.6407]$ & 0.0078 & 0.0156 \\
+\midrule
+\multirow{3}{*}{\begin{tabular}[c]{@{}l@{}}干扰素 AUC /\\宏平均 F1 $\uparrow$\end{tabular}}
+ & \textbf{scManifold-NMF} & 0.9886 / 0.7438 & 0.9974 / 0.7451 & $[0.972,0.998]$ / $[0.727,0.760]$ & --- & --- \\
+ & LDVAE & \textbf{0.9952} / \textbf{0.8020} & 0.9975 / 0.8139 & $[0.992,0.998]$ / $[0.780,0.819]$ & 0.7656 / 0.0078 & 0.7656 / 0.0234 \\
+ & cNMF / scPNMF / GNMF & 0.961 / 0.986 / 0.975 & 0.742 / 0.734 / 0.755 & AUC 与 F1 完整明细见仓库 CSV & 0.0078--0.4609 & --- \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{E2 精确闭式岭本底（$b^\star$）与乘性本底（$b_{\text{mu}}$）直接对齐明细（十组种子；Kang2018 五组种子）\label{tab:s6}}
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+数据集 & 本底余弦 $\cos(b_{\text{mu}}, b^\star)$ & 本底相对 $L_2$ 差 & 字典匹配余弦 $\cos(H_{\text{mu}}, H^\star)$ & $b^\star$ 精确归零比例 & 岭目标（MU） & 岭目标（闭式） \\
+\midrule
+Paul15 & 0.9796 & 0.2715 & 0.9990 & 84.76\% & 824.26 & 824.20 \\
+Pancreas & 0.9922 & 0.2228 & 0.9998 & 88.13\% & 555.44 & 555.44 \\
+BoneMarrow & 0.9921 & 0.1981 & 0.9977 & 88.43\% & 688.63 & 688.43 \\
+sim\_realspan\_hk & 0.9999 & 0.0148 & 1.0000 & 85.61\% & 379.71 & 379.79 \\
+Kang2018 跨供体 & 0.9968 & 0.0852 & 0.9994 & 90.89\% & 373.30 & 373.34 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{E3 背景强度扫描与 E4 细胞间异质污染边界明细（五组种子均值）\label{tab:s7}}
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+压力测试场景 & scManifold-NMF（闭式） & 移除本底（无 $b$） & GNMF & NMF-CD & cNMF \\
+\midrule
+E3：$\alpha=0\%$ 余弦 / 塌缩率 & 0.968 / 0\% & 0.968 / 0\% & 0.965 / 0\% & 0.963 / 0\% & 0.909 / 40\% \\
+E3：$\alpha=10\%$ 余弦 / 塌缩率 & 0.957 / 0\% & 0.913 / 40\% & 0.908 / 40\% & 0.934 / 0\% & 0.908 / 40\% \\
+E3：$\alpha=22\%$ 余弦 / 塌缩率 & 0.940 / 0\% & 0.869 / 80\% & 0.852 / 100\% & 0.889 / 0\% & 0.892 / 40\% \\
+E3：$\alpha=35\%$ 余弦 / 塌缩率 & 0.925 / 0\% & 0.853 / 100\% & 0.848 / 100\% & 0.843 / 20\% & 0.845 / 40\% \\
+E3：$\alpha=50\%$ 余弦 / 塌缩率 & 0.898 / 20\% & 0.853 / 100\% & 0.847 / 100\% & 0.780 / 100\% & 0.731 / 100\% \\
+\midrule
+E4：$\text{CV}=0.25$ 余弦 / 塌缩率 & 0.940 / 0\% & 0.871 / 80\% & 0.851 / 100\% & 0.881 / 20\% & 0.893 / 40\% \\
+E4：$\text{CV}=0.50$ 余弦 / 塌缩率 & 0.939 / 0\% & 0.862 / 100\% & 0.849 / 100\% & 0.860 / 80\% & 0.896 / 40\% \\
+E4：谱系偏斜 3 倍（$\text{CV}=0.54$） & 0.930 / 0\% & 0.853 / 100\% & 0.848 / 100\% & 0.884 / 60\% & 0.870 / 40\% \\
+E4：$\text{CV}=0.75$（退化起点） & 0.928 / 20\% & 0.862 / 100\% & 0.856 / 100\% & 0.862 / 80\% & 0.849 / 80\% \\
+E4：$\text{CV}=1.00$ / 10 倍偏斜（失效） & 0.867 / 100\% (0.910 / 100\%) & 0.862 / 100\% & 0.854 / 100\% & 0.857 / 100\% & 0.814 / 100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{E6 原始 UMI 计数环境汤注入（$\rho=0\text{--}30\%$，三组种子）与零注入真实闭式本底成分拆解\label{tab:s8}}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
+\toprule
+数据集与测试项 & 注入比例 $\rho$ & \begin{tabular}[c]{@{}c@{}}闭式本底总量\\$\sum b^\star$\end{tabular} & \begin{tabular}[c]{@{}c@{}}增量 $\Delta b^\star$ 与\\对数汤相关\end{tabular} & \begin{tabular}[c]{@{}c@{}}闭式\\下游表型\end{tabular} & \begin{tabular}[c]{@{}c@{}}移除本底\\表型\end{tabular} & \begin{tabular}[c]{@{}c@{}}GNMF\\表型\end{tabular} \\
+\midrule
+\multirow{3}{*}{Pancreas（下游：S 期 $R^2$ $\uparrow$）}
+ & 0\% & 27.88 & --- & 0.882 & 0.868 & 0.875 \\
+ & 10\% & 30.51 & 0.366 & 0.873 & 0.721 & 0.817 \\
+ & 30\% & 39.37 & 0.423 & 0.868 & 0.767 & 0.754 \\
+\midrule
+\multirow{3}{*}{Kang2018（下游：IFN $\eta^2$ $\downarrow$）}
+ & 0\% & 9.79 & --- & 0.069 & 0.103 & 0.055 \\
+ & 10\% & 13.95 & 0.449 & 0.086 & 0.125 & 0.074 \\
+ & 30\% & 14.95 & 0.287 & 0.113 & 0.245 & 0.095 \\
+\bottomrule
+\end{tabular*}
+\vspace{3pt}
+\parbox{\textwidth}{\scriptsize\textbf{E6b 零注入真实闭式本底质量拆解：}Pancreas（看家 19.6\%，异位腺泡游离酶 7.9\%，其余低离散度基因 72.5\%）；Kang2018（看家 80.4\%，偶发血红蛋白 0.79\%，其余低离散度基因 18.8\%）。}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{三套人类基准 CollecTRI 转录因子调控子审计（S9a）与经典标志基因一对一专一性验证（S9b）\label{tab:s9}}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
+\toprule
+方法 & \begin{tabular}[c]{@{}c@{}}Kang2018 调控子\\(冗余度)\end{tabular} & \begin{tabular}[c]{@{}c@{}}PBMC68k 调控子\\(冗余度)\end{tabular} & \begin{tabular}[c]{@{}c@{}}BoneMarrow\\调控子\end{tabular} & \begin{tabular}[c]{@{}c@{}}胰腺十经典标志\\一对一 (份额)\end{tabular} & \begin{tabular}[c]{@{}c@{}}Paul15 十经典标志\\一对一 (份额)\end{tabular} \\
+\midrule
+\textbf{scManifold-NMF} & 56 (2.02) & 79 (2.56) & 3 & \textbf{9 / 10 (0.876)} & 4 / 10 (0.846) \\
+cNMF（物理 / 原生） & 110 (3.97) / 59 (1.32) & 100 (4.65) / 104 (2.38) & 2 / 6 & 3 (0.717) / 6 (0.733) & 3 (0.580) / 5 (0.579) \\
+scHPF（物理 / 原生） & 99 (3.15) / 64 (1.39) & 115 (3.48) / 8 (1.00) & 1 / 4 & 5 / 10 (0.831) & 3 / 10 (0.681) \\
+scPNMF & 19 (1.26) & 52 (1.90) & 6 & 7 / 10 (0.858) & \textbf{6 / 10 (0.855)} \\
+GNMF & 75 (2.85) & 90 (2.94) & 7 & 8 / 10 (0.800) & 5 / 10 (0.669) \\
+NMF-CD & 87 (2.86) & 77 (3.43) & 3 & 7 / 10 (0.684) & 2 / 10 (0.543) \\
+LDVAE（正部） & 111 (1.75) & 13 (1.23) & 14 & 1 / 10 (0.377) & 4 / 10 (0.395) \\
+\bottomrule
+\end{tabular*}
+\vspace{14pt}
+\caption{五组随机种子无监督选秩指南（验证重构误差肘部联合跨种子 $J_{50} \ge 0.85$ 与余弦稳定度 $\ge 0.95$）\label{tab:s10}}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
+\toprule
+数据集 & 选用秩 $K$ & $K$ 处五种子 $J_{50}$ / 余弦 & $K$ 处验证 MSE & 过拟合拐点秩 $J_{50}$ / 余弦 \\
+\midrule
+Paul15 & 12 & 0.882 / 0.976 & 0.8244 & $K=16$：0.687 / 0.891 \\
+Pancreas & 10 & 0.980 / 1.000 & 0.5599 & $K=20$：0.822 / 0.941 \\
+BoneMarrow & 12 & 0.978 / 0.999 & 0.6927 & $K=20$：0.713 / 0.879 \\
+Kang2018 跨供体 & 12 & 0.974 / 1.000 & 0.3486 & $K=16$：0.716 / 0.850 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\clearpage
+\section{补充图 S1--S4}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{FigS1_sensitivity_and_fairness.pdf}
+\caption{核心超参数 16 倍敏感性、四数据集五种子无监督选秩指南、高看家合成数据 $K+1$ 额外秩公平对照及四数据集双坐标口径对比。}
+\label{fig:s1}
+\end{figure}
+\clearpage
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{FigS2_fairness_and_guardrails.pdf}
+\caption{次级结构与调度常数平坦度、GNMF 图权重 40 倍扫描与同两遍图隔离对照、GO-DAG 去冗余主题与无截断秩富集对比，以及标准未归一化欧氏主成分参考空间原生坐标对照。}
+\label{fig:s2}
+\end{figure}
+\clearpage
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{FigS3_full_manifold_gallery.pdf}
+\caption{其余三种基线方法（scHPF、NMF-CD 与无约束 PCA）同尺度测试集 UMAP 嵌入与 scManifold-NMF 对照，补全全部八种方法的低维流形视图。}
+\label{fig:s3}
+\end{figure}
+\clearpage
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{FigS4_mechanism_and_boundaries.pdf}
+\caption{本底分离机制压力测试与模型适用边界汇总。（a）E3 背景强度扫描（$\alpha=0\%\text{--}50\%$）；（b）E4 细胞间异质污染与谱系偏斜边界；（c）E5c Kang2018 动态干扰素与全群恒定干扰素边界；（d）E6a 胰腺原始 UMI 计数环境汤注入响应与 S 期表型保护。}
+\label{fig:s4}
+\end{figure}
+
+\end{document}

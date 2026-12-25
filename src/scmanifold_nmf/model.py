@@ -110,7 +110,7 @@ def _mu_update_hb_once(
     off_mask: torch.Tensor,
     beta_mu: float,
     lambda_b: float,
-    basal_mode: str = "mu",
+    basal_mode: str = "closed_form",
 ) -> torch.Tensor:
     """Update soft-orthogonal dictionary H and spatial-dispersion ridge basal offset b.
 
@@ -118,9 +118,10 @@ def _mu_update_hb_once(
     unnormalized (C, H) product before row-L2 gauge normalization of H. For fixed (C, H),
     the exact constrained closed-form minimizer of the separable quadratic ridge objective is:
       b_g^*(C, H) = max(x_mean_g - (c_mean H)_g, 0) / (1 + lambda_b r_g^2).
-    In 'mu' mode, a single MM multiplicative step moves monotonically (non-increasing) toward
-    b^*(C, H); in 'closed_form' mode, b is set directly to b^*(C, H). Both satisfy the exact
-    algebraic selectivity upper envelope b_g <= x_mean_g / (1 + lambda_b r_g^2) at every step.
+    In 'closed_form' mode (default), b is set directly to b^*(C, H) in one exact step;
+    in 'mu' mode, a single MM multiplicative step moves monotonically (non-increasing) toward
+    b^*(C, H). Both satisfy the exact algebraic selectivity upper envelope
+    b_g <= x_mean_g / (1 + lambda_b r_g^2) at every step.
     """
     n_f = float(xt.shape[0])
     ctc = (c_mat.T @ c_mat) / n_f
@@ -162,7 +163,7 @@ def _warmup_nndsvd(
     lambda_b: float,
     warmup_rounds: int = 35,
     init_ortho: float | None = None,
-    basal_mode: str = "mu",
+    basal_mode: str = "closed_form",
     seed: int = 42,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Deterministic NNDSVD initialization on basal-subtracted residual + short MU warmup."""
@@ -215,7 +216,7 @@ def fit_scmanifold_nmf(
     use_lap_loss: bool = True,
     use_loc_loss: bool = True,
     use_bias: bool = True,
-    basal_mode: str = "mu",
+    basal_mode: str = "closed_form",
     use_kkt: bool = True,
     kkt_steps: int = 4,
     gamma_prox: float = 0.25,
@@ -456,7 +457,7 @@ class ScManifoldNMF:
         lambda_man: float = 1.0,
         ortho_beta: float = 0.25,
         lambda_b: float = 1.0,
-        basal_mode: str = "mu",
+        basal_mode: str = "closed_form",
         kkt_steps: int = 4,
         gamma_prox: float = 0.25,
         k_nbr: int = 15,
@@ -534,6 +535,7 @@ class ScManifoldNMF:
             lambda_man=self.lambda_man,
             ortho_beta=self.ortho_beta,
             lambda_b=self.lambda_b,
+            basal_mode=self.basal_mode,
             kkt_steps=self.kkt_steps,
             gamma_prox=self.gamma_prox,
             k_nbr=self.k_nbr,

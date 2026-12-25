@@ -1,5 +1,5 @@
 ﻿dataset,model,markers_found,markers_in_top30,unique_1to1_markers,mean_max_share
-paul15,scManifold-NMF,10,6,4,0.8454
+paul15,scManifold-NMF,10,6,4,0.8458
 paul15,cNMF,10,7,3,0.5795
 paul15,cNMF (Native h_sc),10,5,5,0.5793
 paul15,scHPF,10,6,3,0.6814
@@ -7,7 +7,7 @@ paul15,scPNMF,10,6,6,0.8545
 paul15,GNMF,10,8,5,0.6694
 paul15,NMF-CD,10,6,2,0.5432
 paul15,LDVAE (Pos H),10,8,4,0.3945
-pancreas,scManifold-NMF,10,9,9,0.873
+pancreas,scManifold-NMF,10,9,9,0.8757
 pancreas,cNMF,10,6,3,0.7168
 pancreas,cNMF (Native h_sc),10,6,6,0.7326
 pancreas,scHPF,10,6,5,0.831

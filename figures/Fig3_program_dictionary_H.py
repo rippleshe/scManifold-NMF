@@ -139,7 +139,7 @@ def main() -> None:
     ]
     kang_hu_ours = _unit_l2_rows(d["kang_ours_h_bar"][kang_order])
     kang_gmap = {str(g): i for i, g in enumerate(kang_genes)}
-    kang_basal_names = ["FTH1", "FTL", "ACTB", "PFN1", "ATP6V1F", "PSAP", "SH3BGRL3", "CLIC1"]
+    kang_basal_names = ["FTH1", "FTL", "ACTB", "PFN1", "PSAP", "ATP6V1F", "HBB", "CLIC1"]
     kang_basal_idx = np.asarray([kang_gmap[g] for g in kang_basal_names if g in kang_gmap], dtype=np.int64)
     kang_n_per = 6
     kang_fg_ours, kang_ratio_ours = _select_self_block_genes(kang_hu_ours, set(kang_basal_idx.tolist()), kang_n_per)

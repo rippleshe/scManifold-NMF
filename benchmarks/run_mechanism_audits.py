@@ -169,8 +169,8 @@ def _project_fixed_decoder(
 def run_e1_e2() -> None:
     print("\n=== [E1 & E2] 10-Seed Prox-KKT vs NNLS, Module Disentanglement & Closed-Form vs MU Basal ===", flush=True)
     variants = [
-        ("Full (MU b)", dict(basal_mode="mu")),
-        ("Closed-Form b*", dict(basal_mode="closed_form")),
+        ("Full (Closed-Form b*)", dict(basal_mode="closed_form")),
+        ("MU Basal (b_mu)", dict(basal_mode="mu")),
         ("Linear (T=0)", dict(use_kkt=False)),
         ("Unanchored (gamma=0, T=4)", dict(gamma_prox=0.0, kkt_steps=4)),
         ("Deep Prox (T=16)", dict(kkt_steps=16)),
@@ -226,11 +226,11 @@ def run_e1_e2() -> None:
                 })
                 h_runs_by_key.setdefault((rnm, vname), []).append(fit["h_bar"])
 
-                if vname in ("Full (MU b)", "Closed-Form b*"):
+                if vname in ("Full (Closed-Form b*)", "MU Basal (b_mu)"):
                     fits_pair[vname] = fit
 
-                # E1a fixed-decoder projection comparison on Full model
-                if vname == "Full (MU b)":
+                # E1a fixed-decoder projection comparison on Full default model
+                if vname == "Full (Closed-Form b*)":
                     for pm in proj_modes:
                         ctr_p, cte_p = _project_fixed_decoder(fit, x_tr, x_te, pm, device=DEV)
                         gp = evaluate_manifold_geometry(prepare_manifold_repr(cte_p, False), z_te, t_ref=t_te, labels_ref=y_te, seed=sd)
@@ -247,7 +247,7 @@ def run_e1_e2() -> None:
                         })
 
             # E2 direct b_mu vs b_closed_form comparison
-            f_mu, f_cf = fits_pair["Full (MU b)"], fits_pair["Closed-Form b*"]
+            f_mu, f_cf = fits_pair["MU Basal (b_mu)"], fits_pair["Full (Closed-Form b*)"]
             b_mu, b_cf = f_mu["b_basal"], f_cf["b_basal"]
             b_cos = float(np.dot(b_mu, b_cf) / max(np.linalg.norm(b_mu) * np.linalg.norm(b_cf), 1e-12))
             b_rel = float(np.linalg.norm(b_mu - b_cf) / max(np.linalg.norm(b_cf), 1e-12))
@@ -293,9 +293,9 @@ def run_e1_e2() -> None:
                 "cos_mean": syn["cos_mean"], "cos_min": syn["cos_min"], "collapsed": syn["collapsed"],
                 "test_mse": tmse, "train_s": fit["elapsed_seconds"],
             })
-            if vname in ("Full (MU b)", "Closed-Form b*"):
+            if vname in ("Full (Closed-Form b*)", "MU Basal (b_mu)"):
                 fits_pair[vname] = fit
-            if vname == "Full (MU b)":
+            if vname == "Full (Closed-Form b*)":
                 for pm in proj_modes:
                     ctr_p, cte_p = _project_fixed_decoder(fit, ds["x_tr"], ds["x_te"], pm, device=DEV)
                     gp = evaluate_manifold_geometry(prepare_manifold_repr(cte_p, False), ds["geom_te"], t_ref=ds["t_te"], labels_ref=ds["y_te"], seed=sd)
@@ -311,7 +311,7 @@ def run_e1_e2() -> None:
                         "test_mse": mse_p,
                     })
 
-        f_mu, f_cf = fits_pair["Full (MU b)"], fits_pair["Closed-Form b*"]
+        f_mu, f_cf = fits_pair["MU Basal (b_mu)"], fits_pair["Full (Closed-Form b*)"]
         b_mu, b_cf = f_mu["b_basal"], f_cf["b_basal"]
         b_cos = float(np.dot(b_mu, b_cf) / max(np.linalg.norm(b_mu) * np.linalg.norm(b_cf), 1e-12))
         b_rel = float(np.linalg.norm(b_mu - b_cf) / max(np.linalg.norm(b_cf), 1e-12))
@@ -344,8 +344,8 @@ def run_e1_e2() -> None:
     for sd in range(42, 47):
         fits_k = {}
         for vname, ov in (
-            ("Full (MU b)", dict(basal_mode="mu")),
-            ("Closed-Form b*", dict(basal_mode="closed_form")),
+            ("Full (Closed-Form b*)", dict(basal_mode="closed_form")),
+            ("MU Basal (b_mu)", dict(basal_mode="mu")),
             ("w/o Basal (no b)", dict(use_bias=False)),
         ):
             fit = fit_scmanifold_nmf(x_tr, latent_dim=12, bundle=bnd_k, seed=sd, device=DEV, **{**BASE_PARAMS, **ov})
@@ -363,9 +363,9 @@ def run_e1_e2() -> None:
                 "test_mse": _recon_mse(x_te, inf["c_bar"], fit["h_bar"], fit.get("b_basal")),
                 "train_s": fit["elapsed_seconds"],
             })
-            if vname in ("Full (MU b)", "Closed-Form b*"):
+            if vname in ("Full (Closed-Form b*)", "MU Basal (b_mu)"):
                 fits_k[vname] = fit
-        f_mu, f_cf = fits_k["Full (MU b)"], fits_k["Closed-Form b*"]
+        f_mu, f_cf = fits_k["MU Basal (b_mu)"], fits_k["Full (Closed-Form b*)"]
         b_mu, b_cf = f_mu["b_basal"], f_cf["b_basal"]
         sim_h = cosine_matrix(f_mu["h_bar"], f_cf["h_bar"])
         ri, ci = linear_sum_assignment(-sim_h)

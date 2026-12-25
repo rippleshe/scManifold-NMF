@@ -1,5 +1,5 @@
 ﻿dataset,variant,knn_pres,geodesic_r,c_dpt_rho,oos_t_rho,offdiag_cos,ora_fix_uniq,ora_theme_uniq,train_s
-paul15,scManifold-NMF (2-Pass Graph),0.5023,0.8439,0.7744,0.9533,0.1074,211,32,3.424
+paul15,scManifold-NMF (2-Pass Graph),0.5043,0.8439,0.7767,0.9529,0.1079,218,32,3.269
 paul15,"GNMF (PCA-50, gamma=0.05)",0.4925,0.6982,0.8343,0.9558,0.1411,136,37,3.233
 paul15,"GNMF (PCA-50, gamma=0.10)",0.4945,0.6989,0.8468,0.9553,0.1375,133,35,3.225
 paul15,"GNMF (PCA-50, gamma=0.20, default)",0.4945,0.699,0.8409,0.9538,0.1315,131,34,3.228
@@ -8,7 +8,7 @@ paul15,"GNMF (PCA-50, gamma=1.00)",0.4804,0.6951,0.8806,0.9567,0.1069,122,34,3.3
 paul15,"GNMF (PCA-50, gamma=2.00)",0.4814,0.6973,0.8712,0.9579,0.0959,118,35,3.772
 paul15,"GNMF (Same 2-Pass Graph, gamma=0.20)",0.5044,0.6907,0.8358,0.9537,0.1363,127,35,0.962
 paul15,"GNMF (Same 2-Pass Graph, gamma=1.00)",0.483,0.7302,0.824,0.9592,0.1183,136,35,0.785
-pancreas,scManifold-NMF (2-Pass Graph),0.5394,0.8752,0.9401,0.9583,0.1376,206,41,2.73
+pancreas,scManifold-NMF (2-Pass Graph),0.5381,0.8754,0.9402,0.9589,0.1377,201,39,2.995
 pancreas,"GNMF (PCA-50, gamma=0.05)",0.5245,0.7919,0.9355,0.9621,0.1878,228,46,3.112
 pancreas,"GNMF (PCA-50, gamma=0.10)",0.5249,0.7928,0.9376,0.9617,0.1861,228,46,4.17
 pancreas,"GNMF (PCA-50, gamma=0.20, default)",0.526,0.7937,0.937,0.9612,0.1833,228,46,4.565
@@ -17,7 +17,7 @@ pancreas,"GNMF (PCA-50, gamma=1.00)",0.5243,0.7958,0.9388,0.9625,0.1717,223,44,3
 pancreas,"GNMF (PCA-50, gamma=2.00)",0.525,0.7995,0.9376,0.9604,0.164,221,43,3.699
 pancreas,"GNMF (Same 2-Pass Graph, gamma=0.20)",0.532,0.7998,0.9375,0.9598,0.1839,226,44,1.044
 pancreas,"GNMF (Same 2-Pass Graph, gamma=1.00)",0.5354,0.7911,0.938,0.959,0.1816,224,44,0.97
-bonemarrow,scManifold-NMF (2-Pass Graph),0.4572,0.731,0.8645,0.9744,0.1298,62,19,4.653
+bonemarrow,scManifold-NMF (2-Pass Graph),0.4569,0.731,0.8693,0.9742,0.128,64,20,4.096
 bonemarrow,"GNMF (PCA-50, gamma=0.05)",0.4574,0.6761,0.9128,0.9728,0.1852,79,17,6.42
 bonemarrow,"GNMF (PCA-50, gamma=0.10)",0.457,0.6781,0.9149,0.973,0.1826,80,19,6.507
 bonemarrow,"GNMF (PCA-50, gamma=0.20, default)",0.4335,0.6828,0.9215,0.9728,0.18,81,21,6.539

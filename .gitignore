@@ -10,8 +10,16 @@ build/
 data/*
 !data/README.md
 
-# Local archives & OS artifacts
+# Local archives, TeX intermediates & OS artifacts
 .archive/
 *.log
+*.aux
+*.bbl
+*.blg
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
 .DS_Store
 Thumbs.db

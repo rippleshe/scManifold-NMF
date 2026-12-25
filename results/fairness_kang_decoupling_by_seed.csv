@@ -1,5 +1,5 @@
 ﻿model,seed,ifn_idx,ifn_auc,ifn_ct_eta2,ifn_ct_eta2_raw
-scManifold-NMF (log1p-CP10K),42,1,0.9985,0.0685,0.0685
+scManifold-NMF (log1p-CP10K),42,1,0.9985,0.0693,0.0693
 GNMF (log1p-CP10K),42,2,0.9988,0.0548,0.0548
 scPNMF (log1p-CP10K),42,2,0.9978,0.2216,0.2216
 NMF-CD (log1p-CP10K),42,2,0.9852,0.6301,0.6301
@@ -10,7 +10,7 @@ cNMF (Native u_sc Prop),42,1,0.9713,0.6269,0.638
 scHPF (log1p-CP10K aligned),42,10,0.9748,0.4961,0.3431
 scHPF (linear CP10K),42,10,0.9748,0.5501,0.5501
 scHPF (Native cell_score),42,10,0.9558,0.6066,0.6066
-scManifold-NMF (log1p-CP10K),43,1,0.9986,0.0684,0.0684
+scManifold-NMF (log1p-CP10K),43,1,0.9986,0.0692,0.0692
 GNMF (log1p-CP10K),43,2,0.9988,0.0564,0.0564
 scPNMF (log1p-CP10K),43,2,0.9978,0.2201,0.2201
 NMF-CD (log1p-CP10K),43,2,0.9954,0.5746,0.5746
@@ -21,7 +21,7 @@ cNMF (Native u_sc Prop),43,1,0.9713,0.6267,0.6376
 scHPF (log1p-CP10K aligned),43,3,0.931,0.5934,0.1868
 scHPF (linear CP10K),43,3,0.931,0.6047,0.6047
 scHPF (Native cell_score),43,3,0.9055,0.5991,0.5991
-scManifold-NMF (log1p-CP10K),44,1,0.9985,0.0683,0.0683
+scManifold-NMF (log1p-CP10K),44,1,0.9985,0.0692,0.0692
 GNMF (log1p-CP10K),44,2,0.9988,0.0547,0.0547
 scPNMF (log1p-CP10K),44,2,0.9978,0.2218,0.2218
 NMF-CD (log1p-CP10K),44,2,0.9851,0.6308,0.6308

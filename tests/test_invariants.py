@@ -195,13 +195,19 @@ def test_basal_envelope_and_exact_monotone_blocks() -> None:
         assert cur <= prev + 1e-10, f"b MU objective increased: {prev} -> {cur}"
         prev = cur
 
-    # 5. End-to-end fit with basal_mode='closed_form' runs cleanly and respects ridge envelope
+    # 5. Default basal_mode is exact 'closed_form'; both modes respect ridge envelope cleanly
     x_fit = xt.to(torch.float32).numpy()
     bnd = build_manifold_graph(x_fit, k_nbr=8, two_pass=True, device="cpu")
+    assert ScManifoldNMF().basal_mode == "closed_form", "Default basal_mode must be 'closed_form'"
+    res_def = fit_scmanifold_nmf(x_fit, latent_dim=4, bundle=bnd, steps=15, seed=23, device="cpu")
     res_cf = fit_scmanifold_nmf(x_fit, latent_dim=4, bundle=bnd, basal_mode="closed_form", steps=15, seed=23, device="cpu")
+    res_mu = fit_scmanifold_nmf(x_fit, latent_dim=4, bundle=bnd, basal_mode="mu", steps=15, seed=23, device="cpu")
+    assert np.allclose(res_def["b_basal"], res_cf["b_basal"], atol=1e-7), "Default fit did not match closed_form"
+    assert np.allclose(res_def["h_bar"], res_cf["h_bar"], atol=1e-7), "Default H did not match closed_form"
     env_np = x_fit.mean(axis=0) / (1.0 + 1.0 * (bnd.r_disp ** 2))
-    assert np.all(res_cf["b_basal"] >= 0.0) and np.all(res_cf["b_basal"] <= env_np + 1e-5)
-    assert np.all(np.isfinite(res_cf["h_bar"])) and np.all(np.isfinite(res_cf["c_bar"]))
+    for res_x in (res_cf, res_mu):
+        assert np.all(res_x["b_basal"] >= 0.0) and np.all(res_x["b_basal"] <= env_np + 1e-5)
+        assert np.all(np.isfinite(res_x["h_bar"])) and np.all(np.isfinite(res_x["c_bar"]))
 
 
 def test_no_ortho_init_zero_residual() -> None:
@@ -256,7 +262,14 @@ def test_oos_invariance_csr_parity_and_determinism() -> None:
     with torch.no_grad():
         xt_te = torch.as_tensor(x_np[52:], dtype=torch.float32)
         oos_diff = float((enc(xt_te)[0:1] - enc(xt_te[0:1])).abs().max().item())
-        assert oos_diff < 1e-6, f"Single-cell OOS invariance violated: {oos_diff}"
+        assert oos_diff < 5e-6, f"Single-cell OOS float32 invariance violated: {oos_diff}"
+        enc64 = ProxKKTEncoder(
+            enc.W_enc.double(), enc.H_raw.double(), enc.b_basal.double(),
+            kkt_steps=enc.kkt_steps, gamma_prox=enc.gamma_prox,
+        ).eval()
+        xt64 = xt_te.double()
+        oos_diff64 = float((enc64(xt64)[0:1] - enc64(xt64[0:1])).abs().max().item())
+        assert oos_diff64 < 1e-12, f"Single-cell OOS float64 invariance violated: {oos_diff64}"
 
     dense_res = infer_oos(res1, x_np[52:], device="cpu")
     csr_res = infer_sparse_csr_cpu(res1, sparse.csr_matrix(x_np[52:]), n_repeats=2)
@@ -325,6 +338,10 @@ def test_anndata_roundtrip_and_gene_alignment() -> None:
     assert "X_scmanifold_nmf_unit" in adata_fitted.obsm
     assert "scmanifold_nmf_H" in adata_fitted.varm
     assert "scmanifold_nmf_basal" in adata_fitted.var
+    assert adata_fitted.uns["scmanifold_nmf"]["basal_mode"] == "closed_form"
+    adata_mu = ScManifoldNMF(n_components=4, k_nbr=6, steps=12, basal_mode="mu", seed=47, device="cpu").fit_adata(adata_tr, copy=True)
+    assert adata_mu.uns["scmanifold_nmf"]["basal_mode"] == "mu"
+    assert not np.allclose(adata_fitted.var["scmanifold_nmf_basal"].values, adata_mu.var["scmanifold_nmf_basal"].values, atol=1e-5)
     assert adata_fitted.obsm["X_scmanifold_nmf"].shape == (n_tr, 4)
     assert adata_fitted.varm["scmanifold_nmf_H"].shape == (n_g, 4)
     assert np.allclose(np.linalg.norm(adata_fitted.obsm["X_scmanifold_nmf_unit"], axis=1), 1.0, atol=1e-5)

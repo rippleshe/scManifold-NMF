@@ -180,7 +180,7 @@ def main() -> None:
             sections.append(_fmt_md(
                 kang_e2,
                 ["variant", "knn_pres", "geodesic_r", "offdiag_cos", "ora_fix_uniq", "ora_theme_uniq", "ifn_auc", "ifn_ct_eta2", "ambient_h_mass_frac", "test_mse"],
-                "6b. E2 Kang2018 Cross-Donor Basal Comparison (MU vs Closed-Form b* vs w/o Basal, 5 Seeds)",
+                "6b. E2 Kang2018 Cross-Donor Basal Comparison (Closed-Form b* Default vs MU Basal vs w/o Basal, 5 Seeds)",
             ))
 
     if (RES_DIR / "e2_basal_mu_vs_closedform_detail.csv").exists():
@@ -273,7 +273,7 @@ def main() -> None:
         df_enr = pd.read_csv(RES_DIR / "fairness_enrichment_guardrails.csv")
         e_cols = ["ora_fix_uniq", "ora_strict_uniq", "ora_theme_uniq", "ora_strict_theme_uniq", "rankfree_uniq", "rankfree_theme_uniq"]
         enr_a5 = df_enr.groupby("model", sort=False)[e_cols].mean().reset_index()
-        sections.append(_fmt_md(enr_a5, ["model"] + e_cols, "13c. Enrichment Statistical Guardrails — All 5 Real Datasets Mean (GO-DAG Collapsed Themes & Rank-Free MWU)"))
+        sections.append(_fmt_md(enr_a5, ["model"] + e_cols, "13c. Enrichment Redundancy Collapse & Rank-Free Sensitivity — All 5 Real Datasets Mean (GO-DAG Themes & MWU)"))
     if (RES_DIR / "pathway_background_coverage.csv").exists():
         sections.append(_fmt_md(
             pd.read_csv(RES_DIR / "pathway_background_coverage.csv"),

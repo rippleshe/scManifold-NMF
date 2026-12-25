@@ -318,7 +318,7 @@ def build_panel_a() -> str:
     parts.append(_t(lx + lw / 2, ly + 47, f"{_bi('W')}: Recon + Manifold ({_bi('S')}, {_bi('X')})", size=14.0, fill=C_SUB))
     parts.append(_tilde_over(lx + lw / 2 + 72.5, ly + 34.0, w=8.8, sw=1.1))
     parts.append(_t(lx + lw / 2, ly + 71, f"{_bi('H')}: Soft-Ortho MU (&#946;)", size=14.0, fill=C_SUB))
-    parts.append(_t(lx + lw / 2, ly + 95, f"{_bi('b')}: Ridge Basal MU (&#955;{_sub('b', 2.8, '70%', True)}, {_i('r')})", size=14.0, fill=C_SUB))
+    parts.append(_t(lx + lw / 2, ly + 95, f"{_bi('b')}: Exact Closed-Form (&#955;{_sub('b', 2.8, '70%', True)}, {_i('r')})", size=14.0, fill=C_SUB))
     parts.append("</g>")
 
     # Arrow from Factorization Zone to Learned Parameters box
@@ -484,7 +484,7 @@ def build_panel_b() -> str:
     # Strip 1: Uniform Housekeeping / Ambient gene across 12 manifold cells
     sx0, stw, sth = xL + 28, 19.8, 22.0
     sy1 = yB + 56
-    parts.append(_t(xL + cw / 2, sy1 - 7, f"Housekeeping / Ambient  ({_i('r')}{_sub('g', 2.8, '70%', True)} &#8810; 1)", size=14.6, weight="700", fill=C_AMBER_DARK))
+    parts.append(_t(xL + cw / 2, sy1 - 7, f"Constitutive / Low-Dispersion ({_i('r')}{_sub('g', 2.8, '70%', True)} &#8810; 1)", size=14.2, weight="700", fill=C_AMBER_DARK))
     hk_shades = ["#F6C080", "#F8CA92", "#F5BC78", "#F7C588", "#F6C282", "#F8CA92", "#F5BE7A", "#F7C486", "#F6C080", "#F8C990", "#F5BC78", "#F7C588"]
     for idx, fc in enumerate(hk_shades):
         parts.append(f'<rect x="{sx0 + idx * stw:.1f}" y="{sy1}" width="{stw:.1f}" height="{sth}" fill="{fc}" stroke="#9C6B3B" stroke-width="0.7"/>')
@@ -685,13 +685,13 @@ def build_panel_c() -> str:
     # Card 2: Dictionary H & Basal b Update
     c2x, c2y, c2w, c2h = 824, c1y + c1h + 23, 596, 52
     parts.append(_rect(c2x, c2y, c2w, c2h, rx=9, fill="#FFFFFF", stroke=C_INK, sw=1.4))
-    parts.append(_t(c2x + 18, c2y + 32, f"Programs {_bi('H')} &amp; Basal {_bi('b')} (MU):", size=15.8, weight="700", anchor="start"))
+    parts.append(_t(c2x + 18, c2y + 32, f"Programs {_bi('H')} &amp; Exact Basal {_bi('b')}{_sup('&#8902;', -5.0, '72%')}:", size=15.5, weight="700", anchor="start"))
     parts.append(
         _t(
             1406,
             c2y + 32,
-            f"Soft-ortho {_bi('H')} (&#946;)  +  Ridge {_bi('b')} (&#955;{_sub('b', 3.0, '68%', True)}, {_i('r')}{_sub('g', 3.0, '68%', True)})  &#8594;  unit-norm {_bi('H')}",
-            size=14.8,
+            f"Soft-ortho {_bi('H')} (&#946;)  +  Closed-form {_bi('b')}{_sup('&#8902;', -5.0, '70%')} (&#955;{_sub('b', 3.0, '68%', True)}, {_i('r')}{_sub('g', 3.0, '68%', True)})  &#8594;  unit {_bi('H')}",
+            size=14.4,
             fill=C_SUB,
             anchor="end",
         )

@@ -1,11 +1,11 @@
 {
   "pancreas": {
     "scManifold-NMF": {
-      "knn_pres": 0.5394,
-      "geodesic_r": 0.8752,
-      "offdiag_cos": 0.1376,
-      "S_r2": 0.8823,
-      "G2M_r2": 0.9336
+      "knn_pres": 0.5381,
+      "geodesic_r": 0.8754,
+      "offdiag_cos": 0.1377,
+      "S_r2": 0.8816,
+      "G2M_r2": 0.9341
     },
     "GNMF": {
       "knn_pres": 0.526,
@@ -59,11 +59,11 @@
   },
   "bonemarrow": {
     "scManifold-NMF": {
-      "knn_pres": 0.4572,
+      "knn_pres": 0.4569,
       "geodesic_r": 0.731,
-      "offdiag_cos": 0.1298,
-      "palantir_pt_r2": 0.9516,
-      "palantir_dp_r2": 0.9537
+      "offdiag_cos": 0.128,
+      "palantir_pt_r2": 0.9515,
+      "palantir_dp_r2": 0.9539
     },
     "GNMF": {
       "knn_pres": 0.4334,
@@ -117,12 +117,12 @@
   },
   "kang2018_donor": {
     "scManifold-NMF": {
-      "knn_pres": 0.3671,
-      "geodesic_r": 0.7805,
-      "offdiag_cos": 0.0715,
+      "knn_pres": 0.3667,
+      "geodesic_r": 0.7828,
+      "offdiag_cos": 0.0726,
       "ifn_idx": 1,
       "ifn_auc": 0.9985,
-      "ifn_eta2": 0.0685
+      "ifn_eta2": 0.0693
     },
     "GNMF": {
       "knn_pres": 0.3685,
