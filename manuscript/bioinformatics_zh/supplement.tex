@@ -101,9 +101,18 @@ b_g^\star(C,H) = \frac{\max\bigl(\bar{x}_g - (\bar{c}H)_g,\; 0\bigr)}{1 + \lambd
 \end{equation}
 其中 $u_i$ 为经字典一范数对齐并做逐细胞单位化后的流形坐标，$k_{\text{pos}}=5$ 为从对称图 $S$ 非零边采样的正例近邻，$k_{\text{hard}}=20$ 为非近邻负例池中在去噪坐标 $\widetilde{X}$ 上最近的硬负例。表~\ref{tab:s1} 汇总了全部固定超参数、对比基线配置与优化保证边界。
 
-\section{基线实现、输入尺度与防泄露统计口径}
+\section{基线实现、输入尺度、随机种子与防泄露统计口径}
 
-所有对比方法共用相同的数据切分、训练集 2,000 个高变基因索引与五组随机种子（真实 42--46；合成 100--104），均不使用验证集调参：cNMF 采用 20 次随机重启共识聚类与 500 步 GPU 非负回归外推，双报物理字典与原生方差谱；scHPF 采用 500 轮 GPU 坐标上升变分推断与 80 轮测试推断，双报物理字典与原生基因得分；scPNMF 采用欧氏投影核心（另在合成数据核验均值聚类与 NNDSVD 初始化）；GNMF 采用同等 $\beta=0.25$ 软正交与 350 轮图正则更新（另扫 40 倍图权重与同两遍图隔离）；NMF-CD 调用 scikit-learn 官方坐标下降实现；LDVAE 调用 scvi-tools 官方 LinearSCVI（主测 250 轮并核验官方 400 轮），双报原生坐标与球面归一化坐标。
+所有对比方法共用相同的数据切分与训练集 2,000 个高变基因索引，均不使用验证集调参：cNMF 采用 20 次随机重启共识聚类与 500 步 GPU 非负回归外推，双报物理字典与原生方差谱；scHPF 采用 500 轮 GPU 坐标上升变分推断与 80 轮测试推断，双报物理字典与原生基因得分；scPNMF 采用欧氏投影核心（另在合成数据核验均值聚类与 NNDSVD 初始化）；GNMF 采用同等 $\beta=0.25$ 软正交与 350 轮图正则更新（另扫 40 倍图权重与同两遍图隔离）；NMF-CD 调用 scikit-learn 官方坐标下降实现；LDVAE 调用 scvi-tools 官方 LinearSCVI（主测 250 轮并核验官方 400 轮），双报原生坐标与球面归一化坐标。
+
+全部实验的随机种子数按统计层级统一约定如下：
+\begin{enumerate}
+\item \textbf{五组统一种子}（真实 42--46；合成 100--104）：主基准（表 1、表 2、补充表 S2--S4）、背景与异质压力测试（E3、E4、E5a）及无监督选秩指南（补充表 S10）。
+\item \textbf{十组随机种子}（三轨迹 42--51；高看家合成 100--109）：固定解码器与端到端核心机制消融（E1a、E1b、E2；表 3 与补充表 S6）；Kang2018 主切分本底对照为五组种子 42--46。
+\item \textbf{八位独立人类供体重复}（每折固定种子 42）：Kang2018 四折留二供体交叉验证（E8，补充表 S5），统计变异性直接来自八位真实人类供体之间的个体差异。
+\item \textbf{三组种子}（42--44 或 100--102）：原始 UMI 汤注入（E6a，补充表 S8）、表 1 跨种子一致性基准及 $K+1$ 合成与发育对照（PBMC68k 采用种子 42）。
+\item \textbf{单一种子 42}：表 1 零主成分全基因测地与去冗余主题、CollecTRI 调控子与经典标志专一性（补充表 S9）、零注入本底拆解（E5b、E5c、E6b）、测试集 UMAP 与字典可视化及超参数敏感性扫描。
+\end{enumerate}
 
 \begin{table}[!htbp]
 \centering
@@ -234,7 +243,7 @@ b_g^\star(C,H) = \frac{\max\bigl(\bar{x}_g - (\bar{c}H)_g,\; 0\bigr)}{1 + \lambd
 
 \begin{table}[!htbp]
 \centering
-\caption{Kang2018 全部八位独立供体四折交叉验证供体级统计检验（E8，$n=8$ 供体；10,000 次供体块自助区间与配对 Wilcoxon 检验）\label{tab:s5}}
+\caption{Kang2018 全部八位独立供体四折交叉验证供体级统计检验（E8，$n=8$ 供体，每折固定种子 42；10,000 次供体块自助区间与配对 Wilcoxon 检验）\label{tab:s5}}
 \scriptsize
 \setlength{\tabcolsep}{3.2pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llccccc@{}}
@@ -309,7 +318,7 @@ E4：$\text{CV}=1.00$ / 10 倍偏斜（失效） & 0.867 / 100\% (0.910 / 100\%)
 
 \begin{table}[!htbp]
 \centering
-\caption{E6 原始 UMI 计数环境汤注入（$\rho=0\text{--}30\%$，三组种子）与零注入真实闭式本底成分拆解\label{tab:s8}}
+\caption{E6 原始 UMI 计数环境汤注入（$\rho=0\text{--}30\%$，三组种子 42--44）与零注入真实闭式本底成分拆解（种子 42）\label{tab:s8}}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
@@ -333,7 +342,7 @@ E4：$\text{CV}=1.00$ / 10 倍偏斜（失效） & 0.867 / 100\% (0.910 / 100\%)
 
 \begin{table}[!t]
 \centering
-\caption{三套人类基准 CollecTRI 转录因子调控子审计（S9a）与经典标志基因一对一专一性验证（S9b）\label{tab:s9}}
+\caption{三套人类基准 CollecTRI 转录因子调控子审计（S9a）与经典标志基因一对一专一性验证（S9b，种子 42 统一口径）\label{tab:s9}}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccccc@{}}
