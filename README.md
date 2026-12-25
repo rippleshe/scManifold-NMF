@@ -36,12 +36,25 @@ scManifold-NMF/
 │   └── summarize_results.py     # Renders results/SUMMARY_TABLES.md (Unified Tables 1-17)
 ├── tests/
 │   └── test_invariants.py       # Unit tests for MM descent bound, KKT convergence, closed-form b*, CSR & AnnData
-├── data/README.md               # Dataset provenance, splits, and pathway libraries
-├── results/                     # Benchmark CSV outputs and SUMMARY_TABLES.md
-├── figures/                     # 4 main figures (Fig1-Fig4) and 4 supplementary figures (FigS1-FigS4)
-├── manuscript/                  # Chinese core draft, Bioinformatics LaTeX/PDF (<=9p) + Supplement, manifests
-├── docs/                        # Technical notes on data protocol, math proofs, and baseline fairness
-└── pyproject.toml
+├── data/                        # Local dataset caches (only README.md tracked in Git)
+│   ├── README.md                # Dataset provenance, splits, and pathway libraries
+│   └── paul15 / pancreas / bonemarrow / kang2018_donor_strict / pbmc68k / priors
+├── results/                     # Benchmark CSV outputs and unified summary
+│   ├── SUMMARY_TABLES.md        # All 17 unified summary tables (Tables 1-17)
+│   ├── *.csv                    # 5-seed benchmarks, 10-seed ablations, E1-E8, and sensitivity sweeps
+│   └── case_studies/            # Program marker tables, CollecTRI TFs, and UMAP/H viz cache (.npz)
+├── figures/                     # Publication-grade 178 mm vector figures (.py / .pdf / .png)
+│   ├── Fig1–Fig4_*              # Main figures (overview, OOS UMAPs, block-diagonal H & b*, bio waves)
+│   ├── FigS1–FigS4_*            # Supplementary figures (sensitivity, fairness, full UMAPs, E3-E6 bounds)
+│   └── README.md / tavotto_registry.json
+├── manuscript/                  # Submission drafts, official Bioinformatics LaTeX, and manifests
+│   ├── bioinformatics_zh/       # Oxford Bioinformatics template (main.tex/pdf, supplement.tex/pdf, .bib, compile.ps1)
+│   ├── ISMB2027_paper_core.md   # Synchronized Chinese Markdown manuscript core
+│   ├── frontier_nmf.md          # Related-work comparison notes
+│   └── source_manifest.json / consistency_manifest.json
+├── docs/                        # Chinese technical notes (01 data/metrics, 02 math/proofs, 03 baselines)
+├── 核心叙事.md                   # Concise Chinese thesis outline and key result summary
+└── pyproject.toml / LICENSE
 ```
 
 ## Quickstart
