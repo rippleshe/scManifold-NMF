@@ -1,0 +1,21 @@
+﻿metric,variant,n_donors,donor_mean,donor_sd,donor_median,donor_boot_ci_lo,donor_boot_ci_hi,wilcoxon_p_vs_ours,wilcoxon_q_vs_ours
+ifn_auc,w/o Basal,8,0.9881,0.024,0.9973,0.9709,0.9978,0.015625,0.0234
+ifn_auc,Free Intercept (lambda_b=0),8,0.9881,0.0244,0.9974,0.9706,0.9979,0.25,0.25
+ifn_auc,Uniform Ridge (r_g=1),8,0.9878,0.0248,0.9973,0.97,0.9978,0.015625,0.0234
+ifn_auc,"Dispersion Ridge (Ours, r_g^2)",8,0.9886,0.0231,0.9974,0.9719,0.998,,
+ifn_ct_eta2,w/o Basal,8,0.0907,0.0805,0.0694,0.0479,0.1498,0.109375,0.1641
+ifn_ct_eta2,Free Intercept (lambda_b=0),8,0.0754,0.0805,0.0468,0.0375,0.1341,0.546875,0.5469
+ifn_ct_eta2,Uniform Ridge (r_g=1),8,0.0857,0.0814,0.0553,0.044,0.1451,0.0078125,0.0234
+ifn_ct_eta2,"Dispersion Ridge (Ours, r_g^2)",8,0.0773,0.0794,0.0467,0.0385,0.1353,,
+hvg_geodesic_r,w/o Basal,8,0.7531,0.0586,0.7682,0.71,0.783,0.1484375,0.1484
+hvg_geodesic_r,Free Intercept (lambda_b=0),8,0.7336,0.0794,0.767,0.6749,0.7713,0.0078125,0.0117
+hvg_geodesic_r,Uniform Ridge (r_g=1),8,0.7653,0.041,0.7783,0.736,0.7885,0.0078125,0.0117
+hvg_geodesic_r,"Dispersion Ridge (Ours, r_g^2)",8,0.7426,0.0704,0.7712,0.6907,0.778,,
+offdiag_cos,w/o Basal,8,0.0689,0.0031,0.0702,0.0666,0.0707,0.0078125,0.0078
+offdiag_cos,Free Intercept (lambda_b=0),8,0.0763,0.003,0.0775,0.0741,0.0781,0.0078125,0.0078
+offdiag_cos,Uniform Ridge (r_g=1),8,0.0866,0.0086,0.0854,0.081,0.0923,0.0078125,0.0078
+offdiag_cos,"Dispersion Ridge (Ours, r_g^2)",8,0.0781,0.0035,0.0791,0.0756,0.0801,,
+oos_macro_f1,w/o Basal,8,0.7538,0.0275,0.7486,0.7358,0.7715,0.7421875,0.7422
+oos_macro_f1,Free Intercept (lambda_b=0),8,0.7449,0.0221,0.7454,0.73,0.759,0.7421875,0.7422
+oos_macro_f1,Uniform Ridge (r_g=1),8,0.7513,0.0229,0.7497,0.7364,0.7656,0.078125,0.2344
+oos_macro_f1,"Dispersion Ridge (Ours, r_g^2)",8,0.7438,0.0256,0.7451,0.7267,0.7602,,

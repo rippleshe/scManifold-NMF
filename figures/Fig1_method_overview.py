@@ -253,7 +253,7 @@ def build_panel_a() -> str:
     parts.append(_rect(gx, gy, gw, gh, rx=11, fill=C_BLUE_BG, stroke=C_BLUE_BD, sw=1.55))
     parts.append(_t(gx + gw / 2, gy + 26, "Zero-PCA 2-Pass Graph", size=16.8, weight="700"))
     parts.append(_t(gx + gw / 2, gy + 51, f"Outputs: {_bi('S')},  {_bi('X')},  {_i('r')}{_sub('g', 3.0, '70%', True)}", size=16, fill=C_SUB))
-    parts.append(_tilde_over(gx + gw / 2 + 35.8, gy + 36.0, w=10.5, sw=1.3))
+    parts.append(_tilde_over(gx + gw / 2 + 28.8, gy + 35.8, w=10.5, sw=1.3))
     parts.append("</g>")
 
     # 2b. Lower Branch: Inductive Prox-KKT Encoder
@@ -264,68 +264,59 @@ def build_panel_a() -> str:
     parts.append(_t(ex + ew / 2, ey + 51, f"{_bi('X')} &#8594; {_bi('W')} &#8594; {_i('T')}-step &#8594; {_bi('C')}", size=16, fill=C_SUB))
     parts.append("</g>")
 
-    # 3. Additive Foreground + Basal Factorization Zone (x=526..1076)
-    fx, fy, fw, fh = 526, 66, 550, 160
+    # 3. Clean Additive Foreground + Basal Factorization Zone (x=538..1056; redundant objectives mini-box removed for spacious layout)
+    fx, fy, fw, fh = 538, 66, 518, 160
     parts.append('<g id="overview-factorization-zone">')
     parts.append(_rect(fx, fy, fw, fh, rx=12, fill="#FFFFFF", stroke="#94A3B8", sw=1.35))
-    parts.append(_t(fx + fw / 2, fy + 22, "Additive Factorization &amp; Alternating Fit", size=16.4, weight="700", fill=C_SUB))
+    parts.append(_t(fx + fw / 2, fy + 24, f"Additive Foreground + Basal Model  ({_bi('X')} &#8776; {_bi('CH')} + {_b('1')}{_sub('N', 2.8, '68%', True)}{_bi('b')}{_sup('&#8868;', -5.0, '66%')})", size=16.0, weight="700", fill=C_SUB))
 
     # Supervision dashed arrow from Graph box into Factorization Zone
-    parts.append(_arrow(470, 100, 520, 100, color=C_BLUE_DARK, sw=1.5, marker="arrow-blue", dash="5 3"))
-    parts.append(_t(496, 92, f"{_bi('S')}, {_bi('X')}, {_i('r')}", size=13.5, fill=C_BLUE_DARK))
-    parts.append(_tilde_over(497.5, 79.5, w=8.8, sw=1.1, color=C_BLUE_DARK))
+    parts.append(_arrow(470, 100, 532, 100, color=C_BLUE_DARK, sw=1.5, marker="arrow-blue", dash="5 3"))
+    parts.append(_t(501, 92, f"{_bi('S')}, {_bi('X')}, {_i('r')}", size=13.5, fill=C_BLUE_DARK))
+    parts.append(_tilde_over(502.5, 79.5, w=8.8, sw=1.1, color=C_BLUE_DARK))
 
     # Solid main dataflow arrow from Encoder box into C matrix
-    parts.append(_arrow(470, 188, 548, 188, sw=1.7))
+    parts.append(_arrow(470, 188, 596, 188, sw=1.7))
 
-    # Visual matrices inside Factorization Zone: C (N x K) x H (K x G) + 1_N b^T (zero overlap with title!)
-    cx0, cy0, cw, ch = 556, 114, 44, 84
-    parts.append(_t(cx0 + cw / 2, cy0 - 7, f"{_bi('C')} ({_i('N')}&#215;{_i('K')})", size=14.4))
+    # Centered matrices inside Factorization Zone with generous breathing room
+    cx0, cy0, cw, ch = 604, 114, 54, 84
+    parts.append(_t(cx0 + cw / 2, cy0 - 7, f"{_bi('C')}({_bi('W')}; {_bi('H')}, {_bi('b')})", size=14.6))
     parts.append(f'<rect x="{cx0}" y="{cy0}" width="{cw}" height="{ch}" fill="{C_BLUE_CELL}" stroke="{C_INK}" stroke-width="1.25"/>')
     for i in range(1, 4):
         xx = cx0 + i * (cw / 4)
         parts.append(f'<line x1="{xx:.1f}" y1="{cy0}" x2="{xx:.1f}" y2="{cy0 + ch}" stroke="#5A7694" stroke-width="0.8"/>')
-    parts.append(_t(cx0 + cw / 2, cy0 + ch + 16, "Cell Loadings", size=13.8, fill=C_SUB))
+    parts.append(_t(cx0 + cw / 2, cy0 + ch + 16, f"Loadings ({_i('N')}&#215;{_i('K')})", size=13.8, fill=C_SUB))
 
-    parts.append(_t(620, 162, "&#215;", size=21))
+    parts.append(_t(684, 162, "&#215;", size=22))
 
     # Wide H (K x G)
-    hx0, hy0, hw, hh = 640, 134, 108, 44
-    parts.append(_t(hx0 + hw / 2, hy0 - 9, f"{_bi('H')} ({_i('K')}&#215;{_i('G')})", size=14.4))
+    hx0, hy0, hw, hh = 710, 134, 132, 44
+    parts.append(_t(hx0 + hw / 2, hy0 - 9, f"{_bi('H')} ({_i('K')}&#215;{_i('G')})", size=14.8))
     for r, fc in enumerate([C_BLUE_CELL, C_ROSE_CELL, C_TEAL_CELL, C_YELLOW_CELL]):
         parts.append(f'<rect x="{hx0}" y="{hy0 + r * 11:.1f}" width="{hw}" height="11" fill="{fc}"/>')
     for r in range(1, 4):
         parts.append(f'<line x1="{hx0}" y1="{hy0 + r * 11:.1f}" x2="{hx0 + hw}" y2="{hy0 + r * 11:.1f}" stroke="#5B6770" stroke-width="0.8"/>')
     parts.append(f'<rect x="{hx0}" y="{hy0}" width="{hw}" height="{hh}" fill="none" stroke="{C_INK}" stroke-width="1.25"/>')
-    parts.append(_t(hx0 + hw / 2, cy0 + ch + 16, "Gene Programs", size=13.8, fill=C_SUB))
+    parts.append(_t(hx0 + hw / 2, cy0 + ch + 16, "Gene Programs (unit rows)", size=13.8, fill=C_SUB))
 
-    parts.append(_t(768, 162, "+", size=21))
+    parts.append(_t(872, 162, "+", size=22))
 
     # Tall amber 1_N b^T
-    bx0, by0, bw, bh = 788, 114, 44, 84
-    parts.append(_t(bx0 + bw / 2, by0 - 7, f"{_b('1')}{_sub('N', 2.8, '68%', True)}{_bi('b')}{_sup('&#8868;', -5.0, '66%')}", size=14.8))
+    bx0, by0, bw, bh = 900, 114, 54, 84
+    parts.append(_t(bx0 + bw / 2, by0 - 7, f"{_b('1')}{_sub('N', 2.8, '68%', True)}{_bi('b')}{_sup('&#8902;&#8868;', -5.0, '66%')}", size=14.8))
     for i, fc in enumerate([C_AMBER_CELL, "#FCE2C1", C_AMBER_CELL, "#FCE2C1"]):
-        parts.append(f'<rect x="{bx0 + i * 11:.1f}" y="{by0}" width="11" height="{bh}" fill="{fc}"/>')
+        parts.append(f'<rect x="{bx0 + i * (bw / 4):.1f}" y="{by0}" width="{bw / 4:.2f}" height="{bh}" fill="{fc}"/>')
     for i in range(1, 4):
-        parts.append(f'<line x1="{bx0 + i * 11:.1f}" y1="{by0}" x2="{bx0 + i * 11:.1f}" y2="{by0 + bh}" stroke="#A47449" stroke-width="0.8"/>')
+        parts.append(f'<line x1="{bx0 + i * (bw / 4):.1f}" y1="{by0}" x2="{bx0 + i * (bw / 4):.1f}" y2="{by0 + bh}" stroke="#A47449" stroke-width="0.8"/>')
     parts.append(f'<rect x="{bx0}" y="{by0}" width="{bw}" height="{bh}" fill="none" stroke="{C_INK}" stroke-width="1.25"/>')
-    parts.append(_t(bx0 + bw / 2, by0 + bh + 16, "Basal Offset", size=13.8, fill=C_SUB))
-
-    # Compact Alternating Objectives summary box on right inside Factorization Zone
-    lx, ly, lw, lh = 858, 98, 202, 112
-    parts.append(_rect(lx, ly, lw, lh, rx=9, fill=C_MINT_BG, stroke=C_MINT_BD, sw=1.3))
-    parts.append(_t(lx + lw / 2, ly + 22, "Alternating Objectives", size=14.8, weight="700"))
-    parts.append(_t(lx + lw / 2, ly + 47, f"{_bi('W')}: Recon + Manifold ({_bi('S')}, {_bi('X')})", size=14.0, fill=C_SUB))
-    parts.append(_tilde_over(lx + lw / 2 + 72.5, ly + 34.0, w=8.8, sw=1.1))
-    parts.append(_t(lx + lw / 2, ly + 71, f"{_bi('H')}: Soft-Ortho MU (&#946;)", size=14.0, fill=C_SUB))
-    parts.append(_t(lx + lw / 2, ly + 95, f"{_bi('b')}: Exact Closed-Form (&#955;{_sub('b', 2.8, '70%', True)}, {_i('r')})", size=14.0, fill=C_SUB))
+    parts.append(_t(bx0 + bw / 2, by0 + bh + 16, f"Basal Offset ({_i('G')}&#215;1)", size=13.8, fill=C_SUB))
     parts.append("</g>")
 
     # Arrow from Factorization Zone to Learned Parameters box
-    parts.append(_arrow(1076, 146, 1126, 146, sw=1.7))
+    parts.append(_arrow(1056, 146, 1118, 146, sw=1.7))
 
-    # 4. Learned Parameters card (x=1134..1440)
-    px, py, pw, ph = 1134, 66, 306, 160
+    # 4. Learned Parameters card (x=1126..1440)
+    px, py, pw, ph = 1126, 66, 314, 160
     parts.append('<g id="overview-learned-params">')
     parts.append(_rect(px, py, pw, ph, rx=12, fill="#FFFFFF", stroke=C_INK, sw=1.55))
     parts.append(_t(px + pw / 2, py + 24, "Fitted Model Parameters", size=16.6, weight="700"))
@@ -393,7 +384,7 @@ def build_panel_a() -> str:
 def build_panel_b() -> str:
     parts = ['<g id="panel-b-graph-and-basal">']
     parts.append(_rect(20, 384, 718, 594, rx=20, fill="#FFFFFF", stroke=C_INK, sw=1.8, dash="10 6"))
-    parts.append(_badge(48, 366, 466, 36, "(b) Zero-PCA 2-Pass Graph & Basal Separation"))
+    parts.append(_badge(48, 366, 520, 36, "(b) Mechanism I: Dispersion-Weighted Basal Separation"))
 
     # =========================================================================
     # 4-Step Serpentine Computational Flow (ZERO scatter plots!)
@@ -512,12 +503,12 @@ def build_panel_b() -> str:
     parts.append(_t((xL + cw + xR) / 2, yB + ch / 2 - 22, "Ridge", size=14.2))
     parts.append(_t((xL + cw + xR) / 2, yB + ch / 2 - 6, "shrinkage", size=14.2))
 
-    # --- Step 4: Closed-Form Ridge Basal Separation ---
+    # --- Step 4: Exact Closed-Form Ridge Basal Separation ---
     parts.append('<g id="step4-basal-separation">')
     parts.append(_rect(xR, yB, cw, ch, rx=14, fill=C_MINT_BG, stroke=C_MINT_BD, sw=1.5))
-    parts.append(_t(xR + cw / 2, yB + 27, "4. Ridge Basal Separation", size=16.5, weight="700"))
+    parts.append(_t(xR + cw / 2, yB + 27, "4. Closed-Form Ridge Basal", size=16.5, weight="700"))
 
-    # Visual matrix subtraction: X - 1_N b^(0)T -> X_res
+    # Visual matrix subtraction: X - 1_N b*^T -> Foreground CH
     my4, cell4 = yB + 66, 13.0  # 5*13 = 65 px
     parts.append(_draw_matrix_grid(xR + 18, my4, cell4, 5, 5, _x_colors_5x5(True, True), "step4-mat-X"))
     parts.append(_t(xR + 50.5, my4 - 8, _bi("X"), size=15.5))
@@ -525,21 +516,22 @@ def build_panel_b() -> str:
     parts.append(_t(xR + 97, my4 + 38, "&#8722;", size=21))
 
     parts.append(_draw_matrix_grid(xR + 112, my4, cell4, 5, 5, _x_colors_5x5(True, False), "step4-mat-basal"))
-    parts.append(_t(xR + 144.5, my4 - 8, f"{_b('1')}{_sub('N', 2.8, '68%', True)}{_bi('b')}{_sup('(0)&#8868;', -5.0, '64%')}", size=14.8))
+    parts.append(_t(xR + 144.5, my4 - 8, f"{_b('1')}{_sub('N', 2.8, '68%', True)}{_bi('b')}{_sup('&#8902;&#8868;', -5.0, '64%')}", size=14.8))
 
     parts.append(_arrow(xR + 181, my4 + 32.5, xR + 206, my4 + 32.5, sw=1.5))
 
     parts.append(_draw_matrix_grid(xR + 212, my4, cell4, 5, 5, _x_colors_5x5(False, True), "step4-mat-res"))
-    parts.append(_t(xR + 244.5, my4 - 8, f"{_bi('X')}{_sub('res', 3.0, '68%')}", size=15.5))
-    parts.append(_t(xR + 244.5, my4 + 80, "for foreground", size=12.8, style="italic", fill=C_TEAL_DARK))
+    parts.append(_t(xR + 244.5, my4 - 8, f"{_bi('CH')}", size=15.5))
+    parts.append(_t(xR + 244.5, my4 + 80, "pure foreground", size=12.8, style="italic", fill=C_TEAL_DARK))
 
-    # Closed-form ridge basal formula cleanly at bottom
+    # Exact closed-form ridge basal formula cleanly at bottom
     fy4 = yB + ch - 30
-    parts.append(_t(xR + 124, fy4 + 5, f"{_i('b')}{_sub('g', 3.5, '68%', True)}{_sup('(0)', -5.8, '66%')} =", size=16.5, anchor="end"))
-    parts.append(f'<line x1="{xR + 132}" y1="{fy4}" x2="{xR + 224}" y2="{fy4}" stroke="{C_INK}" stroke-width="1.15"/>')
-    parts.append(_t(xR + 178, fy4 - 6, f"{_i('x')}{_sub('g', 2.8, '70%', True)}", size=15.8))
-    parts.append(_bar_over(xR + 175.0, fy4 - 17.5, w=8.2, sw=1.2))
-    parts.append(_t(xR + 178, fy4 + 17, f"1 + &#955;{_sub('b', 2.8, '70%', True)}{_i('r')}{_sub('g', 3.0, '68%', True)}{_sup('2', -5.2, '66%')}", size=15.2))
+    parts.append(_t(xR + 92, fy4 + 5, f"{_i('b')}{_sub('g', 3.5, '68%', True)}{_sup('&#8902;', -5.5, '68%')} =", size=16.0, anchor="end"))
+    parts.append(f'<line x1="{xR + 99}" y1="{fy4}" x2="{xR + 266}" y2="{fy4}" stroke="{C_INK}" stroke-width="1.15"/>')
+    parts.append(_t(xR + 182.5, fy4 - 6, f"[{_i('x')}{_sub('g', 2.8, '70%', True)} &#8722; ({_i('c')}{_bi('H')}){_sub('g', 2.8, '70%', True)}]{_sub('+', 2.8, '70%')}", size=14.6))
+    parts.append(_bar_over(xR + 154.0, fy4 - 16.5, w=7.2, sw=1.15))
+    parts.append(_bar_over(xR + 190.5, fy4 - 16.5, w=6.8, sw=1.15))
+    parts.append(_t(xR + 182.5, fy4 + 17, f"1 + &#955;{_sub('b', 2.8, '70%', True)}{_i('r')}{_sub('g', 3.0, '68%', True)}{_sup('2', -5.2, '66%')}", size=15.0))
     parts.append("</g>")
 
     parts.append("</g>")
@@ -549,7 +541,7 @@ def build_panel_b() -> str:
 def build_panel_c() -> str:
     parts = ['<g id="panel-c-prox-kkt-and-fit">']
     parts.append(_rect(764, 384, 716, 594, rx=20, fill="#FFFFFF", stroke=C_INK, sw=1.8, dash="10 6"))
-    parts.append(_badge(792, 366, 488, 36, "(c) Prox-KKT Unrolled Layer & Block Alternating Fit"))
+    parts.append(_badge(792, 366, 594, 36, "(c) Mechanism II: Prox-KKT Inductive Coding & Alternating Fit"))
 
     # =========================================================================
     # Band 1: Linear Proposal (y = 420 .. 508)
@@ -647,8 +639,8 @@ def build_panel_c() -> str:
         f'<path d="M 1409,726 L 1409,742 L 832,742 L 832,652" '
         f'fill="none" stroke="{C_BLUE_DARK}" stroke-width="1.55" stroke-dasharray="5 3" marker-end="url(#arrow-blue)"/>'
     )
-    parts.append(_rect(1018, 729, 212, 24, rx=7, fill="#FFFFFF", stroke=C_BLUE_BD, sw=1.15))
-    parts.append(_t(1124, 746, f"Repeat {_i('T')} = 4 steps &#8594; {_bi('C')}{_sup('(T)', -4.8, '68%', True)}", size=14.4, weight="700", fill=C_BLUE_DARK))
+    parts.append(_rect(998, 729, 252, 24, rx=7, fill="#FFFFFF", stroke=C_BLUE_BD, sw=1.15))
+    parts.append(_t(1124, 746, f"Repeat {_i('T')} = 4 steps &#8594; {_bi('C')}({_bi('W')}; {_bi('H')}, {_bi('b')})", size=14.4, weight="700", fill=C_BLUE_DARK))
     parts.append("</g>")
 
     # =========================================================================

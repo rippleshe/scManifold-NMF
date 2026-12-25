@@ -117,6 +117,73 @@ def test_prox_kkt_monotone_descent() -> None:
         prev_nnls = cur_nnls
 
 
+def test_clamped_prox_kkt_error_bound() -> None:
+    """Verify exact convergence of epsilon-clamped Prox-KKT on Omega_eps = {c >= eps * 1}
+    and the explicit non-asymptotic perturbation bound:
+      ||c_{i,eps}^* - c_i^*||_2 <= (sqrt(K) + ||Q 1_K||_2 / gamma) * eps."""
+    from scipy.optimize import nnls
+
+    rng = np.random.default_rng(73)
+    m, g, k = 32, 24, 6
+    x_t = torch.as_tensor(rng.uniform(0.0, 2.5, size=(m, g)), dtype=torch.float64)
+    w_t = torch.as_tensor(rng.uniform(0.05, 0.5, size=(g, k)), dtype=torch.float64)
+    h_t = torch.as_tensor(rng.uniform(0.05, 0.8, size=(k, g)), dtype=torch.float64)
+    b_t = torch.as_tensor(rng.uniform(0.3, 1.2, size=(1, g)), dtype=torch.float64)  # induces active zero coords
+    gamma = 0.25
+    eps = 1e-4  # large enough to test strict non-trivial active box clamping quantitatively
+
+    c0 = (x_t @ w_t).clamp_min(eps)
+    q_mat = h_t @ h_t.T + gamma * torch.eye(k, dtype=torch.float64)
+    p_plus = x_t @ h_t.T + gamma * c0
+    p_minus = b_t @ h_t.T
+    q_np = q_mat.numpy()
+    const_bound = (np.sqrt(k) + float(np.linalg.norm(q_np @ np.ones(k))) / gamma) * eps
+
+    # Exact unconstrained-cone minimizer c_i^* and exact shifted box minimizer c_{i,eps}^* = u^* + eps*1
+    a_aug = np.vstack([h_t.numpy().T, np.sqrt(gamma) * np.eye(k)])
+    c_exact = np.zeros((m, k), dtype=np.float64)
+    c_box_exact = np.zeros((m, k), dtype=np.float64)
+    ones_h = np.ones((1, k), dtype=np.float64) @ h_t.numpy()
+    for i in range(m):
+        rhs = np.concatenate([(x_t[i] - b_t[0]).numpy(), np.sqrt(gamma) * c0[i].numpy()])
+        c_exact[i], _ = nnls(a_aug, rhs)
+        # Shifted variable u = c - eps*1 >= 0 minimizes 0.5||u^T H + (b + eps*1^T H) - x||^2 + 0.5*gamma||u - (c0 - eps*1)||^2
+        rhs_u = np.concatenate([
+            (x_t[i] - b_t[0]).numpy() - eps * ones_h[0],
+            np.sqrt(gamma) * (c0[i].numpy() - eps),
+        ])
+        u_star, _ = nnls(a_aug, rhs_u)
+        c_box_exact[i] = u_star + eps
+
+    assert bool(np.any(c_exact < 1e-12)), "Test setup should activate zero boundary coordinates"
+
+    # Run clamped multiplicative iteration and verify strict MM descent + convergence to c_{i,eps}^*
+    def _prox_obj(c_cur: torch.Tensor) -> float:
+        rec = 0.5 * ((c_cur @ h_t + b_t - x_t) ** 2).sum()
+        prox = 0.5 * gamma * ((c_cur - c0) ** 2).sum()
+        return float((rec + prox).item())
+
+    c_prev = c0.clone()
+    prev_val = _prox_obj(c_prev)
+    for t in range(1, 50001):
+        c_next = (c_prev * (p_plus / (c_prev @ q_mat + p_minus))).clamp_min(eps)
+        if t <= 300:
+            cur_val = _prox_obj(c_next)
+            step_sq = float(((c_next - c_prev) ** 2).sum().item())
+            assert cur_val <= prev_val - 0.5 * gamma * step_sq + 1e-10, (
+                f"Clamped MM sufficient-decrease bound violated at t={t}"
+            )
+            prev_val = cur_val
+        c_prev = c_next
+
+    conv_err = float(np.max(np.abs(c_prev.numpy() - c_box_exact)))
+    assert conv_err < 1e-5, f"Clamped iteration did not converge to unique box minimizer: max diff={conv_err}"
+    l2_diffs = np.linalg.norm(c_box_exact - c_exact, axis=1)
+    assert float(l2_diffs.max()) <= const_bound + 1e-12, (
+        f"Explicit O(eps) bound violated: max||c_eps* - c*||={l2_diffs.max()} > bound={const_bound}"
+    )
+
+
 def test_basal_envelope_and_exact_monotone_blocks() -> None:
     """Verify Proposition 2: exact closed-form ridge minimizer b^*(C,H), convergence of basal MU
     to b^*(C,H), universal algebraic ridge envelope for both modes, and beta=0 H monotone descent."""
@@ -391,6 +458,7 @@ def test_anndata_roundtrip_and_gene_alignment() -> None:
 if __name__ == "__main__":
     test_symmetric_graph_and_neighbor_alignment()
     test_prox_kkt_monotone_descent()
+    test_clamped_prox_kkt_error_bound()
     test_basal_envelope_and_exact_monotone_blocks()
     test_no_ortho_init_zero_residual()
     test_nonnegativity_basal_envelope_and_grad()

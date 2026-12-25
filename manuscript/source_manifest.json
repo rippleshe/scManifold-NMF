@@ -682,6 +682,50 @@
         "verified_by": "OpenAlex CLI primary record audit",
         "verified_on": "2026-12-25"
       }
+    },
+    {
+      "evidence_id": "E032",
+      "source_type": "journal_article",
+      "title": "Single-cell transcriptomics of human T cells reveals tissue and activation signatures in health and disease",
+      "authors": ["Peter A. Szabo", "Hanna Mendes Levitin", "Michelle Miron", "Mark E. Snyder", "Takashi Senda", "Jinzhou Yuan"],
+      "year": 2019,
+      "identifiers": {
+        "doi": "10.1038/s41467-019-12464-3",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2980897730"
+      },
+      "locator": "Nature Communications 2019, 10(1): 4706; GSE126030 4-donor 4-organ paired resting vs anti-CD3/CD28 T-cell activation",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-25"
+      }
+    },
+    {
+      "evidence_id": "E033",
+      "source_type": "journal_article",
+      "title": "A single-cell survey of the small intestinal epithelium",
+      "authors": ["Adam L. Haber", "Moshe Biton", "Noga Rogel", "Rebecca H. Herbst", "Karthik Shekhar", "Christopher Smillie"],
+      "year": 2017,
+      "identifiers": {
+        "doi": "10.1038/nature24489",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2767423581"
+      },
+      "locator": "Nature 2017, 551(7680): 333-339; GSE92332 mouse intestinal epithelium Salmonella and H. polygyrus infection",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-25"
+      }
     }
   ]
 }

@@ -38,10 +38,24 @@
     },
     {
       "method_id": "M006",
-      "name": "Zero-PCA full-2000-HVG cosine geometry, canonical marker 1-to-1 specificity, all-human CollecTRI TF & 5-seed rank-K guide",
+      "name": "5-seed zero-PCA full-2000-HVG cosine geometry, canonical marker 1-to-1 specificity, all-human CollecTRI TF & 5-seed rank-K guide",
       "analysis_intent": "confirmatory",
       "protocol_status": "amended_before_analysis",
       "outcome_ids": ["O014", "O015"]
+    },
+    {
+      "method_id": "M007",
+      "name": "P0 isolation and fairness controls (4-way basal, matched-capacity NN-AE/MLP-AE/Unrolled-NMF/Inductive GNMF, 5-seed Pareto frontier, synthetic rotation-invariant subspace recovery)",
+      "analysis_intent": "confirmatory",
+      "protocol_status": "amended_before_analysis",
+      "outcome_ids": ["O016", "O017"]
+    },
+    {
+      "method_id": "M008",
+      "name": "P1 independent official NCBI GEO raw-UMI external biological validations (Szabo2019 GSE126030, Haber2017 GSE92332, Pancreas E12.5-E15.5 GSE132188)",
+      "analysis_intent": "confirmatory",
+      "protocol_status": "amended_before_analysis",
+      "outcome_ids": ["O018", "O019", "O020"]
     }
   ],
   "results": [
@@ -167,9 +181,9 @@
       "method_id": "M006",
       "outcome_id": "O014",
       "analysis_intent": "confirmatory",
-      "sample_size": 3,
+      "sample_size": 5,
       "evidence_ids": ["E016", "E017", "E019"],
-      "reported_sections": ["Abstract", "Results 3.1", "Table 1", "Summary Table 11a"]
+      "reported_sections": ["Abstract", "Results 3.1", "Table 1", "Summary Table 21b"]
     },
     {
       "result_id": "R015",
@@ -178,38 +192,83 @@
       "analysis_intent": "confirmatory",
       "sample_size": 10,
       "evidence_ids": ["E017", "E022"],
-      "reported_sections": ["Abstract", "Results 3.1", "Summary Table 14b"]
+      "reported_sections": ["Results 3.1", "Summary Table 14b", "Supp Table S9"]
+    },
+    {
+      "result_id": "R016",
+      "method_id": "M007",
+      "outcome_id": "O016",
+      "analysis_intent": "confirmatory",
+      "sample_size": 5,
+      "evidence_ids": ["E010", "E011", "E020"],
+      "reported_sections": ["Results 3.3", "Supp Table S11", "Supp Fig S5b-c", "Summary Tables 18-19"]
+    },
+    {
+      "result_id": "R017",
+      "method_id": "M007",
+      "outcome_id": "O017",
+      "analysis_intent": "confirmatory",
+      "sample_size": 5,
+      "evidence_ids": ["E005", "E010", "E011"],
+      "reported_sections": ["Abstract", "Results 3.1", "Results 3.3", "Supp Table S12", "Summary Tables 20-21a"]
+    },
+    {
+      "result_id": "R018",
+      "method_id": "M008",
+      "outcome_id": "O018",
+      "analysis_intent": "confirmatory",
+      "sample_size": 6,
+      "evidence_ids": ["E032", "E022"],
+      "reported_sections": ["Abstract", "Results 3.2", "Supp Table S13a", "Summary Table 22a"]
+    },
+    {
+      "result_id": "R019",
+      "method_id": "M008",
+      "outcome_id": "O019",
+      "analysis_intent": "confirmatory",
+      "sample_size": 5,
+      "evidence_ids": ["E033"],
+      "reported_sections": ["Abstract", "Results 3.2", "Supp Table S13b", "Summary Table 22b"]
+    },
+    {
+      "result_id": "R020",
+      "method_id": "M008",
+      "outcome_id": "O020",
+      "analysis_intent": "confirmatory",
+      "sample_size": 5,
+      "evidence_ids": ["E017"],
+      "reported_sections": ["Abstract", "Results 3.2", "Supp Table S13c", "Summary Table 23"]
     }
   ],
   "numeric_facts": [
     {
       "fact_id": "N001",
-      "concept": "3_traj_hvg_zero_pca_geodesic_r_ours",
+      "concept": "3_traj_hvg_zero_pca_geodesic_r_ours_5seed",
       "section": "Abstract",
-      "value": 0.7702,
+      "value": 0.7699,
       "unit": "pearson_r",
       "numerator": null,
       "denominator": null,
-      "sample_size": 3,
-      "analysis_set": "3_developmental_trajectories_zero_pca_hvg_seed42",
+      "sample_size": 5,
+      "analysis_set": "3_developmental_trajectories_zero_pca_hvg_5seeds",
       "evidence_ids": ["E016", "E017", "E019"]
     },
     {
       "fact_id": "N002",
-      "concept": "3_traj_hvg_zero_pca_geodesic_r_ours",
+      "concept": "3_traj_hvg_zero_pca_geodesic_r_ours_5seed",
       "section": "Table 1",
-      "value": 0.7702,
+      "value": 0.7699,
       "unit": "pearson_r",
       "numerator": null,
       "denominator": null,
-      "sample_size": 3,
-      "analysis_set": "3_developmental_trajectories_zero_pca_hvg_seed42",
+      "sample_size": 5,
+      "analysis_set": "3_developmental_trajectories_zero_pca_hvg_5seeds",
       "evidence_ids": ["E016", "E017", "E019"]
     },
     {
       "fact_id": "N003",
       "concept": "3_traj_5seed_pca_geodesic_r_ours",
-      "section": "Abstract",
+      "section": "Results 3.1",
       "value": 0.8164,
       "unit": "pearson_r",
       "numerator": null,
@@ -305,7 +364,7 @@
     {
       "fact_id": "N011",
       "concept": "pancreas_canonical_marker_1to1_ours",
-      "section": "Abstract",
+      "section": "Results 3.1",
       "value": 9,
       "unit": "markers",
       "numerator": 9,
@@ -317,7 +376,7 @@
     {
       "fact_id": "N012",
       "concept": "pancreas_canonical_marker_1to1_ours",
-      "section": "Results 3.1",
+      "section": "Supp Table S9",
       "value": 9,
       "unit": "markers",
       "numerator": 9,
@@ -421,6 +480,102 @@
       "sample_size": 10026,
       "analysis_set": "e5c_kang_stimonly_boundary",
       "evidence_ids": ["E020", "E026"]
+    },
+    {
+      "fact_id": "N021",
+      "concept": "synth_subspace_r2_c_ours_5seed",
+      "section": "Abstract",
+      "value": 0.9712,
+      "unit": "r2",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "4_synthetics_5seeds_subspace_fairness",
+      "evidence_ids": ["E005", "E010"]
+    },
+    {
+      "fact_id": "N022",
+      "concept": "synth_subspace_r2_c_ours_5seed",
+      "section": "Supp Table S12b",
+      "value": 0.9712,
+      "unit": "r2",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "4_synthetics_5seeds_subspace_fairness",
+      "evidence_ids": ["E005", "E010"]
+    },
+    {
+      "fact_id": "N023",
+      "concept": "pancreas_e12_e15_real_day_r2_ours",
+      "section": "Abstract",
+      "value": 0.9137,
+      "unit": "r2",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "pancreas_e12_e15_gse132188_5seeds",
+      "evidence_ids": ["E017"]
+    },
+    {
+      "fact_id": "N024",
+      "concept": "pancreas_e12_e15_real_day_r2_ours",
+      "section": "Supp Table S13c",
+      "value": 0.9137,
+      "unit": "r2",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "pancreas_e12_e15_gse132188_5seeds",
+      "evidence_ids": ["E017"]
+    },
+    {
+      "fact_id": "N025",
+      "concept": "szabo2019_act_auc_ours",
+      "section": "Results 3.2",
+      "value": 0.8460,
+      "unit": "auroc",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 6,
+      "analysis_set": "szabo2019_gse126030_2fold_3seeds",
+      "evidence_ids": ["E032"]
+    },
+    {
+      "fact_id": "N026",
+      "concept": "szabo2019_act_auc_ours",
+      "section": "Supp Table S13a",
+      "value": 0.8460,
+      "unit": "auroc",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 6,
+      "analysis_set": "szabo2019_gse126030_2fold_3seeds",
+      "evidence_ids": ["E032"]
+    },
+    {
+      "fact_id": "N027",
+      "concept": "haber2017_hvg_geodesic_r_ours",
+      "section": "Results 3.2",
+      "value": 0.7983,
+      "unit": "pearson_r",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "haber2017_gse92332_mouse_batch_holdout_5seeds",
+      "evidence_ids": ["E033"]
+    },
+    {
+      "fact_id": "N028",
+      "concept": "haber2017_hvg_geodesic_r_ours",
+      "section": "Supp Table S13b",
+      "value": 0.7983,
+      "unit": "pearson_r",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "haber2017_gse92332_mouse_batch_holdout_5seeds",
+      "evidence_ids": ["E033"]
     }
   ]
 }

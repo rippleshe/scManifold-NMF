@@ -973,3 +973,236 @@
 | sim_realspan_hk | 2 | 0.6656 | 0.6833 | 0.9951 | 0.6457 | — | — | 0.9303 |
 | sim_realspan_hk | 4 | 0.6686 | 0.6823 | 0.9955 | 0.6447 | — | — | 0.9301 |
 | sim_realspan_hk | 6 | 0.6701 | 0.6823 | 0.9951 | 0.6439 | — | — | 0.9298 |
+
+## 18a. P0-B 4-Way Basal Necessity Isolation — 3-Trajectory Mean (5 Seeds)
+
+| variant | knn_pres | hvg_geodesic_r | pca_geodesic_r | offdiag_cos | ora_fix_uniq | ora_theme_uniq | b_hk_mass_frac | b_zero_frac | b_mean_absorb | test_mse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| w/o Basal | 0.5071 | 0.7790 | 0.8246 | 0.1209 | 125.7333 | 28.6667 | — | — | 0.0000 | 0.6905 |
+| Free Intercept (lambda_b=0) | 0.5025 | 0.7567 | 0.8015 | 0.1052 | 127.0667 | 30.6667 | 0.0567 | 0.8243 | 0.0376 | 0.6874 |
+| Uniform Ridge (r_g=1) | 0.5017 | 0.7785 | 0.8255 | 0.1250 | 136.2667 | 33.1333 | 0.0602 | 0.8724 | 0.0011 | 0.6914 |
+| Dispersion Ridge (Ours, r_g^2) | 0.4993 | 0.7699 | 0.8164 | 0.1245 | 162.0667 | 31.4667 | 0.0838 | 0.8714 | 0.0044 | 0.6914 |
+
+## 18b. P0-B 4-Way Basal Necessity Isolation — High-HK Synthetic (5 Seeds)
+
+| variant | knn_pres | pca_geodesic_r | cos_mean | cos_min | collapsed | b_zero_frac | b_mean_absorb | test_mse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| w/o Basal | 0.6781 | 0.6904 | 0.8692 | 0.2593 | 0.8000 | — | 0.0000 | 0.6759 |
+| Free Intercept (lambda_b=0) | 0.6810 | 0.6804 | 0.9615 | 0.9479 | 0.0000 | 0.8350 | 0.0766 | 0.6265 |
+| Uniform Ridge (r_g=1) | 0.6778 | 0.6934 | 0.8703 | 0.2546 | 0.8000 | 0.9105 | 0.0007 | 0.6742 |
+| Dispersion Ridge (Ours, r_g^2) | 0.6868 | 0.6862 | 0.9399 | 0.9211 | 0.0000 | 0.8565 | 0.0170 | 0.6317 |
+
+## 18c. P0-B 4-Way Basal Necessity Isolation — Kang2018 8-Donor Cross-Validation
+
+| metric | variant | donor_mean | donor_sd | donor_median | donor_boot_ci_lo | donor_boot_ci_hi | wilcoxon_p_vs_ours | wilcoxon_q_vs_ours |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ifn_auc | w/o Basal | 0.9881 | 0.0240 | 0.9973 | 0.9709 | 0.9978 | 0.0156 | 0.0234 |
+| ifn_auc | Free Intercept (lambda_b=0) | 0.9881 | 0.0244 | 0.9974 | 0.9706 | 0.9979 | 0.2500 | 0.2500 |
+| ifn_auc | Uniform Ridge (r_g=1) | 0.9878 | 0.0248 | 0.9973 | 0.9700 | 0.9978 | 0.0156 | 0.0234 |
+| ifn_auc | Dispersion Ridge (Ours, r_g^2) | 0.9886 | 0.0231 | 0.9974 | 0.9719 | 0.9980 | — | — |
+| ifn_ct_eta2 | w/o Basal | 0.0907 | 0.0805 | 0.0694 | 0.0479 | 0.1498 | 0.1094 | 0.1641 |
+| ifn_ct_eta2 | Free Intercept (lambda_b=0) | 0.0754 | 0.0805 | 0.0468 | 0.0375 | 0.1341 | 0.5469 | 0.5469 |
+| ifn_ct_eta2 | Uniform Ridge (r_g=1) | 0.0857 | 0.0814 | 0.0553 | 0.0440 | 0.1451 | 0.0078 | 0.0234 |
+| ifn_ct_eta2 | Dispersion Ridge (Ours, r_g^2) | 0.0773 | 0.0794 | 0.0467 | 0.0385 | 0.1353 | — | — |
+| hvg_geodesic_r | w/o Basal | 0.7531 | 0.0586 | 0.7682 | 0.7100 | 0.7830 | 0.1484 | 0.1484 |
+| hvg_geodesic_r | Free Intercept (lambda_b=0) | 0.7336 | 0.0794 | 0.7670 | 0.6749 | 0.7713 | 0.0078 | 0.0117 |
+| hvg_geodesic_r | Uniform Ridge (r_g=1) | 0.7653 | 0.0410 | 0.7783 | 0.7360 | 0.7885 | 0.0078 | 0.0117 |
+| hvg_geodesic_r | Dispersion Ridge (Ours, r_g^2) | 0.7426 | 0.0704 | 0.7712 | 0.6907 | 0.7780 | — | — |
+| offdiag_cos | w/o Basal | 0.0689 | 0.0031 | 0.0702 | 0.0666 | 0.0707 | 0.0078 | 0.0078 |
+| offdiag_cos | Free Intercept (lambda_b=0) | 0.0763 | 0.0030 | 0.0775 | 0.0741 | 0.0781 | 0.0078 | 0.0078 |
+| offdiag_cos | Uniform Ridge (r_g=1) | 0.0866 | 0.0086 | 0.0854 | 0.0810 | 0.0923 | 0.0078 | 0.0078 |
+| offdiag_cos | Dispersion Ridge (Ours, r_g^2) | 0.0781 | 0.0035 | 0.0791 | 0.0756 | 0.0801 | — | — |
+| oos_macro_f1 | w/o Basal | 0.7538 | 0.0275 | 0.7486 | 0.7358 | 0.7715 | 0.7422 | 0.7422 |
+| oos_macro_f1 | Free Intercept (lambda_b=0) | 0.7449 | 0.0221 | 0.7454 | 0.7300 | 0.7590 | 0.7422 | 0.7422 |
+| oos_macro_f1 | Uniform Ridge (r_g=1) | 0.7513 | 0.0229 | 0.7497 | 0.7364 | 0.7656 | 0.0781 | 0.2344 |
+| oos_macro_f1 | Dispersion Ridge (Ours, r_g^2) | 0.7438 | 0.0256 | 0.7451 | 0.7267 | 0.7602 | — | — |
+
+## 19a. P0-E Matched-Capacity NN-AE, 2-Layer NN-MLP-AE, Unrolled-NMF & Inductive GNMF — 3-Trajectory Mean (5 Seeds)
+
+| variant | knn_pres | hvg_geodesic_r | pca_geodesic_r | offdiag_cos | ora_theme_uniq | test_mse | j50_5seed | cos_stab_5seed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| scManifold-NMF (Ours) | 0.4993 | 0.7699 | 0.8164 | 0.1245 | 31.4667 | 0.6914 | 0.9466 | 0.9915 |
+| NN-AE (Matched Linear, T=0) | 0.4424 | 0.7668 | 0.8178 | 0.0666 | 25.5333 | 0.7532 | 0.9384 | 0.9982 |
+| NN-MLP-AE (2-Layer 128h) | 0.4106 | 0.7933 | 0.8372 | 0.0296 | 7.5333 | 0.8210 | 0.2032 | 0.4294 |
+| Unrolled-NMF (w/o Man & b) | 0.4907 | 0.7302 | 0.7728 | 0.1210 | 29.0000 | 0.6819 | 0.9202 | 0.9794 |
+| Inductive GNMF (Train Ridge) | 0.4897 | 0.7077 | 0.7466 | 0.1661 | 33.6667 | 0.6780 | 0.9559 | 0.9857 |
+| GNMF (Transductive NNLS) | 0.4832 | 0.6879 | 0.7259 | 0.1661 | 33.6667 | 0.6762 | 0.9559 | 0.9857 |
+
+## 19b. P0-E Inductive Encoder Controls — High-HK Synthetic (5 Seeds)
+
+| variant | knn_pres | pca_geodesic_r | cos_mean | cos_min | collapsed | test_mse |
+| --- | --- | --- | --- | --- | --- | --- |
+| scManifold-NMF (Ours) | 0.6868 | 0.6862 | 0.9399 | 0.9211 | 0.0000 | 0.6317 |
+| NN-AE (Matched Linear, T=0) | 0.6806 | 0.6923 | 0.9437 | 0.9252 | 0.0000 | 0.6409 |
+| NN-MLP-AE (2-Layer 128h) | 0.6584 | 0.7575 | 0.6964 | 0.1110 | 1.0000 | 0.9151 |
+| Unrolled-NMF (w/o Man & b) | 0.6755 | 0.6620 | 0.8663 | 0.2650 | 0.8000 | 0.6652 |
+| Inductive GNMF (Train Ridge) | 0.6749 | 0.6520 | 0.8520 | 0.1335 | 1.0000 | 0.6740 |
+| GNMF (Transductive NNLS) | 0.6740 | 0.6508 | 0.8520 | 0.1335 | 1.0000 | 0.6731 |
+
+## 19c. P0-E Inductive Encoder Controls — Kang2018 8-Donor Cross-Validation
+
+| metric | variant | donor_mean | donor_sd | donor_median | wilcoxon_p_vs_ours | wilcoxon_q_vs_ours |
+| --- | --- | --- | --- | --- | --- | --- |
+| ifn_auc | scManifold-NMF (Ours) | 0.9886 | 0.0231 | 0.9974 | — | — |
+| ifn_auc | NN-AE (Matched Linear, T=0) | 0.9862 | 0.0282 | 0.9970 | 0.0078 | 0.0391 |
+| ifn_auc | NN-MLP-AE (2-Layer 128h) | 0.9863 | 0.0117 | 0.9900 | 0.3828 | 0.4609 |
+| ifn_auc | Unrolled-NMF (w/o Man & b) | 0.9882 | 0.0237 | 0.9972 | 0.0469 | 0.1172 |
+| ifn_auc | Inductive GNMF (Train Ridge) | 0.9678 | 0.0285 | 0.9663 | 0.3828 | 0.4609 |
+| ifn_auc | GNMF (Transductive NNLS) | 0.9749 | 0.0214 | 0.9697 | 0.4609 | 0.4609 |
+| ifn_ct_eta2 | scManifold-NMF (Ours) | 0.0773 | 0.0794 | 0.0467 | — | — |
+| ifn_ct_eta2 | NN-AE (Matched Linear, T=0) | 0.1189 | 0.0807 | 0.1290 | 0.1094 | 0.1094 |
+| ifn_ct_eta2 | NN-MLP-AE (2-Layer 128h) | 0.3484 | 0.2818 | 0.2194 | 0.0234 | 0.1094 |
+| ifn_ct_eta2 | Unrolled-NMF (w/o Man & b) | 0.0857 | 0.0804 | 0.0624 | 0.0547 | 0.1094 |
+| ifn_ct_eta2 | Inductive GNMF (Train Ridge) | 0.4070 | 0.2860 | 0.4149 | 0.1094 | 0.1094 |
+| ifn_ct_eta2 | GNMF (Transductive NNLS) | 0.3981 | 0.2869 | 0.4046 | 0.1094 | 0.1094 |
+| hvg_geodesic_r | scManifold-NMF (Ours) | 0.7426 | 0.0704 | 0.7712 | — | — |
+| hvg_geodesic_r | NN-AE (Matched Linear, T=0) | 0.7600 | 0.0469 | 0.7770 | 0.0156 | 0.0781 |
+| hvg_geodesic_r | NN-MLP-AE (2-Layer 128h) | 0.7854 | 0.0457 | 0.7718 | 0.0391 | 0.0977 |
+| hvg_geodesic_r | Unrolled-NMF (w/o Man & b) | 0.7379 | 0.0585 | 0.7548 | 0.5469 | 0.6406 |
+| hvg_geodesic_r | Inductive GNMF (Train Ridge) | 0.7603 | 0.0343 | 0.7720 | 0.2500 | 0.4167 |
+| hvg_geodesic_r | GNMF (Transductive NNLS) | 0.7476 | 0.0490 | 0.7641 | 0.6406 | 0.6406 |
+| offdiag_cos | scManifold-NMF (Ours) | 0.0781 | 0.0035 | 0.0791 | — | — |
+| offdiag_cos | NN-AE (Matched Linear, T=0) | 0.0474 | 0.0012 | 0.0478 | 0.0078 | 0.0098 |
+| offdiag_cos | NN-MLP-AE (2-Layer 128h) | 0.0440 | 0.0045 | 0.0437 | 0.0078 | 0.0098 |
+| offdiag_cos | Unrolled-NMF (w/o Man & b) | 0.0788 | 0.0017 | 0.0790 | 0.3828 | 0.3828 |
+| offdiag_cos | Inductive GNMF (Train Ridge) | 0.1198 | 0.0129 | 0.1207 | 0.0078 | 0.0098 |
+| offdiag_cos | GNMF (Transductive NNLS) | 0.1198 | 0.0129 | 0.1207 | 0.0078 | 0.0098 |
+| oos_macro_f1 | scManifold-NMF (Ours) | 0.7438 | 0.0256 | 0.7451 | — | — |
+| oos_macro_f1 | NN-AE (Matched Linear, T=0) | 0.7651 | 0.0290 | 0.7639 | 0.0078 | 0.0130 |
+| oos_macro_f1 | NN-MLP-AE (2-Layer 128h) | 0.8117 | 0.0126 | 0.8140 | 0.0078 | 0.0130 |
+| oos_macro_f1 | Unrolled-NMF (w/o Man & b) | 0.7486 | 0.0250 | 0.7492 | 0.8438 | 0.8438 |
+| oos_macro_f1 | Inductive GNMF (Train Ridge) | 0.7582 | 0.0213 | 0.7525 | 0.0078 | 0.0130 |
+| oos_macro_f1 | GNMF (Transductive NNLS) | 0.7553 | 0.0150 | 0.7511 | 0.1484 | 0.1855 |
+
+## 20. P0-P 5-Seed Pareto Trade-Off Frontier Across gamma, T, and beta (3-Trajectory Mean)
+
+| sweep | label | knn_pres | pca_geodesic_r | hvg_geodesic_r | offdiag_cos | test_mse | j50_5seed | cos_stab_5seed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| gamma_sweep | gamma=0 | 0.4887 | 0.8460 | 0.7973 | 0.1593 | 0.6878 | 0.9245 | 0.9968 |
+| gamma_sweep | gamma=0.05 | 0.5075 | 0.8267 | 0.7791 | 0.1430 | 0.6850 | 0.9578 | 0.9983 |
+| gamma_sweep | gamma=0.1 | 0.5044 | 0.8175 | 0.7710 | 0.1366 | 0.6863 | 0.9563 | 0.9982 |
+| gamma_sweep | gamma=0.25 | 0.4993 | 0.8164 | 0.7699 | 0.1245 | 0.6914 | 0.9466 | 0.9915 |
+| gamma_sweep | gamma=0.5 | 0.4902 | 0.8178 | 0.7700 | 0.1094 | 0.6988 | 0.9522 | 0.9973 |
+| gamma_sweep | gamma=1 | 0.4795 | 0.8149 | 0.7662 | 0.0936 | 0.7099 | 0.9566 | 0.9980 |
+| T_sweep | T=0 | 0.4424 | 0.8178 | 0.7668 | 0.0666 | 0.7532 | 0.9384 | 0.9982 |
+| T_sweep | T=1 | 0.4777 | 0.8136 | 0.7648 | 0.0938 | 0.7089 | 0.9497 | 0.9982 |
+| T_sweep | T=2 | 0.4881 | 0.8150 | 0.7674 | 0.1090 | 0.6986 | 0.9550 | 0.9965 |
+| T_sweep | T=4 | 0.4993 | 0.8164 | 0.7699 | 0.1245 | 0.6914 | 0.9466 | 0.9915 |
+| T_sweep | T=8 | 0.5051 | 0.8161 | 0.7699 | 0.1333 | 0.6877 | 0.9601 | 0.9981 |
+| T_sweep | T=16 | 0.5076 | 0.8154 | 0.7688 | 0.1361 | 0.6864 | 0.9596 | 0.9987 |
+| beta_sweep | beta=0 | 0.5164 | 0.8228 | 0.7762 | 0.1703 | 0.6912 | 0.9588 | 0.9989 |
+| beta_sweep | beta=0.0625 | 0.5113 | 0.8220 | 0.7755 | 0.1551 | 0.6910 | 0.9586 | 0.9989 |
+| beta_sweep | beta=0.25 | 0.4993 | 0.8164 | 0.7699 | 0.1245 | 0.6914 | 0.9466 | 0.9915 |
+| beta_sweep | beta=0.5 | 0.4890 | 0.8090 | 0.7623 | 0.1012 | 0.6918 | 0.9598 | 0.9989 |
+| beta_sweep | beta=1 | 0.4755 | 0.8025 | 0.7556 | 0.0753 | 0.6936 | 0.9694 | 0.9992 |
+
+## 21a. P0-F1 Synthetic Fairness: Non-Negative Part Identifiability vs Rotation-Invariant Subspace Recovery (4 Synthetics x 5 Seeds)
+
+| model | nonneg_cos_mean | nonneg_unaligned | subspace_r2_c | subspace_cca_c | signed_h_corr_mean | signed_h_corr_min |
+| --- | --- | --- | --- | --- | --- | --- |
+| scManifold-NMF | 0.9500 | 0.1000 | 0.9712 | 0.8663 | 0.9464 | 0.8509 |
+| cNMF | 0.9506 | 0.1000 | 0.7709 | 0.7927 | 0.9463 | 0.8915 |
+| scHPF | 0.9274 | 0.2500 | 0.7527 | 0.7737 | 0.9241 | 0.7083 |
+| scPNMF | 0.8317 | 0.8500 | 0.9021 | 0.7889 | 0.8255 | 0.2030 |
+| GNMF | 0.8842 | 0.6000 | 0.9416 | 0.8333 | 0.8612 | 0.3856 |
+| NMF-CD | 0.9400 | 0.0000 | 0.9741 | 0.8720 | 0.9377 | 0.9152 |
+| LDVAE | 0.5509 | 1.0000 | 0.9404 | 0.8217 | 0.4591 | 0.3029 |
+| PCA | 0.6603 | 1.0000 | 0.9732 | 0.8669 | 0.5317 | 0.2420 |
+
+## 21b. P0-F2 5-Seed Zero-PCA Full-2000-HVG Geodesic Geometry — 3-Trajectory Macro Mean
+
+| model | coord_protocol | hvg_knn_pres | hvg_geodesic_r |
+| --- | --- | --- | --- |
+| scManifold-NMF | Spherical_L2 | 0.2831 | 0.7699 |
+| cNMF | Spherical_L2 | 0.2427 | 0.6734 |
+| scHPF | Spherical_L2 | 0.2340 | 0.6826 |
+| scPNMF | Spherical_L2 | 0.2431 | 0.7561 |
+| GNMF | Spherical_L2 | 0.2747 | 0.6879 |
+| NMF-CD | Spherical_L2 | 0.2993 | 0.7036 |
+| LDVAE | Native_Raw | 0.2832 | 0.6668 |
+| LDVAE (Spherical_L2) | Spherical_L2 | 0.3206 | 0.7889 |
+| PCA | Native_Raw | 0.3028 | 0.7579 |
+| PCA (Spherical_L2) | Spherical_L2 | 0.3537 | 0.8496 |
+
+## 21c. P0-F2 5-Seed Zero-PCA Full-2000-HVG Geodesic Geometry — Per-Dataset Breakdown (mean ± SD)
+
+| dataset | model | coord_protocol | hvg_knn_pres | hvg_geodesic_r |
+| --- | --- | --- | --- | --- |
+| paul15 | scManifold-NMF | Spherical_L2 | 0.2448 ± 0.0006 | 0.8108 ± 0.0012 |
+| paul15 | cNMF | Spherical_L2 | 0.1926 ± 0.0010 | 0.6414 ± 0.0002 |
+| paul15 | scHPF | Spherical_L2 | 0.2136 ± 0.0062 | 0.7119 ± 0.0100 |
+| paul15 | scPNMF | Spherical_L2 | 0.2207 ± 0.0007 | 0.7974 ± 0.0012 |
+| paul15 | GNMF | Spherical_L2 | 0.2388 ± 0.0004 | 0.6780 ± 0.0011 |
+| paul15 | NMF-CD | Spherical_L2 | 0.2497 ± 0.0042 | 0.7202 ± 0.0046 |
+| paul15 | LDVAE | Native_Raw | 0.2341 ± 0.0050 | 0.6669 ± 0.0294 |
+| paul15 | LDVAE (Spherical_L2) | Spherical_L2 | 0.2783 ± 0.0035 | 0.8039 ± 0.0081 |
+| paul15 | PCA | Native_Raw | 0.2579 ± 0.0007 | 0.7605 ± 0.0001 |
+| paul15 | PCA (Spherical_L2) | Spherical_L2 | 0.3304 ± 0.0008 | 0.8585 ± 0.0000 |
+| pancreas | scManifold-NMF | Spherical_L2 | 0.3577 ± 0.0008 | 0.8845 ± 0.0007 |
+| pancreas | cNMF | Spherical_L2 | 0.3157 ± 0.0065 | 0.7436 ± 0.0065 |
+| pancreas | scHPF | Spherical_L2 | 0.2759 ± 0.0114 | 0.7177 ± 0.0095 |
+| pancreas | scPNMF | Spherical_L2 | 0.2806 ± 0.0003 | 0.8710 ± 0.0001 |
+| pancreas | GNMF | Spherical_L2 | 0.3449 ± 0.0001 | 0.8292 ± 0.0001 |
+| pancreas | NMF-CD | Spherical_L2 | 0.3764 ± 0.0001 | 0.7468 ± 0.0000 |
+| pancreas | LDVAE | Native_Raw | 0.3703 ± 0.0035 | 0.8041 ± 0.0097 |
+| pancreas | LDVAE (Spherical_L2) | Spherical_L2 | 0.4033 ± 0.0041 | 0.8678 ± 0.0065 |
+| pancreas | PCA | Native_Raw | 0.3860 ± 0.0001 | 0.8423 ± 0.0000 |
+| pancreas | PCA (Spherical_L2) | Spherical_L2 | 0.4155 ± 0.0001 | 0.8995 ± 0.0000 |
+| bonemarrow | scManifold-NMF | Spherical_L2 | 0.2467 ± 0.0003 | 0.6144 ± 0.0011 |
+| bonemarrow | cNMF | Spherical_L2 | 0.2199 ± 0.0052 | 0.6354 ± 0.0009 |
+| bonemarrow | scHPF | Spherical_L2 | 0.2125 ± 0.0029 | 0.6183 ± 0.0049 |
+| bonemarrow | scPNMF | Spherical_L2 | 0.2279 ± 0.0004 | 0.5999 ± 0.0002 |
+| bonemarrow | GNMF | Spherical_L2 | 0.2405 ± 0.0002 | 0.5566 ± 0.0002 |
+| bonemarrow | NMF-CD | Spherical_L2 | 0.2718 ± 0.0001 | 0.6437 ± 0.0000 |
+| bonemarrow | LDVAE | Native_Raw | 0.2453 ± 0.0019 | 0.5295 ± 0.0192 |
+| bonemarrow | LDVAE (Spherical_L2) | Spherical_L2 | 0.2802 ± 0.0019 | 0.6951 ± 0.0070 |
+| bonemarrow | PCA | Native_Raw | 0.2645 ± 0.0003 | 0.6710 ± 0.0000 |
+| bonemarrow | PCA (Spherical_L2) | Spherical_L2 | 0.3154 ± 0.0004 | 0.7907 ± 0.0000 |
+| kang2018_donor | scManifold-NMF | Spherical_L2 | 0.2565 ± 0.0030 | 0.7335 ± 0.0206 |
+| kang2018_donor | cNMF | Spherical_L2 | 0.1717 ± 0.0033 | 0.5946 ± 0.0148 |
+| kang2018_donor | scHPF | Spherical_L2 | 0.1677 ± 0.0054 | 0.6627 ± 0.0111 |
+| kang2018_donor | scPNMF | Spherical_L2 | 0.2468 ± 0.0033 | 0.7206 ± 0.0204 |
+| kang2018_donor | GNMF | Spherical_L2 | 0.2559 ± 0.0018 | 0.7426 ± 0.0159 |
+| kang2018_donor | NMF-CD | Spherical_L2 | 0.2546 ± 0.0041 | 0.7589 ± 0.0037 |
+| kang2018_donor | LDVAE | Native_Raw | 0.2552 ± 0.0047 | 0.5598 ± 0.0364 |
+| kang2018_donor | LDVAE (Spherical_L2) | Spherical_L2 | 0.2803 ± 0.0057 | 0.6840 ± 0.0113 |
+| kang2018_donor | PCA | Native_Raw | 0.2896 ± 0.0051 | 0.7975 ± 0.0115 |
+| kang2018_donor | PCA (Spherical_L2) | Spherical_L2 | 0.3263 ± 0.0038 | 0.8078 ± 0.0138 |
+
+## 22a. P1-1 External Validation — GSE126030 (Szabo 2019, 4 Donors x 4 Organs x anti-CD3/CD28, 2-Fold CV x 3 Seeds)
+
+| model | act_auc | act_tissue_eta2_4org | act_tissue_eta2_3org_single_donor | hvg_knn_pres | hvg_geodesic_r | offdiag_cos | oos_tissue_macro_f1 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| scManifold-NMF | 0.8460 ± 0.0462 | 0.0794 ± 0.0610 | 0.0566 ± 0.0282 | 0.2464 ± 0.0033 | 0.5643 ± 0.0220 | 0.0934 ± 0.0035 | 0.4511 ± 0.0225 |
+| cNMF | 0.7837 ± 0.0708 | 0.0967 ± 0.0157 | 0.0949 ± 0.0132 | 0.1007 ± 0.0066 | 0.3405 ± 0.0551 | 0.4369 ± 0.0297 | 0.4922 ± 0.0534 |
+| scHPF | 0.8308 ± 0.0566 | 0.0957 ± 0.0422 | 0.1107 ± 0.0408 | 0.1804 ± 0.0030 | 0.5602 ± 0.0519 | 0.2350 ± 0.0310 | 0.3857 ± 0.0137 |
+| scPNMF | 0.8564 ± 0.0486 | 0.0837 ± 0.0122 | 0.0836 ± 0.0009 | 0.2315 ± 0.0069 | 0.5436 ± 0.0420 | 0.0208 ± 0.0023 | 0.4075 ± 0.0323 |
+| GNMF | 0.8380 ± 0.0669 | 0.0831 ± 0.0450 | 0.0715 ± 0.0159 | 0.2537 ± 0.0038 | 0.5869 ± 0.0394 | 0.1490 ± 0.0027 | 0.4257 ± 0.0192 |
+| NMF-CD | 0.8196 ± 0.0876 | 0.0446 ± 0.0152 | 0.0288 ± 0.0152 | 0.2749 ± 0.0020 | 0.6624 ± 0.0124 | 0.3743 ± 0.0434 | 0.4345 ± 0.0271 |
+| LDVAE | 0.8114 ± 0.0612 | 0.2405 ± 0.0810 | 0.1838 ± 0.0543 | 0.2621 ± 0.0094 | 0.4476 ± 0.0484 | 0.3450 ± 0.0159 | 0.5039 ± 0.0556 |
+
+## 22b. P1-2 External Validation — GSE92332 (Haber 2017, Mouse Intestinal Epithelium Pathogen Infection, Mouse-Batch Holdout, 5 Seeds)
+
+| model | infect_auc | infect_lineage_eta2 | salm_auc | salm_lineage_eta2 | hvg_knn_pres | hvg_geodesic_r | offdiag_cos | oos_lineage_macro_f1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| scManifold-NMF | 0.8835 ± 0.0003 | 0.3216 ± 0.0010 | 0.9392 ± 0.0003 | 0.6568 ± 0.0008 | 0.3195 ± 0.0023 | 0.7983 ± 0.0075 | 0.1020 ± 0.0001 | 0.8389 ± 0.0010 |
+| cNMF | 0.7066 ± 0.0116 | 0.0299 ± 0.0121 | 0.7515 ± 0.0052 | 0.5057 ± 0.0024 | 0.2006 ± 0.0030 | 0.6693 ± 0.0080 | 0.1274 ± 0.0039 | 0.8506 ± 0.0007 |
+| scHPF | 0.8611 ± 0.0022 | 0.2927 ± 0.0031 | 0.9312 ± 0.0018 | 0.7395 ± 0.0007 | 0.2129 ± 0.0086 | 0.6158 ± 0.0162 | 0.0873 ± 0.0181 | 0.7359 ± 0.0070 |
+| scPNMF | 0.8434 ± 0.0000 | 0.3679 ± 0.0000 | 0.9096 ± 0.0000 | 0.7125 ± 0.0000 | 0.2599 ± 0.0035 | 0.7675 ± 0.0077 | 0.0310 ± 0.0000 | 0.8256 ± 0.0000 |
+| GNMF | 0.8236 ± 0.0001 | 0.3775 ± 0.0001 | 0.8810 ± 0.0001 | 0.5790 ± 0.0002 | 0.3139 ± 0.0022 | 0.7585 ± 0.0066 | 0.1712 ± 0.0000 | 0.8481 ± 0.0005 |
+| NMF-CD | 0.9026 ± 0.0000 | 0.2501 ± 0.0000 | 0.9612 ± 0.0000 | 0.5011 ± 0.0000 | 0.3028 ± 0.0035 | 0.7424 ± 0.0082 | 0.2904 ± 0.0000 | 0.8460 ± 0.0000 |
+| LDVAE | 0.8536 ± 0.0546 | 0.3920 ± 0.2111 | 0.8160 ± 0.0827 | 0.6029 ± 0.2577 | 0.3383 ± 0.0080 | 0.6972 ± 0.0127 | 0.3752 ± 0.0317 | 0.8479 ± 0.0028 |
+
+## 23. P1-3 External Validation — GSE132188 Real Physical Embryonic Days (E12.5–E15.5, Zero Pseudotime Circularity, 5 Seeds)
+
+| model | day_r2 | day_spearman | day_mae | day_macro_f1 | hvg_knn_pres | hvg_geodesic_r | offdiag_cos |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| scManifold-NMF | 0.9137 ± 0.0004 | 0.9484 ± 0.0001 | 0.2049 ± 0.0007 | 0.8771 ± 0.0010 | 0.3930 ± 0.0030 | 0.7895 ± 0.0065 | 0.1096 ± 0.0002 |
+| cNMF | 0.8113 ± 0.0067 | 0.8957 ± 0.0053 | 0.3394 ± 0.0107 | 0.7324 ± 0.0161 | 0.2842 ± 0.0038 | 0.7433 ± 0.0145 | 0.3066 ± 0.0003 |
+| scHPF | 0.8401 ± 0.0066 | 0.9133 ± 0.0033 | 0.2996 ± 0.0123 | 0.7767 ± 0.0103 | 0.2877 ± 0.0108 | 0.7532 ± 0.0151 | 0.1947 ± 0.0132 |
+| scPNMF | 0.8678 ± 0.0000 | 0.9251 ± 0.0000 | 0.2745 ± 0.0001 | 0.8211 ± 0.0000 | 0.3273 ± 0.0030 | 0.7569 ± 0.0057 | 0.0358 ± 0.0000 |
+| GNMF | 0.9002 ± 0.0004 | 0.9411 ± 0.0002 | 0.2289 ± 0.0005 | 0.8430 ± 0.0011 | 0.3764 ± 0.0029 | 0.7723 ± 0.0059 | 0.1614 ± 0.0000 |
+| NMF-CD | 0.9000 ± 0.0000 | 0.9425 ± 0.0000 | 0.2122 ± 0.0000 | 0.8525 ± 0.0002 | 0.3839 ± 0.0034 | 0.7861 ± 0.0049 | 0.4237 ± 0.0000 |
+| LDVAE | 0.9398 ± 0.0034 | 0.9582 ± 0.0016 | 0.1469 ± 0.0075 | 0.9150 ± 0.0066 | 0.4007 ± 0.0043 | 0.6815 ± 0.0185 | 0.3516 ± 0.0323 |
+| LDVAE (Spherical_L2) | 0.9393 ± 0.0032 | 0.9581 ± 0.0017 | 0.1478 ± 0.0067 | 0.9128 ± 0.0065 | 0.4358 ± 0.0041 | 0.7936 ± 0.0215 | 0.3516 ± 0.0323 |
+| PCA | 0.9264 ± 0.0001 | 0.9519 ± 0.0000 | 0.1776 ± 0.0001 | 0.9012 ± 0.0000 | 0.4166 ± 0.0036 | 0.7273 ± 0.0076 | — |

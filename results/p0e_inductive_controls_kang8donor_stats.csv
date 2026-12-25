@@ -1,0 +1,31 @@
+﻿metric,variant,n_donors,donor_mean,donor_sd,donor_median,donor_boot_ci_lo,donor_boot_ci_hi,wilcoxon_p_vs_ours,wilcoxon_q_vs_ours
+ifn_auc,scManifold-NMF (Ours),8,0.9886,0.0231,0.9974,0.9719,0.998,,
+ifn_auc,"NN-AE (Matched Linear, T=0)",8,0.9862,0.0282,0.997,0.966,0.9974,0.0078125,0.0391
+ifn_auc,NN-MLP-AE (2-Layer 128h),8,0.9863,0.0117,0.99,0.9785,0.9936,0.3828125,0.4609
+ifn_auc,Unrolled-NMF (w/o Man & b),8,0.9882,0.0237,0.9972,0.9712,0.9978,0.046875,0.1172
+ifn_auc,Inductive GNMF (Train Ridge),8,0.9678,0.0285,0.9663,0.9493,0.9862,0.3828125,0.4609
+ifn_auc,GNMF (Transductive NNLS),8,0.9749,0.0214,0.9697,0.961,0.9889,0.4609375,0.4609
+ifn_ct_eta2,scManifold-NMF (Ours),8,0.0773,0.0794,0.0467,0.0385,0.1353,,
+ifn_ct_eta2,"NN-AE (Matched Linear, T=0)",8,0.1189,0.0807,0.129,0.0685,0.1722,0.109375,0.1094
+ifn_ct_eta2,NN-MLP-AE (2-Layer 128h),8,0.3484,0.2818,0.2194,0.1837,0.5633,0.0234375,0.1094
+ifn_ct_eta2,Unrolled-NMF (w/o Man & b),8,0.0857,0.0804,0.0624,0.0464,0.1451,0.0546875,0.1094
+ifn_ct_eta2,Inductive GNMF (Train Ridge),8,0.407,0.286,0.4149,0.2234,0.5917,0.109375,0.1094
+ifn_ct_eta2,GNMF (Transductive NNLS),8,0.3981,0.2869,0.4046,0.214,0.5839,0.109375,0.1094
+hvg_geodesic_r,scManifold-NMF (Ours),8,0.7426,0.0704,0.7712,0.6907,0.778,,
+hvg_geodesic_r,"NN-AE (Matched Linear, T=0)",8,0.76,0.0469,0.777,0.7266,0.7877,0.015625,0.0781
+hvg_geodesic_r,NN-MLP-AE (2-Layer 128h),8,0.7854,0.0457,0.7718,0.7568,0.8158,0.0390625,0.0977
+hvg_geodesic_r,Unrolled-NMF (w/o Man & b),8,0.7379,0.0585,0.7548,0.6949,0.7672,0.546875,0.6406
+hvg_geodesic_r,Inductive GNMF (Train Ridge),8,0.7603,0.0343,0.772,0.7357,0.7788,0.25,0.4167
+hvg_geodesic_r,GNMF (Transductive NNLS),8,0.7476,0.049,0.7641,0.7123,0.7722,0.640625,0.6406
+offdiag_cos,scManifold-NMF (Ours),8,0.0781,0.0035,0.0791,0.0756,0.0801,,
+offdiag_cos,"NN-AE (Matched Linear, T=0)",8,0.0474,0.0012,0.0478,0.0466,0.0482,0.0078125,0.0098
+offdiag_cos,NN-MLP-AE (2-Layer 128h),8,0.044,0.0045,0.0437,0.041,0.0469,0.0078125,0.0098
+offdiag_cos,Unrolled-NMF (w/o Man & b),8,0.0788,0.0017,0.079,0.0776,0.0798,0.3828125,0.3828
+offdiag_cos,Inductive GNMF (Train Ridge),8,0.1198,0.0129,0.1207,0.1116,0.1283,0.0078125,0.0098
+offdiag_cos,GNMF (Transductive NNLS),8,0.1198,0.0129,0.1207,0.1116,0.1283,0.0078125,0.0098
+oos_macro_f1,scManifold-NMF (Ours),8,0.7438,0.0256,0.7451,0.7267,0.7602,,
+oos_macro_f1,"NN-AE (Matched Linear, T=0)",8,0.7651,0.029,0.7639,0.7468,0.7844,0.0078125,0.013
+oos_macro_f1,NN-MLP-AE (2-Layer 128h),8,0.8117,0.0126,0.814,0.8035,0.8197,0.0078125,0.013
+oos_macro_f1,Unrolled-NMF (w/o Man & b),8,0.7486,0.025,0.7492,0.7309,0.7632,0.84375,0.8438
+oos_macro_f1,Inductive GNMF (Train Ridge),8,0.7582,0.0213,0.7525,0.7448,0.7722,0.0078125,0.013
+oos_macro_f1,GNMF (Transductive NNLS),8,0.7553,0.015,0.7511,0.7461,0.7654,0.1484375,0.1855

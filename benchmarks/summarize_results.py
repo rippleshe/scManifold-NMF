@@ -1,10 +1,13 @@
 """Render all active CSV outputs in results/ into one unified, conflict-free SUMMARY_TABLES.md.
 
-Table Layout (Tables 1-17; zero runtime-speed hype, zero 3-seed vs 5-seed conflict):
-  Part I   (Tables 1-4):  Core 5-seed benchmarks, stage-block bootstrap bio validation & 8-donor CV (E7-E8)
-  Part II  (Tables 5-10): First-principles mechanism & boundary audits (E1-E6, 10-seed & 5-seed)
+Table Layout (Tables 1-23; zero runtime-speed hype, zero 3-seed vs 5-seed conflict):
+  Part I   (Tables 1-4):   Core 5-seed benchmarks, stage-block bootstrap bio validation & 8-donor CV (E7-E8)
+  Part II  (Tables 5-10):  First-principles mechanism & boundary audits (E1-E6, 10-seed & 5-seed)
   Part III (Tables 11-17): Zero-PCA HVG geometry, 2x2 fairness, H-axis & TF/marker specificity,
                            sensitivity, 5-seed rank-K guide & baseline fairness controls.
+  Part IV  (Tables 18-23): P0 Mechanism Isolation & Fairness Controls (4-way basal, NN-AE/MLP-AE/Inductive GNMF,
+                           5-seed Pareto frontier, rotation-invariant subspace recovery, 5-seed zero-PCA HVG)
+                           & P1 External Biological Validation (Szabo 2019, Haber 2017, Pancreas E12.5-E15.5).
 """
 from __future__ import annotations
 
@@ -351,6 +354,103 @@ def main() -> None:
             pd.read_csv(RES_DIR / "kkt_depth_T_sensitivity.csv"),
             ["dataset", "T_kkt", "knn_pres", "geodesic_r", "c_dpt_rho", "test_mse", "offdiag_cos", "ora_fix_uniq", "cos_mean"],
             "17f. Unrolled Prox-KKT Depth T Sensitivity (T in {0, 1, 2, 4, 6})",
+        ))
+
+    # =========================================================================
+    # PART IV: P0 ISOLATION/FAIRNESS & P1 EXTERNAL BIOLOGICAL VALIDATION (Tables 18-23)
+    # =========================================================================
+    if (RES_DIR / "p0b_basal_4way_summary.csv").exists():
+        p0b = pd.read_csv(RES_DIR / "p0b_basal_4way_summary.csv")
+        t3b = p0b[p0b["dataset"].isin(["paul15", "pancreas", "bonemarrow"])]
+        b_cols = ["knn_pres", "hvg_geodesic_r", "pca_geodesic_r", "offdiag_cos", "ora_fix_uniq", "ora_theme_uniq", "b_hk_mass_frac", "b_zero_frac", "b_mean_absorb", "test_mse"]
+        sections.append(_fmt_md(
+            t3b.groupby("variant", sort=False)[b_cols].mean().reset_index(),
+            ["variant"] + b_cols,
+            "18a. P0-B 4-Way Basal Necessity Isolation — 3-Trajectory Mean (5 Seeds)",
+        ))
+        sections.append(_fmt_md(
+            p0b[p0b["dataset"] == "sim_realspan_hk"],
+            ["variant", "knn_pres", "pca_geodesic_r", "cos_mean", "cos_min", "collapsed", "b_zero_frac", "b_mean_absorb", "test_mse"],
+            "18b. P0-B 4-Way Basal Necessity Isolation — High-HK Synthetic (5 Seeds)",
+        ))
+    if (RES_DIR / "p0b_basal_4way_kang8donor_stats.csv").exists():
+        p0bk = pd.read_csv(RES_DIR / "p0b_basal_4way_kang8donor_stats.csv")
+        sections.append(_fmt_md(
+            p0bk,
+            ["metric", "variant", "donor_mean", "donor_sd", "donor_median", "donor_boot_ci_lo", "donor_boot_ci_hi", "wilcoxon_p_vs_ours", "wilcoxon_q_vs_ours"],
+            "18c. P0-B 4-Way Basal Necessity Isolation — Kang2018 8-Donor Cross-Validation",
+        ))
+
+    if (RES_DIR / "p0e_inductive_controls_summary.csv").exists():
+        p0e = pd.read_csv(RES_DIR / "p0e_inductive_controls_summary.csv")
+        t3e = p0e[p0e["dataset"].isin(["paul15", "pancreas", "bonemarrow"])]
+        e_cols = ["knn_pres", "hvg_geodesic_r", "pca_geodesic_r", "offdiag_cos", "ora_theme_uniq", "test_mse", "j50_5seed", "cos_stab_5seed"]
+        sections.append(_fmt_md(
+            t3e.groupby("variant", sort=False)[e_cols].mean().reset_index(),
+            ["variant"] + e_cols,
+            "19a. P0-E Matched-Capacity NN-AE, 2-Layer NN-MLP-AE, Unrolled-NMF & Inductive GNMF — 3-Trajectory Mean (5 Seeds)",
+        ))
+        sections.append(_fmt_md(
+            p0e[p0e["dataset"] == "sim_realspan_hk"],
+            ["variant", "knn_pres", "pca_geodesic_r", "cos_mean", "cos_min", "collapsed", "test_mse"],
+            "19b. P0-E Inductive Encoder Controls — High-HK Synthetic (5 Seeds)",
+        ))
+    if (RES_DIR / "p0e_inductive_controls_kang8donor_stats.csv").exists():
+        p0ek = pd.read_csv(RES_DIR / "p0e_inductive_controls_kang8donor_stats.csv")
+        sections.append(_fmt_md(
+            p0ek,
+            ["metric", "variant", "donor_mean", "donor_sd", "donor_median", "wilcoxon_p_vs_ours", "wilcoxon_q_vs_ours"],
+            "19c. P0-E Inductive Encoder Controls — Kang2018 8-Donor Cross-Validation",
+        ))
+
+    if (RES_DIR / "p0p_pareto_frontier_5s.csv").exists():
+        sections.append(_fmt_md(
+            pd.read_csv(RES_DIR / "p0p_pareto_frontier_5s.csv"),
+            ["sweep", "label", "knn_pres", "pca_geodesic_r", "hvg_geodesic_r", "offdiag_cos", "test_mse", "j50_5seed", "cos_stab_5seed"],
+            "20. P0-P 5-Seed Pareto Trade-Off Frontier Across gamma, T, and beta (3-Trajectory Mean)",
+        ))
+
+    if (RES_DIR / "p0f_synthetic_subspace_fairness_5s.csv").exists():
+        sections.append(_fmt_md(
+            pd.read_csv(RES_DIR / "p0f_synthetic_subspace_fairness_5s.csv"),
+            ["model", "nonneg_cos_mean", "nonneg_unaligned", "subspace_r2_c", "subspace_cca_c", "signed_h_corr_mean", "signed_h_corr_min"],
+            "21a. P0-F1 Synthetic Fairness: Non-Negative Part Identifiability vs Rotation-Invariant Subspace Recovery (4 Synthetics x 5 Seeds)",
+        ))
+    if (RES_DIR / "p0f_nonpca_hvg_geometry_by_seed_5s.csv").exists():
+        df_h5 = pd.read_csv(RES_DIR / "p0f_nonpca_hvg_geometry_by_seed_5s.csv")
+        t3_h5 = df_h5[df_h5["dataset"].isin(["paul15", "pancreas", "bonemarrow"])]
+        h5_agg = t3_h5.groupby(["dataset", "model", "coord_protocol"], sort=False)[["hvg_knn_pres", "hvg_geodesic_r"]].mean().groupby(["model", "coord_protocol"], sort=False).mean().reset_index()
+        sections.append(_fmt_md(
+            h5_agg,
+            ["model", "coord_protocol", "hvg_knn_pres", "hvg_geodesic_r"],
+            "21b. P0-F2 5-Seed Zero-PCA Full-2000-HVG Geodesic Geometry — 3-Trajectory Macro Mean",
+        ))
+        sections.append(_fmt_mean_std_table(
+            df_h5, ["dataset", "model", "coord_protocol"],
+            ["hvg_knn_pres", "hvg_geodesic_r"],
+            "21c. P0-F2 5-Seed Zero-PCA Full-2000-HVG Geodesic Geometry — Per-Dataset Breakdown (mean ± SD)",
+        ))
+
+    if (RES_DIR / "p1_szabo2019_by_fold_seed.csv").exists():
+        df_sz = pd.read_csv(RES_DIR / "p1_szabo2019_by_fold_seed.csv")
+        sections.append(_fmt_mean_std_table(
+            df_sz, ["model"],
+            ["act_auc", "act_tissue_eta2_4org", "act_tissue_eta2_3org_single_donor", "hvg_knn_pres", "hvg_geodesic_r", "offdiag_cos", "oos_tissue_macro_f1"],
+            "22a. P1-1 External Validation — GSE126030 (Szabo 2019, 4 Donors x 4 Organs x anti-CD3/CD28, 2-Fold CV x 3 Seeds)",
+        ))
+    if (RES_DIR / "p1_haber2017_by_seed.csv").exists():
+        df_hb = pd.read_csv(RES_DIR / "p1_haber2017_by_seed.csv")
+        sections.append(_fmt_mean_std_table(
+            df_hb, ["model"],
+            ["infect_auc", "infect_lineage_eta2", "salm_auc", "salm_lineage_eta2", "hvg_knn_pres", "hvg_geodesic_r", "offdiag_cos", "oos_lineage_macro_f1"],
+            "22b. P1-2 External Validation — GSE92332 (Haber 2017, Mouse Intestinal Epithelium Pathogen Infection, Mouse-Batch Holdout, 5 Seeds)",
+        ))
+    if (RES_DIR / "p1_pancreas_e12_e15_by_seed.csv").exists():
+        df_pe = pd.read_csv(RES_DIR / "p1_pancreas_e12_e15_by_seed.csv")
+        sections.append(_fmt_mean_std_table(
+            df_pe, ["model"],
+            ["day_r2", "day_spearman", "day_mae", "day_macro_f1", "hvg_knn_pres", "hvg_geodesic_r", "offdiag_cos"],
+            "23. P1-3 External Validation — GSE132188 Real Physical Embryonic Days (E12.5–E15.5, Zero Pseudotime Circularity, 5 Seeds)",
         ))
 
     OUT_MD.write_text("\n".join(sections), encoding="utf-8")
