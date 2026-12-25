@@ -1,0 +1,201 @@
+﻿dataset,projection,seed,knn_pres,geodesic_r,c_dpt_rho,oos_t_rho,test_mse
+paul15,Linear (T=0),42,0.2878,0.8666,0.7153,0.9249,0.915035
+paul15,"Prox-KKT (T=4, gamma=0.25)",42,0.5023,0.8439,0.7744,0.9533,0.833391
+paul15,"Prox-NNLS (T=100, gamma=0.25)",42,0.5011,0.8301,0.7618,0.9531,0.831004
+paul15,"Unanchored (T=4, gamma=0)",42,0.4984,0.8287,0.7774,0.9524,0.82944
+paul15,"Ordinary NNLS (T=200, gamma=0, no W)",42,0.5015,0.807,0.7269,0.9516,0.827791
+paul15,Linear (T=0),43,0.2864,0.8671,0.778,0.9255,0.914185
+paul15,"Prox-KKT (T=4, gamma=0.25)",43,0.5006,0.8453,0.8078,0.9533,0.833352
+paul15,"Prox-NNLS (T=100, gamma=0.25)",43,0.4978,0.832,0.7726,0.9528,0.830977
+paul15,"Unanchored (T=4, gamma=0)",43,0.4972,0.8303,0.775,0.9533,0.829437
+paul15,"Ordinary NNLS (T=200, gamma=0, no W)",43,0.4999,0.8093,0.7506,0.9531,0.827801
+paul15,Linear (T=0),44,0.2972,0.8653,0.7962,0.9252,0.912612
+paul15,"Prox-KKT (T=4, gamma=0.25)",44,0.4977,0.8442,0.7793,0.9545,0.833244
+paul15,"Prox-NNLS (T=100, gamma=0.25)",44,0.4995,0.831,0.7803,0.954,0.830897
+paul15,"Unanchored (T=4, gamma=0)",44,0.4962,0.8293,0.7932,0.9528,0.829402
+paul15,"Ordinary NNLS (T=200, gamma=0, no W)",44,0.499,0.8084,0.7866,0.9528,0.827779
+paul15,Linear (T=0),45,0.2985,0.8667,0.7182,0.9225,0.914513
+paul15,"Prox-KKT (T=4, gamma=0.25)",45,0.5039,0.8423,0.7737,0.9531,0.832972
+paul15,"Prox-NNLS (T=100, gamma=0.25)",45,0.5032,0.8278,0.7464,0.9521,0.830511
+paul15,"Unanchored (T=4, gamma=0)",45,0.5015,0.8264,0.716,0.9522,0.829029
+paul15,"Ordinary NNLS (T=200, gamma=0, no W)",45,0.5045,0.8035,0.7413,0.9515,0.827323
+paul15,Linear (T=0),46,0.2884,0.8655,0.7831,0.9258,0.916149
+paul15,"Prox-KKT (T=4, gamma=0.25)",46,0.5035,0.8419,0.749,0.9518,0.832671
+paul15,"Prox-NNLS (T=100, gamma=0.25)",46,0.5019,0.8275,0.7208,0.9516,0.830221
+paul15,"Unanchored (T=4, gamma=0)",46,0.4988,0.8256,0.7375,0.9516,0.828713
+paul15,"Ordinary NNLS (T=200, gamma=0, no W)",46,0.5028,0.8033,0.7294,0.9518,0.827018
+paul15,Linear (T=0),47,0.2965,0.8661,0.728,0.9244,0.914952
+paul15,"Prox-KKT (T=4, gamma=0.25)",47,0.4988,0.8443,0.7969,0.9549,0.833456
+paul15,"Prox-NNLS (T=100, gamma=0.25)",47,0.4964,0.8312,0.7585,0.9531,0.831113
+paul15,"Unanchored (T=4, gamma=0)",47,0.4966,0.8291,0.7919,0.9534,0.829533
+paul15,"Ordinary NNLS (T=200, gamma=0, no W)",47,0.4976,0.8086,0.7847,0.9518,0.827922
+paul15,Linear (T=0),48,0.2891,0.8661,0.7168,0.9243,0.911041
+paul15,"Prox-KKT (T=4, gamma=0.25)",48,0.4983,0.847,0.7934,0.9541,0.833445
+paul15,"Prox-NNLS (T=100, gamma=0.25)",48,0.4978,0.8341,0.7743,0.9529,0.831106
+paul15,"Unanchored (T=4, gamma=0)",48,0.4955,0.8327,0.7793,0.953,0.829656
+paul15,"Ordinary NNLS (T=200, gamma=0, no W)",48,0.4965,0.8127,0.7374,0.9522,0.828036
+paul15,Linear (T=0),49,0.2856,0.8658,0.7799,0.9296,0.913257
+paul15,"Prox-KKT (T=4, gamma=0.25)",49,0.499,0.8452,0.7795,0.9545,0.833313
+paul15,"Prox-NNLS (T=100, gamma=0.25)",49,0.4991,0.8316,0.7432,0.953,0.830939
+paul15,"Unanchored (T=4, gamma=0)",49,0.4953,0.8305,0.7437,0.9534,0.829447
+paul15,"Ordinary NNLS (T=200, gamma=0, no W)",49,0.5002,0.8095,0.7616,0.9521,0.827806
+paul15,Linear (T=0),50,0.2961,0.8664,0.7439,0.9248,0.913324
+paul15,"Prox-KKT (T=4, gamma=0.25)",50,0.4989,0.8448,0.7977,0.954,0.833373
+paul15,"Prox-NNLS (T=100, gamma=0.25)",50,0.4971,0.8319,0.7738,0.9539,0.831019
+paul15,"Unanchored (T=4, gamma=0)",50,0.4968,0.8297,0.7883,0.9545,0.829473
+paul15,"Ordinary NNLS (T=200, gamma=0, no W)",50,0.4998,0.8091,0.7903,0.9517,0.827849
+paul15,Linear (T=0),51,0.2933,0.8665,0.7385,0.9272,0.915474
+paul15,"Prox-KKT (T=4, gamma=0.25)",51,0.5021,0.8429,0.7759,0.9531,0.83304
+paul15,"Prox-NNLS (T=100, gamma=0.25)",51,0.5013,0.8287,0.7512,0.9531,0.830593
+paul15,"Unanchored (T=4, gamma=0)",51,0.4979,0.8272,0.7203,0.9519,0.829074
+paul15,"Ordinary NNLS (T=200, gamma=0, no W)",51,0.5019,0.8046,0.738,0.9516,0.827373
+pancreas,Linear (T=0),42,0.4265,0.8896,0.9066,0.9575,0.635638
+pancreas,"Prox-KKT (T=4, gamma=0.25)",42,0.5394,0.8752,0.9401,0.9583,0.552369
+pancreas,"Prox-NNLS (T=100, gamma=0.25)",42,0.536,0.8702,0.9399,0.9595,0.548678
+pancreas,"Unanchored (T=4, gamma=0)",42,0.5369,0.8634,0.9391,0.9605,0.547885
+pancreas,"Ordinary NNLS (T=200, gamma=0, no W)",42,0.5333,0.8509,0.9412,0.9604,0.545172
+pancreas,Linear (T=0),43,0.4276,0.8875,0.8269,0.9574,0.633402
+pancreas,"Prox-KKT (T=4, gamma=0.25)",43,0.5386,0.8733,0.9402,0.9588,0.552271
+pancreas,"Prox-NNLS (T=100, gamma=0.25)",43,0.5359,0.8686,0.939,0.9594,0.548568
+pancreas,"Unanchored (T=4, gamma=0)",43,0.5362,0.8621,0.9388,0.9598,0.547873
+pancreas,"Ordinary NNLS (T=200, gamma=0, no W)",43,0.5341,0.8504,0.94,0.9597,0.545133
+pancreas,Linear (T=0),44,0.424,0.8906,0.8231,0.955,0.634282
+pancreas,"Prox-KKT (T=4, gamma=0.25)",44,0.5398,0.8752,0.9379,0.9585,0.552423
+pancreas,"Prox-NNLS (T=100, gamma=0.25)",44,0.5371,0.8703,0.939,0.9591,0.548706
+pancreas,"Unanchored (T=4, gamma=0)",44,0.5357,0.8634,0.9396,0.9607,0.547981
+pancreas,"Ordinary NNLS (T=200, gamma=0, no W)",44,0.5332,0.8513,0.9397,0.9602,0.545233
+pancreas,Linear (T=0),45,0.4278,0.8907,0.894,0.9557,0.634331
+pancreas,"Prox-KKT (T=4, gamma=0.25)",45,0.5406,0.8756,0.9378,0.9582,0.552305
+pancreas,"Prox-NNLS (T=100, gamma=0.25)",45,0.5376,0.8704,0.9395,0.9594,0.548599
+pancreas,"Unanchored (T=4, gamma=0)",45,0.5364,0.8637,0.9389,0.96,0.547857
+pancreas,"Ordinary NNLS (T=200, gamma=0, no W)",45,0.5346,0.8511,0.9397,0.9601,0.545117
+pancreas,Linear (T=0),46,0.43,0.8912,0.8333,0.9555,0.634529
+pancreas,"Prox-KKT (T=4, gamma=0.25)",46,0.5384,0.8759,0.9375,0.9578,0.552362
+pancreas,"Prox-NNLS (T=100, gamma=0.25)",46,0.5377,0.8709,0.941,0.9586,0.548663
+pancreas,"Unanchored (T=4, gamma=0)",46,0.535,0.8639,0.9388,0.9606,0.547908
+pancreas,"Ordinary NNLS (T=200, gamma=0, no W)",46,0.5332,0.8514,0.9407,0.9598,0.545178
+pancreas,Linear (T=0),47,0.4256,0.8929,0.8442,0.9594,0.633502
+pancreas,"Prox-KKT (T=4, gamma=0.25)",47,0.5418,0.876,0.9381,0.9589,0.552562
+pancreas,"Prox-NNLS (T=100, gamma=0.25)",47,0.5395,0.8711,0.9405,0.9592,0.548824
+pancreas,"Unanchored (T=4, gamma=0)",47,0.5388,0.864,0.9367,0.9604,0.548102
+pancreas,"Ordinary NNLS (T=200, gamma=0, no W)",47,0.5365,0.8519,0.9393,0.9603,0.545332
+pancreas,Linear (T=0),48,0.4277,0.889,0.8799,0.9594,0.634398
+pancreas,"Prox-KKT (T=4, gamma=0.25)",48,0.5398,0.8749,0.938,0.9585,0.552445
+pancreas,"Prox-NNLS (T=100, gamma=0.25)",48,0.5375,0.87,0.9393,0.9594,0.548708
+pancreas,"Unanchored (T=4, gamma=0)",48,0.5373,0.8633,0.9375,0.9599,0.547976
+pancreas,"Ordinary NNLS (T=200, gamma=0, no W)",48,0.5336,0.8511,0.939,0.9599,0.545213
+pancreas,Linear (T=0),49,0.4273,0.8916,0.9001,0.9584,0.634575
+pancreas,"Prox-KKT (T=4, gamma=0.25)",49,0.5396,0.8753,0.9381,0.9585,0.552504
+pancreas,"Prox-NNLS (T=100, gamma=0.25)",49,0.5386,0.8703,0.9388,0.9588,0.54878
+pancreas,"Unanchored (T=4, gamma=0)",49,0.5362,0.8635,0.9385,0.9601,0.548031
+pancreas,"Ordinary NNLS (T=200, gamma=0, no W)",49,0.5336,0.8512,0.9392,0.9595,0.545281
+pancreas,Linear (T=0),50,0.4258,0.8934,0.8967,0.9564,0.632116
+pancreas,"Prox-KKT (T=4, gamma=0.25)",50,0.5392,0.8755,0.9402,0.9583,0.552318
+pancreas,"Prox-NNLS (T=100, gamma=0.25)",50,0.539,0.8705,0.9365,0.9594,0.548589
+pancreas,"Unanchored (T=4, gamma=0)",50,0.5386,0.8637,0.9381,0.9601,0.547929
+pancreas,"Ordinary NNLS (T=200, gamma=0, no W)",50,0.5349,0.8514,0.9405,0.9601,0.545155
+pancreas,Linear (T=0),51,0.4311,0.8939,0.8135,0.9571,0.633958
+pancreas,"Prox-KKT (T=4, gamma=0.25)",51,0.5394,0.8758,0.9393,0.9577,0.552369
+pancreas,"Prox-NNLS (T=100, gamma=0.25)",51,0.5366,0.8707,0.9398,0.959,0.548662
+pancreas,"Unanchored (T=4, gamma=0)",51,0.5354,0.8636,0.9384,0.9604,0.547926
+pancreas,"Ordinary NNLS (T=200, gamma=0, no W)",51,0.5324,0.851,0.9411,0.9595,0.545189
+bonemarrow,Linear (T=0),42,0.3787,0.6874,0.8659,0.968,0.741066
+bonemarrow,"Prox-KKT (T=4, gamma=0.25)",42,0.4572,0.731,0.8645,0.9744,0.688565
+bonemarrow,"Prox-NNLS (T=100, gamma=0.25)",42,0.4567,0.7316,0.8761,0.9741,0.685316
+bonemarrow,"Unanchored (T=4, gamma=0)",42,0.4551,0.7368,0.8697,0.9742,0.685382
+bonemarrow,"Ordinary NNLS (T=200, gamma=0, no W)",42,0.4499,0.7382,0.8652,0.9737,0.682842
+bonemarrow,Linear (T=0),43,0.3787,0.6869,0.8701,0.9694,0.740796
+bonemarrow,"Prox-KKT (T=4, gamma=0.25)",43,0.4588,0.7307,0.8796,0.9746,0.688501
+bonemarrow,"Prox-NNLS (T=100, gamma=0.25)",43,0.4557,0.7311,0.879,0.9744,0.685313
+bonemarrow,"Unanchored (T=4, gamma=0)",43,0.4543,0.7366,0.8745,0.9733,0.685352
+bonemarrow,"Ordinary NNLS (T=200, gamma=0, no W)",43,0.4494,0.7378,0.8486,0.9734,0.682864
+bonemarrow,Linear (T=0),44,0.3749,0.6814,0.8792,0.9676,0.741547
+bonemarrow,"Prox-KKT (T=4, gamma=0.25)",44,0.4576,0.7305,0.879,0.9747,0.688614
+bonemarrow,"Prox-NNLS (T=100, gamma=0.25)",44,0.4564,0.7311,0.8813,0.9744,0.685365
+bonemarrow,"Unanchored (T=4, gamma=0)",44,0.4558,0.7368,0.8741,0.9739,0.685422
+bonemarrow,"Ordinary NNLS (T=200, gamma=0, no W)",44,0.4501,0.7381,0.8559,0.9737,0.682883
+bonemarrow,Linear (T=0),45,0.3796,0.6813,0.8659,0.9679,0.740614
+bonemarrow,"Prox-KKT (T=4, gamma=0.25)",45,0.4566,0.7304,0.8737,0.9745,0.688377
+bonemarrow,"Prox-NNLS (T=100, gamma=0.25)",45,0.4552,0.7309,0.8715,0.9742,0.685215
+bonemarrow,"Unanchored (T=4, gamma=0)",45,0.4544,0.7366,0.8698,0.9734,0.685242
+bonemarrow,"Ordinary NNLS (T=200, gamma=0, no W)",45,0.4497,0.7379,0.8608,0.9733,0.682779
+bonemarrow,Linear (T=0),46,0.373,0.6737,0.8802,0.9686,0.74036
+bonemarrow,"Prox-KKT (T=4, gamma=0.25)",46,0.4586,0.7281,0.8603,0.9742,0.688497
+bonemarrow,"Prox-NNLS (T=100, gamma=0.25)",46,0.4559,0.729,0.8755,0.9745,0.685313
+bonemarrow,"Unanchored (T=4, gamma=0)",46,0.4545,0.735,0.8767,0.9741,0.685368
+bonemarrow,"Ordinary NNLS (T=200, gamma=0, no W)",46,0.449,0.7369,0.8564,0.9733,0.682881
+bonemarrow,Linear (T=0),47,0.3749,0.6756,0.8651,0.9691,0.740861
+bonemarrow,"Prox-KKT (T=4, gamma=0.25)",47,0.4598,0.7277,0.856,0.9744,0.688671
+bonemarrow,"Prox-NNLS (T=100, gamma=0.25)",47,0.4574,0.7287,0.8809,0.9746,0.685365
+bonemarrow,"Unanchored (T=4, gamma=0)",47,0.4555,0.7344,0.8603,0.9742,0.68547
+bonemarrow,"Ordinary NNLS (T=200, gamma=0, no W)",47,0.4519,0.7363,0.8491,0.9737,0.682879
+bonemarrow,Linear (T=0),48,0.3734,0.679,0.8755,0.9681,0.740929
+bonemarrow,"Prox-KKT (T=4, gamma=0.25)",48,0.4593,0.7293,0.8732,0.9742,0.688581
+bonemarrow,"Prox-NNLS (T=100, gamma=0.25)",48,0.4565,0.7298,0.8832,0.9744,0.685345
+bonemarrow,"Unanchored (T=4, gamma=0)",48,0.4568,0.7357,0.8716,0.9741,0.685411
+bonemarrow,"Ordinary NNLS (T=200, gamma=0, no W)",48,0.4502,0.7371,0.8572,0.9734,0.682881
+bonemarrow,Linear (T=0),49,0.3755,0.6716,0.855,0.9696,0.741014
+bonemarrow,"Prox-KKT (T=4, gamma=0.25)",49,0.4593,0.7274,0.8764,0.9743,0.688728
+bonemarrow,"Prox-NNLS (T=100, gamma=0.25)",49,0.4587,0.7285,0.8784,0.9747,0.685438
+bonemarrow,"Unanchored (T=4, gamma=0)",49,0.4563,0.7344,0.854,0.9739,0.685521
+bonemarrow,"Ordinary NNLS (T=200, gamma=0, no W)",49,0.4507,0.7366,0.8629,0.9734,0.682949
+bonemarrow,Linear (T=0),50,0.3784,0.6792,0.8784,0.969,0.741204
+bonemarrow,"Prox-KKT (T=4, gamma=0.25)",50,0.4575,0.7292,0.8579,0.9747,0.68859
+bonemarrow,"Prox-NNLS (T=100, gamma=0.25)",50,0.4569,0.7301,0.8696,0.9739,0.685288
+bonemarrow,"Unanchored (T=4, gamma=0)",50,0.4559,0.7358,0.8657,0.9733,0.685384
+bonemarrow,"Ordinary NNLS (T=200, gamma=0, no W)",50,0.4516,0.7376,0.8566,0.9733,0.682797
+bonemarrow,Linear (T=0),51,0.375,0.6729,0.8656,0.9688,0.741117
+bonemarrow,"Prox-KKT (T=4, gamma=0.25)",51,0.4595,0.7274,0.8608,0.9746,0.688603
+bonemarrow,"Prox-NNLS (T=100, gamma=0.25)",51,0.4578,0.7286,0.8575,0.9745,0.685286
+bonemarrow,"Unanchored (T=4, gamma=0)",51,0.457,0.7343,0.8518,0.9741,0.685391
+bonemarrow,"Ordinary NNLS (T=200, gamma=0, no W)",51,0.4518,0.7365,0.8483,0.9735,0.682792
+sim_realspan_hk,Linear (T=0),100,0.6306,0.7015,0.9679,0.9949,0.726683
+sim_realspan_hk,"Prox-KKT (T=4, gamma=0.25)",100,0.669,0.6818,0.9955,0.9955,0.644509
+sim_realspan_hk,"Prox-NNLS (T=100, gamma=0.25)",100,0.6697,0.6796,0.9949,0.9955,0.642016
+sim_realspan_hk,"Unanchored (T=4, gamma=0)",100,0.671,0.6731,0.995,0.9956,0.640766
+sim_realspan_hk,"Ordinary NNLS (T=200, gamma=0, no W)",100,0.6746,0.6671,0.9951,0.9954,0.638942
+sim_realspan_hk,Linear (T=0),101,0.658,0.7065,0.9814,0.9956,0.678983
+sim_realspan_hk,"Prox-KKT (T=4, gamma=0.25)",101,0.6839,0.6888,0.9831,0.9959,0.611849
+sim_realspan_hk,"Prox-NNLS (T=100, gamma=0.25)",101,0.6849,0.6871,0.9823,0.9959,0.609561
+sim_realspan_hk,"Unanchored (T=4, gamma=0)",101,0.6825,0.6817,0.9971,0.9959,0.608876
+sim_realspan_hk,"Ordinary NNLS (T=200, gamma=0, no W)",101,0.6846,0.6768,0.9968,0.9958,0.607139
+sim_realspan_hk,Linear (T=0),102,0.6702,0.7102,0.9693,0.995,0.706066
+sim_realspan_hk,"Prox-KKT (T=4, gamma=0.25)",102,0.6977,0.6885,0.9852,0.9953,0.634732
+sim_realspan_hk,"Prox-NNLS (T=100, gamma=0.25)",102,0.6987,0.6866,0.9857,0.9957,0.632393
+sim_realspan_hk,"Unanchored (T=4, gamma=0)",102,0.6966,0.6803,0.9869,0.9953,0.631404
+sim_realspan_hk,"Ordinary NNLS (T=200, gamma=0, no W)",102,0.6981,0.675,0.9851,0.9956,0.629661
+sim_realspan_hk,Linear (T=0),103,0.6543,0.7029,0.9946,0.9946,0.691496
+sim_realspan_hk,"Prox-KKT (T=4, gamma=0.25)",103,0.6862,0.6835,0.9958,0.9948,0.623486
+sim_realspan_hk,"Prox-NNLS (T=100, gamma=0.25)",103,0.688,0.6821,0.9962,0.995,0.621093
+sim_realspan_hk,"Unanchored (T=4, gamma=0)",103,0.6873,0.676,0.9962,0.9947,0.620226
+sim_realspan_hk,"Ordinary NNLS (T=200, gamma=0, no W)",103,0.6889,0.6715,0.9958,0.9947,0.618419
+sim_realspan_hk,Linear (T=0),104,0.6618,0.7056,0.9789,0.997,0.713259
+sim_realspan_hk,"Prox-KKT (T=4, gamma=0.25)",104,0.6968,0.6865,0.9825,0.9971,0.64287
+sim_realspan_hk,"Prox-NNLS (T=100, gamma=0.25)",104,0.6956,0.6847,0.9837,0.9972,0.640679
+sim_realspan_hk,"Unanchored (T=4, gamma=0)",104,0.6972,0.679,0.9825,0.997,0.639852
+sim_realspan_hk,"Ordinary NNLS (T=200, gamma=0, no W)",104,0.6989,0.6742,0.9822,0.9971,0.638233
+sim_realspan_hk,Linear (T=0),105,0.657,0.6978,0.9624,0.9955,0.689065
+sim_realspan_hk,"Prox-KKT (T=4, gamma=0.25)",105,0.6836,0.6861,0.9797,0.9959,0.623881
+sim_realspan_hk,"Prox-NNLS (T=100, gamma=0.25)",105,0.6813,0.6851,0.9792,0.996,0.621573
+sim_realspan_hk,"Unanchored (T=4, gamma=0)",105,0.6827,0.6797,0.9955,0.9958,0.620821
+sim_realspan_hk,"Ordinary NNLS (T=200, gamma=0, no W)",105,0.683,0.6759,0.9791,0.996,0.619072
+sim_realspan_hk,Linear (T=0),106,0.6577,0.7032,0.9663,0.9956,0.704796
+sim_realspan_hk,"Prox-KKT (T=4, gamma=0.25)",106,0.6863,0.6881,0.9779,0.9958,0.634315
+sim_realspan_hk,"Prox-NNLS (T=100, gamma=0.25)",106,0.6853,0.6867,0.974,0.9958,0.632072
+sim_realspan_hk,"Unanchored (T=4, gamma=0)",106,0.6848,0.6806,0.978,0.9958,0.631054
+sim_realspan_hk,"Ordinary NNLS (T=200, gamma=0, no W)",106,0.6873,0.6758,0.9745,0.9955,0.629397
+sim_realspan_hk,Linear (T=0),107,0.6611,0.7161,0.9665,0.9962,0.693258
+sim_realspan_hk,"Prox-KKT (T=4, gamma=0.25)",107,0.6912,0.6958,0.9793,0.9961,0.621757
+sim_realspan_hk,"Prox-NNLS (T=100, gamma=0.25)",107,0.6915,0.694,0.9796,0.9962,0.619404
+sim_realspan_hk,"Unanchored (T=4, gamma=0)",107,0.6909,0.6882,0.9793,0.9961,0.618491
+sim_realspan_hk,"Ordinary NNLS (T=200, gamma=0, no W)",107,0.6945,0.6831,0.9796,0.9962,0.616726
+sim_realspan_hk,Linear (T=0),108,0.6386,0.7148,0.9641,0.9955,0.701965
+sim_realspan_hk,"Prox-KKT (T=4, gamma=0.25)",108,0.6781,0.6904,0.9663,0.9957,0.631312
+sim_realspan_hk,"Prox-NNLS (T=100, gamma=0.25)",108,0.6794,0.6889,0.9715,0.9955,0.629007
+sim_realspan_hk,"Unanchored (T=4, gamma=0)",108,0.6773,0.6817,0.9955,0.9956,0.627988
+sim_realspan_hk,"Ordinary NNLS (T=200, gamma=0, no W)",108,0.682,0.6769,0.9953,0.9953,0.626274
+sim_realspan_hk,Linear (T=0),109,0.6474,0.7097,0.9486,0.9958,0.703888
+sim_realspan_hk,"Prox-KKT (T=4, gamma=0.25)",109,0.6772,0.6882,0.993,0.9959,0.636557
+sim_realspan_hk,"Prox-NNLS (T=100, gamma=0.25)",109,0.6769,0.6868,0.9936,0.9958,0.634383
+sim_realspan_hk,"Unanchored (T=4, gamma=0)",109,0.6762,0.6803,0.9938,0.996,0.633484
+sim_realspan_hk,"Ordinary NNLS (T=200, gamma=0, no W)",109,0.6784,0.6759,0.9935,0.9959,0.631879

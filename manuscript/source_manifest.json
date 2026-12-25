@@ -1,0 +1,577 @@
+{
+  "schema_version": "1.0",
+  "sources": [
+    {
+      "evidence_id": "E001",
+      "source_type": "journal_article",
+      "title": "Identifying gene expression programs of cell-type identity and cellular activity with single-cell RNA-Seq",
+      "authors": ["Dylan Kotliar", "Adrian Veres", "M. Aurel Nagy", "Shervin Tabrizi", "Eran Hodis", "Douglas A. Melton"],
+      "year": 2019,
+      "identifiers": {
+        "doi": "10.7554/elife.43803",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2958554910"
+      },
+      "locator": "eLife 2019; cNMF consensus NMF formulation & variance-scaled spectra",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E002",
+      "source_type": "journal_article",
+      "title": "De novo gene signature identification from single-cell RNA-seq with hierarchical Poisson factorization",
+      "authors": ["Hanna Mendes Levitin", "Jinzhou Yuan", "Yim Ling Cheng", "Francisco J. R. Ruiz", "Erin C. Bush", "Jeffrey N. Bruce"],
+      "year": 2019,
+      "identifiers": {
+        "doi": "10.15252/msb.20188557",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2950640959"
+      },
+      "locator": "Molecular Systems Biology 2019; scHPF Gamma-Poisson CAVI & gene/cell scores",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E003",
+      "source_type": "journal_article",
+      "title": "scPNMF: sparse gene encoding of single cells to facilitate gene selection for targeted gene profiling",
+      "authors": ["Dongyuan Song", "Kexin Li", "Zachary Hemminger", "Roy Wollman", "Jingyi Jessica Li"],
+      "year": 2021,
+      "identifiers": {
+        "doi": "10.1093/bioinformatics/btab273",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W3178152900"
+      },
+      "locator": "Bioinformatics 2021; Euclidean projective NMF Step 1 (W = H^T)",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E004",
+      "source_type": "journal_article",
+      "title": "Graph Regularized Nonnegative Matrix Factorization for Data Representation",
+      "authors": ["Deng Cai", "Xiaofei He", "Jiawei Han", "Thomas S. Huang"],
+      "year": 2010,
+      "identifiers": {
+        "doi": "10.1109/tpami.2010.231",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2108119513"
+      },
+      "locator": "IEEE TPAMI 2010 (print issue 2011); transductive graph-Laplacian NMF",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E005",
+      "source_type": "journal_article",
+      "title": "Interpretable factor models of single-cell RNA-seq via variational autoencoders",
+      "authors": ["Valentine Svensson", "Adam Gayoso", "Nir Yosef", "Lior S. Pachter"],
+      "year": 2020,
+      "identifiers": {
+        "doi": "10.1093/bioinformatics/btaa169",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W3012280517"
+      },
+      "locator": "Bioinformatics 2020; LDVAE linearly decoded negative-binomial VAE",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E006",
+      "source_type": "journal_article",
+      "title": "Learning the parts of objects by non-negative matrix factorization",
+      "authors": ["Daniel D. Lee", "H. Sebastian Seung"],
+      "year": 1999,
+      "identifiers": {
+        "doi": "10.1038/44565",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W1902027874"
+      },
+      "locator": "Nature 1999; additive parts-based non-negative representation",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E007",
+      "source_type": "conference_paper",
+      "title": "Algorithms for Non-negative Matrix Factorization",
+      "authors": ["Daniel D. Lee", "H. Sebastian Seung"],
+      "year": 2000,
+      "identifiers": {
+        "doi": "",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2135029798"
+      },
+      "locator": "NeurIPS 2000; auxiliary-function proof for quadratic multiplicative updates",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E008",
+      "source_type": "journal_article",
+      "title": "SVD based initialization: A head start for nonnegative matrix factorization",
+      "authors": ["Christos Boutsidis", "Efstratios Gallopoulos"],
+      "year": 2007,
+      "identifiers": {
+        "doi": "10.1016/j.patcog.2007.09.010",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2015583498"
+      },
+      "locator": "Pattern Recognition 2007 (print 2008); deterministic NNDSVD initialization",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E009",
+      "source_type": "journal_article",
+      "title": "Linear and Nonlinear Projective Nonnegative Matrix Factorization",
+      "authors": ["Zhirong Yang", "Erkki Oja"],
+      "year": 2010,
+      "identifiers": {
+        "doi": "10.1109/tnn.2010.2041361",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2145725490"
+      },
+      "locator": "IEEE Trans Neural Networks 2010; projective orthogonal NMF update",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E010",
+      "source_type": "conference_paper",
+      "title": "Learning Fast Approximations of Sparse Coding",
+      "authors": ["Karol Gregor", "Yann LeCun"],
+      "year": 2010,
+      "identifiers": {
+        "doi": "",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2118103795"
+      },
+      "locator": "ICML 2010; LISTA differentiable unrolled iterative solver foundation",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E011",
+      "source_type": "journal_article",
+      "title": "Algorithm Unrolling: Interpretable, Efficient Deep Learning for Signal and Image Processing",
+      "authors": ["Vishal Monga", "Yuelong Li", "Yonina C. Eldar"],
+      "year": 2021,
+      "identifiers": {
+        "doi": "10.1109/msp.2020.3016905",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2995038946"
+      },
+      "locator": "IEEE Signal Processing Magazine 2021; algorithm unrolling survey & theory",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E012",
+      "source_type": "journal_article",
+      "title": "Supervised discovery of interpretable gene programs from single-cell data",
+      "authors": ["Russell Kunes", "Thomas Walle", "Max Land", "Tal Nawy", "Dana Pe'er"],
+      "year": 2023,
+      "identifiers": {
+        "doi": "10.1038/s41587-023-01940-3",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W4386923889"
+      },
+      "locator": "Nature Biotechnology 2023 (print 2024); Spectra prior-guided gene programs",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E013",
+      "source_type": "journal_article",
+      "title": "Reproducible single-cell annotation of programs underlying T cell subsets, activation states and functions",
+      "authors": ["Dylan Kotliar", "Michelle L. Curtis", "Ryan Agnew", "Kathryn Weinand", "Aparna Nathan", "Yuriy Baglaenko"],
+      "year": 2025,
+      "identifiers": {
+        "doi": "10.1038/s41592-025-02793-1",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W4413941216"
+      },
+      "locator": "Nature Methods 2025; starCAT NNLS reference-program query annotation",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E014",
+      "source_type": "journal_article",
+      "title": "Mapping single-cell data to reference atlases by transfer learning",
+      "authors": ["Mohammad Lotfollahi", "Mohsen Naghipourfar", "Malte D. Luecken", "Matin Khajavi", "Maren Büttner", "Marco Wagenstetter"],
+      "year": 2021,
+      "identifiers": {
+        "doi": "10.1038/s41587-021-01001-7",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W3196650609"
+      },
+      "locator": "Nature Biotechnology 2021 (print 2022); scArches query-to-reference transfer",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E015",
+      "source_type": "journal_article",
+      "title": "A Python library for probabilistic analysis of single-cell omics data",
+      "authors": ["Adam Gayoso", "Romain Lopez", "Galen Xing", "Pierre Boyeau", "Valeh Valiollah Pour Amiri", "Justin Hong"],
+      "year": 2022,
+      "identifiers": {
+        "doi": "10.1038/s41587-021-01206-w",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W4210587306"
+      },
+      "locator": "Nature Biotechnology 2022; scvi-tools reference LinearSCVI implementation",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E016",
+      "source_type": "journal_article",
+      "title": "Transcriptional Heterogeneity and Lineage Commitment in Myeloid Progenitors",
+      "authors": ["Franziska Paul", "Ya'ara Arkin", "Amir Giladi", "Diego Adhemar Jaitin", "Ephraim Kenigsberg", "Hadas Keren-Shaul"],
+      "year": 2015,
+      "identifiers": {
+        "doi": "10.1016/j.cell.2015.11.013",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2177432730"
+      },
+      "locator": "Cell 2015; Paul15 mouse myeloid/erythroid hematopoiesis dataset",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E017",
+      "source_type": "journal_article",
+      "title": "Comprehensive single cell mRNA profiling reveals a detailed roadmap for pancreatic endocrinogenesis",
+      "authors": ["Aimée Bastidas-Ponce", "Sophie Tritschler", "Leander Dony", "Katharina Scheibner", "Marta Tarquis-Medina", "Ciro Salinno"],
+      "year": 2019,
+      "identifiers": {
+        "doi": "10.1242/dev.173849",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2948300330"
+      },
+      "locator": "Development 2019; Pancreas E15.5 endocrinogenesis dataset",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E018",
+      "source_type": "journal_article",
+      "title": "Generalizing RNA velocity to transient cell states through dynamical modeling",
+      "authors": ["Volker Bergen", "Marius Lange", "Stefan Peidli", "F. Alexander Wolf", "Fabian Joachim Theis"],
+      "year": 2020,
+      "identifiers": {
+        "doi": "10.1038/s41587-020-0591-3",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W3047141442"
+      },
+      "locator": "Nature Biotechnology 2020; scVelo curated endocrinogenesis_day15.h5ad distribution",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E019",
+      "source_type": "journal_article",
+      "title": "Characterization of cell fate probabilities in single-cell data with Palantir",
+      "authors": ["Manu N. Setty", "Vaidotas Kiseliovas", "Jacob Levine", "Adam Gayoso", "Linas Mažutis", "Dana Pe'er"],
+      "year": 2019,
+      "identifiers": {
+        "doi": "10.1038/s41587-019-0068-4",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2925075625"
+      },
+      "locator": "Nature Biotechnology 2019; human CD34+ bone marrow dataset & Palantir pseudotime/diff-potential",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E020",
+      "source_type": "journal_article",
+      "title": "Multiplexed droplet single-cell RNA-sequencing using natural genetic variation",
+      "authors": ["Hyun Min Kang", "Meena Subramaniam", "Sasha Targ", "Michelle Ly Thai Nguyen", "Lenka Maliskova", "Elizabeth E. McCarthy"],
+      "year": 2017,
+      "identifiers": {
+        "doi": "10.1038/nbt.4042",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2774307122"
+      },
+      "locator": "Nature Biotechnology 2017 (print Jan 2018); GSE96583 PBMC Ctrl vs IFN-beta multi-donor study",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E021",
+      "source_type": "journal_article",
+      "title": "Massively parallel digital transcriptional profiling of single cells",
+      "authors": ["Grace X. Y. Zheng", "Jessica M. Terry", "Phillip Belgrader", "Paul Ryvkin", "Zachary Bent", "Ryan Wilson"],
+      "year": 2017,
+      "identifiers": {
+        "doi": "10.1038/ncomms14049",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2951506174"
+      },
+      "locator": "Nature Communications 2017; 10x Genomics Fresh 68k PBMC atlas",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E022",
+      "source_type": "journal_article",
+      "title": "Expanding the coverage of regulons from high-confidence prior knowledge for accurate estimation of transcription factor activities",
+      "authors": ["Sophia Müller-Dott", "Eirini Tsirvouli", "Miguél Vázquez", "Ricardo Omar Ramirez Flores", "Pau Badia-i-Mompel", "Robin Fallegger"],
+      "year": 2023,
+      "identifiers": {
+        "doi": "10.1093/nar/gkad841",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W4387661643"
+      },
+      "locator": "Nucleic Acids Research 2023; CollecTRI human TF-target regulon prior database",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E023",
+      "source_type": "journal_article",
+      "title": "The Molecular Signatures Database Hallmark Gene Set Collection",
+      "authors": ["Arthur Liberzon", "Chet Birger", "Helga Thorvaldsdóttir", "Mahmoud Ghandi", "Jill P. Mesirov", "Pablo Tamayo"],
+      "year": 2015,
+      "identifiers": {
+        "doi": "10.1016/j.cels.2015.12.004",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2214074259"
+      },
+      "locator": "Cell Systems 2015; MSigDB Hallmark curated gene set library",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E024",
+      "source_type": "journal_article",
+      "title": "Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing",
+      "authors": ["Yoav Benjamini", "Yosef Hochberg"],
+      "year": 1995,
+      "identifiers": {
+        "doi": "10.1111/j.2517-6161.1995.tb02031.x",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2110065044"
+      },
+      "locator": "JRSS-B 1995; Benjamini-Hochberg false discovery rate procedure",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E025",
+      "source_type": "journal_article",
+      "title": "SCANPY: large-scale single-cell gene expression data analysis",
+      "authors": ["F. Alexander Wolf", "Philipp Angerer", "Fabian Joachim Theis"],
+      "year": 2018,
+      "identifiers": {
+        "doi": "10.1186/s13059-017-1382-0",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2800392236"
+      },
+      "locator": "Genome Biology 2018; Scanpy AnnData scRNA-seq analysis ecosystem",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-24"
+      }
+    },
+    {
+      "evidence_id": "E026",
+      "source_type": "dataset",
+      "title": "NCBI GEO Series GSE96583: Multiplexed droplet single-cell RNA-sequencing using natural genetic variation (Batch 2 GSM2560248 & GSM2560249)",
+      "authors": ["Hyun Min Kang", "Chun Jimmie Ye"],
+      "year": 2018,
+      "identifiers": {
+        "doi": "",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE96583"
+      },
+      "locator": "GSE96583 batch2 raw counts (35,635 genes, 24,673 singlets); SHA-256 recorded in data/kang2018_donor_strict/manifest.json",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "Direct NCBI GEO FTP download and SHA-256 verification",
+        "verified_on": "2026-12-24"
+      }
+    }
+  ]
+}

@@ -2,12 +2,15 @@
   "pancreas": {
     "metrics": {
       "scManifold-NMF": {
-        "knn_pres": 0.5396,
-        "geodesic_r": 0.8753,
-        "c_dpt_rho": 0.9403,
-        "offdiag_cos": 0.1372,
+        "knn_pres": 0.5394,
+        "geodesic_r": 0.8752,
+        "c_dpt_rho": 0.9401,
+        "offdiag_cos": 0.1376,
         "hk_contam_ge4": 0,
-        "ora_uniq": 360
+        "ora_uniq": 358,
+        "ora_fix_uniq": 206,
+        "ora_strict_uniq": 206,
+        "ora_theme_uniq": 41
       },
       "cNMF": {
         "knn_pres": 0.4332,
@@ -15,15 +18,21 @@
         "c_dpt_rho": 0.9514,
         "offdiag_cos": 0.2088,
         "hk_contam_ge4": 4,
-        "ora_uniq": 188
+        "ora_uniq": 188,
+        "ora_fix_uniq": 76,
+        "ora_strict_uniq": 76,
+        "ora_theme_uniq": 22
       },
       "scHPF": {
-        "knn_pres": 0.3858,
-        "geodesic_r": 0.6816,
-        "c_dpt_rho": 0.9277,
-        "offdiag_cos": 0.1756,
+        "knn_pres": 0.3826,
+        "geodesic_r": 0.6847,
+        "c_dpt_rho": 0.9075,
+        "offdiag_cos": 0.1759,
         "hk_contam_ge4": 4,
-        "ora_uniq": 104
+        "ora_uniq": 132,
+        "ora_fix_uniq": 43,
+        "ora_strict_uniq": 43,
+        "ora_theme_uniq": 20
       },
       "scPNMF": {
         "knn_pres": 0.3959,
@@ -31,7 +40,10 @@
         "c_dpt_rho": 0.9282,
         "offdiag_cos": 0.0441,
         "hk_contam_ge4": 0,
-        "ora_uniq": 313
+        "ora_uniq": 313,
+        "ora_fix_uniq": 168,
+        "ora_strict_uniq": 168,
+        "ora_theme_uniq": 31
       },
       "GNMF": {
         "knn_pres": 0.526,
@@ -39,7 +51,10 @@
         "c_dpt_rho": 0.937,
         "offdiag_cos": 0.1833,
         "hk_contam_ge4": 0,
-        "ora_uniq": 350
+        "ora_uniq": 350,
+        "ora_fix_uniq": 228,
+        "ora_strict_uniq": 228,
+        "ora_theme_uniq": 46
       },
       "NMF-CD": {
         "knn_pres": 0.5636,
@@ -47,7 +62,21 @@
         "c_dpt_rho": 0.916,
         "offdiag_cos": 0.519,
         "hk_contam_ge4": 4,
-        "ora_uniq": 332
+        "ora_uniq": 332,
+        "ora_fix_uniq": 226,
+        "ora_strict_uniq": 226,
+        "ora_theme_uniq": 45
+      },
+      "LDVAE": {
+        "knn_pres": 0.5793,
+        "geodesic_r": 0.7981,
+        "c_dpt_rho": 0.9337,
+        "offdiag_cos": 0.3807,
+        "hk_contam_ge4": 0,
+        "ora_uniq": 207,
+        "ora_fix_uniq": 97,
+        "ora_strict_uniq": 97,
+        "ora_theme_uniq": 21
       }
     },
     "basal_top10": [
@@ -59,71 +88,179 @@
       "Ybx1",
       "Pnliprp1",
       "Npm1",
-      "Rpl12",
-      "Sec61b"
+      "Sec61b",
+      "Rpl12"
     ]
   },
   "kang2018_donor": {
     "metrics": {
       "scManifold-NMF": {
         "ifn_program": "P1",
-        "ifn_auc": 0.9986,
-        "ifn_ct_eta2": 0.0718,
-        "knn_pres": 0.3769,
-        "geodesic_r": 0.7717,
-        "offdiag_cos": 0.0789,
+        "ifn_auc": 0.9985,
+        "ifn_ct_eta2": 0.0685,
+        "ifn_ct_eta2_raw": 0.0685,
+        "per_donor": {
+          "101": {
+            "ifn_auc": 0.9985,
+            "ifn_ct_eta2": 0.0829
+          },
+          "107": {
+            "ifn_auc": 0.9985,
+            "ifn_ct_eta2": 0.0535
+          }
+        },
+        "knn_pres": 0.3671,
+        "geodesic_r": 0.7805,
+        "offdiag_cos": 0.0715,
         "hk_contam_ge4": 0,
-        "ora_uniq": 286
+        "ora_uniq": 302,
+        "ora_fix_uniq": 141,
+        "ora_strict_uniq": 141,
+        "ora_theme_uniq": 55
       },
       "cNMF": {
         "ifn_program": "P1",
-        "ifn_auc": 0.9654,
-        "ifn_ct_eta2": 0.634,
-        "knn_pres": 0.1902,
-        "geodesic_r": 0.6195,
-        "offdiag_cos": 0.3557,
+        "ifn_auc": 0.9752,
+        "ifn_ct_eta2": 0.1417,
+        "ifn_ct_eta2_raw": 0.638,
+        "per_donor": {
+          "101": {
+            "ifn_auc": 0.9751,
+            "ifn_ct_eta2": 0.1571
+          },
+          "107": {
+            "ifn_auc": 0.9756,
+            "ifn_ct_eta2": 0.1061
+          }
+        },
+        "knn_pres": 0.1929,
+        "geodesic_r": 0.5997,
+        "offdiag_cos": 0.3625,
         "hk_contam_ge4": 0,
-        "ora_uniq": 398
+        "ora_uniq": 327,
+        "ora_fix_uniq": 197,
+        "ora_strict_uniq": 197,
+        "ora_theme_uniq": 67
       },
       "scHPF": {
-        "ifn_program": "P8",
-        "ifn_auc": 0.9984,
-        "ifn_ct_eta2": 0.564,
-        "knn_pres": 0.1892,
-        "geodesic_r": 0.6091,
-        "offdiag_cos": 0.1702,
+        "ifn_program": "P10",
+        "ifn_auc": 0.9719,
+        "ifn_ct_eta2": 0.5178,
+        "ifn_ct_eta2_raw": 0.3244,
+        "per_donor": {
+          "101": {
+            "ifn_auc": 0.9703,
+            "ifn_ct_eta2": 0.5323
+          },
+          "107": {
+            "ifn_auc": 0.975,
+            "ifn_ct_eta2": 0.5039
+          }
+        },
+        "knn_pres": 0.1922,
+        "geodesic_r": 0.6367,
+        "offdiag_cos": 0.1438,
         "hk_contam_ge4": 0,
-        "ora_uniq": 292
+        "ora_uniq": 275,
+        "ora_fix_uniq": 127,
+        "ora_strict_uniq": 127,
+        "ora_theme_uniq": 60
       },
       "scPNMF": {
         "ifn_program": "P2",
         "ifn_auc": 0.9978,
-        "ifn_ct_eta2": 0.222,
-        "knn_pres": 0.336,
-        "geodesic_r": 0.7889,
-        "offdiag_cos": 0.0192,
+        "ifn_ct_eta2": 0.2216,
+        "ifn_ct_eta2_raw": 0.2216,
+        "per_donor": {
+          "101": {
+            "ifn_auc": 0.9978,
+            "ifn_ct_eta2": 0.2253
+          },
+          "107": {
+            "ifn_auc": 0.9976,
+            "ifn_ct_eta2": 0.228
+          }
+        },
+        "knn_pres": 0.3472,
+        "geodesic_r": 0.7802,
+        "offdiag_cos": 0.0202,
         "hk_contam_ge4": 0,
-        "ora_uniq": 261
+        "ora_uniq": 285,
+        "ora_fix_uniq": 139,
+        "ora_strict_uniq": 139,
+        "ora_theme_uniq": 54
       },
       "GNMF": {
         "ifn_program": "P2",
         "ifn_auc": 0.9988,
-        "ifn_ct_eta2": 0.0552,
-        "knn_pres": 0.3637,
-        "geodesic_r": 0.7799,
-        "offdiag_cos": 0.1111,
+        "ifn_ct_eta2": 0.0548,
+        "ifn_ct_eta2_raw": 0.0548,
+        "per_donor": {
+          "101": {
+            "ifn_auc": 0.9986,
+            "ifn_ct_eta2": 0.0671
+          },
+          "107": {
+            "ifn_auc": 0.999,
+            "ifn_ct_eta2": 0.044
+          }
+        },
+        "knn_pres": 0.3685,
+        "geodesic_r": 0.7897,
+        "offdiag_cos": 0.1129,
         "hk_contam_ge4": 0,
-        "ora_uniq": 288
+        "ora_uniq": 297,
+        "ora_fix_uniq": 136,
+        "ora_strict_uniq": 136,
+        "ora_theme_uniq": 56
       },
       "NMF-CD": {
         "ifn_program": "P2",
-        "ifn_auc": 0.9842,
-        "ifn_ct_eta2": 0.634,
-        "knn_pres": 0.3636,
-        "geodesic_r": 0.7676,
-        "offdiag_cos": 0.22,
+        "ifn_auc": 0.9852,
+        "ifn_ct_eta2": 0.6301,
+        "ifn_ct_eta2_raw": 0.6301,
+        "per_donor": {
+          "101": {
+            "ifn_auc": 0.9874,
+            "ifn_ct_eta2": 0.6105
+          },
+          "107": {
+            "ifn_auc": 0.9804,
+            "ifn_ct_eta2": 0.6691
+          }
+        },
+        "knn_pres": 0.3638,
+        "geodesic_r": 0.7787,
+        "offdiag_cos": 0.2263,
         "hk_contam_ge4": 0,
-        "ora_uniq": 321
+        "ora_uniq": 278,
+        "ora_fix_uniq": 137,
+        "ora_strict_uniq": 137,
+        "ora_theme_uniq": 60
+      },
+      "LDVAE": {
+        "ifn_program": "P7",
+        "ifn_auc": 0.9247,
+        "ifn_ct_eta2": 0.7986,
+        "ifn_ct_eta2_raw": 0.7986,
+        "per_donor": {
+          "101": {
+            "ifn_auc": 0.9191,
+            "ifn_ct_eta2": 0.7908
+          },
+          "107": {
+            "ifn_auc": 0.9382,
+            "ifn_ct_eta2": 0.8181
+          }
+        },
+        "knn_pres": 0.304,
+        "geodesic_r": 0.5551,
+        "offdiag_cos": 0.2674,
+        "hk_contam_ge4": 0,
+        "ora_uniq": 231,
+        "ora_fix_uniq": 123,
+        "ora_strict_uniq": 123,
+        "ora_theme_uniq": 33
       }
     }
   }

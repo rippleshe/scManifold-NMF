@@ -38,12 +38,14 @@ from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos, 
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
+    fit_ldvae_baseline,
     fit_nmf_cd_baseline,
     fit_pca_baseline,
     fit_schpf_baseline,
     fit_scpnmf_baseline,
     infer_cnmf_oos,
     infer_gnmf_oos,
+    infer_ldvae_oos,
     infer_nmf_cd_oos,
     infer_pca_oos,
     infer_schpf_oos,
@@ -51,6 +53,7 @@ from benchmarks.baselines import (
 )
 from benchmarks.data import generate_manifold_sim, load_real_dataset
 from benchmarks.metrics import (
+    bootstrap_r2_and_paired_wilcoxon,
     cosine_matrix,
     evaluate_manifold_geometry,
     evaluate_oos_manifold_transfer,
@@ -87,6 +90,9 @@ def _fit_infer_method(mname: str, x_tr, x_te, cnt_tr, cnt_te, k: int, seed: int,
     if mname == "NMF-CD":
         fit = fit_nmf_cd_baseline(x_tr, latent_dim=k, seed=seed)
         return fit, infer_nmf_cd_oos(fit, x_te), False
+    if mname == "LDVAE":
+        fit = fit_ldvae_baseline(cnt_tr, latent_dim=k, max_epochs=250, batch_size=256, seed=seed, device=DEV)
+        return fit, infer_ldvae_oos(fit, cnt_te), True
     if mname == "PCA":
         fit = fit_pca_baseline(x_tr, latent_dim=k, seed=seed)
         return fit, infer_pca_oos(fit, x_te), True
@@ -145,8 +151,14 @@ def run_hyperparam_sensitivity() -> pd.DataFrame:
                     o = evaluate_oos_manifold_transfer(c_tr_r, c_te_r, t_tr=t_tr, t_te=t_te, y_tr=y_tr, y_te=y_te)
                     hi = h_intrinsic_summary(fit["h_bar"], ds["gene_names"])
                     hk = strict_hk_audit(fit["h_bar"], ds["gene_names"], b_basal=fit.get("b_basal"))
-                    ora = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05)
-                    cache[key] = {**g, **o, **hi, **hk, **ora, "train_s": fit["elapsed_seconds"]}
+                    ora = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, fixed_denom=False)
+                    ora_fix = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, fixed_denom=True)
+                    cache[key] = {
+                        **g, **o, **hi, **hk, **ora,
+                        "ora_fix_uniq": ora_fix["ora_uniq"],
+                        "ora_fix_dup": ora_fix["ora_dup"],
+                        "train_s": fit["elapsed_seconds"],
+                    }
                 rows.append({
                     "dataset": rnm,
                     "param": pname,
@@ -192,6 +204,7 @@ def run_kplus1_fairness_audit() -> pd.DataFrame:
                 "offdiag_cos": float("nan"),
                 "hk_contam_ge4": float("nan"),
                 "ora_uniq": float("nan"),
+                "ora_fix_uniq": float("nan"),
                 "cos_mean": syn["cos_mean"],
                 "cos_min": syn["cos_min"],
                 "collapsed": syn["collapsed"],
@@ -224,7 +237,8 @@ def run_kplus1_fairness_audit() -> pd.DataFrame:
                 g = evaluate_manifold_geometry(c_te_r, z_te, t_ref=t_te, labels_ref=y_te, seed=sd)
                 hi = h_intrinsic_summary(fit["h_bar"], ds["gene_names"])
                 hk = strict_hk_audit(fit["h_bar"], ds["gene_names"], b_basal=fit.get("b_basal"))
-                ora = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05)
+                ora = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, fixed_denom=False)
+                ora_fix = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, fixed_denom=True)
                 raw_rows.append({
                     "dataset": rnm,
                     "model": f"{mname} (K)" if mname == "scManifold-NMF" else f"{mname} (K+1)",
@@ -235,6 +249,7 @@ def run_kplus1_fairness_audit() -> pd.DataFrame:
                     "offdiag_cos": hi["offdiag_cos"],
                     "hk_contam_ge4": hk["hk_contam_ge4"],
                     "ora_uniq": ora["ora_uniq"],
+                    "ora_fix_uniq": ora_fix["ora_uniq"],
                     "cos_mean": float("nan"),
                     "cos_min": float("nan"),
                     "collapsed": float("nan"),
@@ -255,10 +270,10 @@ def run_kplus1_fairness_audit() -> pd.DataFrame:
 
 
 # =============================================================================
-# 3. PCA-Free Biological Validation: Pancreas Cell-Cycle S_score & G2M_score R^2
+# 3. PCA-Free Biological Validation: Pancreas Cell-Cycle & BoneMarrow Palantir + Paired Stats
 # =============================================================================
 def run_pancreas_cellcycle_validation() -> pd.DataFrame:
-    print("\n=== [Audit 3/3] PCA-Free Pancreas Cell-Cycle OOS Validation (S_score & G2M_score, 3 seeds) ===", flush=True)
+    print("\n=== [Audit 3/4] PCA-Free Pancreas Cell-Cycle OOS Validation (S_score & G2M_score, 3 seeds + Paired Stats) ===", flush=True)
     ds = load_real_dataset("pancreas", load_counts=True)
     tr, te = ds["split"] == "train", ds["split"] == "test"
     x_tr, x_te = ds["x_log1p"][tr], ds["x_log1p"][te]
@@ -270,8 +285,11 @@ def run_pancreas_cellcycle_validation() -> pd.DataFrame:
     g2m_te = ds["labels_df"]["G2M_score"].values[te].astype(np.float32)
     bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
-    models = ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD", "PCA")
+    models = ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD", "LDVAE", "PCA")
     rows = []
+    s_preds_s42: dict[str, np.ndarray] = {}
+    g2m_preds_s42: dict[str, np.ndarray] = {}
+
     for sd in (42, 43, 44):
         for mname in models:
             fit, inf, is_unc = _fit_infer_method(mname, x_tr, x_te, cnt_tr, cnt_te, k=10, seed=sd, bnd=bnd)
@@ -283,6 +301,9 @@ def run_pancreas_cellcycle_validation() -> pd.DataFrame:
             _, idx = nn.kneighbors(c_te_r)
             s_pred = s_tr[idx].mean(axis=1)
             g2m_pred = g2m_tr[idx].mean(axis=1)
+            if sd == 42:
+                s_preds_s42[mname] = s_pred
+                g2m_preds_s42[mname] = g2m_pred
             s_r2 = 1.0 - float(np.mean((s_te - s_pred) ** 2) / max(np.var(s_te), 1e-10))
             g2m_r2 = 1.0 - float(np.mean((g2m_te - g2m_pred) ** 2) / max(np.var(g2m_te), 1e-10))
             s_rho = float(spearmanr(s_te, s_pred).statistic)
@@ -302,11 +323,56 @@ def run_pancreas_cellcycle_validation() -> pd.DataFrame:
     summ = df.groupby(["dataset", "model"], sort=False)[["cycle_s_r2", "cycle_g2m_r2", "cycle_s_rho", "cycle_g2m_rho"]].mean().reset_index()
     summ.to_csv(OUT_DIR / "pancreas_cellcycle_r2.csv", index=False, encoding="utf-8-sig")
     print(summ.round(4).to_string(index=False))
+
+    # Paired per-cell bootstrap 95% CI & Wilcoxon test on Pancreas S/G2M + BoneMarrow Palantir (seed 42)
+    stat_rows: list[dict] = []
+    for target_lbl, y_vec, p_dict in (
+        ("pancreas:S_score", s_te, s_preds_s42),
+        ("pancreas:G2M_score", g2m_te, g2m_preds_s42),
+    ):
+        for r in bootstrap_r2_and_paired_wilcoxon(y_vec, p_dict, ref_model="scManifold-NMF", n_boot=1000, seed=42):
+            stat_rows.append({"task": target_lbl, **r})
+
+    print("\n=== [Audit 4/4] PCA-Free BoneMarrow Palantir Pseudotime & Diff-Potential Paired Stats (seed=42) ===", flush=True)
+    ds_bm = load_real_dataset("bonemarrow", load_counts=True)
+    tr_b, te_b = ds_bm["split"] == "train", ds_bm["split"] == "test"
+    xb_tr, xb_te = ds_bm["x_log1p"][tr_b], ds_bm["x_log1p"][te_b]
+    cb_tr, cb_te = ds_bm["counts"][tr_b], ds_bm["counts"][te_b]
+    pt_tr = ds_bm["labels_df"]["palantir_pseudotime"].values[tr_b].astype(np.float32)
+    pt_te = ds_bm["labels_df"]["palantir_pseudotime"].values[te_b].astype(np.float32)
+    dp_tr = ds_bm["labels_df"]["palantir_diff_potential"].values[tr_b].astype(np.float32)
+    dp_te = ds_bm["labels_df"]["palantir_diff_potential"].values[te_b].astype(np.float32)
+    bnd_b = build_manifold_graph(xb_tr, k_nbr=15, two_pass=True, device=DEV)
+
+    pt_preds, dp_preds = {}, {}
+    for mname in models:
+        fit, inf, is_unc = _fit_infer_method(mname, xb_tr, xb_te, cb_tr, cb_te, k=12, seed=42, bnd=bnd_b)
+        c_tr_raw = fit["c_manifold_tr"] if is_unc else fit["c_bar"]
+        c_te_raw = inf["c_manifold"] if is_unc else inf["c_bar"]
+        c_tr_r = prepare_manifold_repr(c_tr_raw, is_unconstrained=is_unc)
+        c_te_r = prepare_manifold_repr(c_te_raw, is_unconstrained=is_unc)
+        _, idx_b = NearestNeighbors(n_neighbors=15, n_jobs=1).fit(c_tr_r).kneighbors(c_te_r)
+        pt_preds[mname] = pt_tr[idx_b].mean(axis=1)
+        dp_preds[mname] = dp_tr[idx_b].mean(axis=1)
+
+    for target_lbl, y_vec, p_dict in (
+        ("bonemarrow:palantir_pseudotime", pt_te, pt_preds),
+        ("bonemarrow:palantir_diff_potential", dp_te, dp_preds),
+    ):
+        for r in bootstrap_r2_and_paired_wilcoxon(y_vec, p_dict, ref_model="scManifold-NMF", n_boot=1000, seed=42):
+            stat_rows.append({"task": target_lbl, **r})
+
+    df_stats = pd.DataFrame(stat_rows)
+    df_stats.to_csv(OUT_DIR / "bio_paired_stats.csv", index=False, encoding="utf-8-sig")
+    print(df_stats.to_string(index=False))
     return summ
 
 
 if __name__ == "__main__":
-    run_hyperparam_sensitivity()
-    run_kplus1_fairness_audit()
-    run_pancreas_cellcycle_validation()
+    if "--only-bio" in sys.argv:
+        run_pancreas_cellcycle_validation()
+    else:
+        run_hyperparam_sensitivity()
+        run_kplus1_fairness_audit()
+        run_pancreas_cellcycle_validation()
     print("\n[DONE] All Round 1 reviewer audits saved to results/", flush=True)

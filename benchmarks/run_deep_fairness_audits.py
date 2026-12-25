@@ -36,12 +36,21 @@ from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
+    fit_ldvae_baseline,
     fit_nmf_cd_baseline,
     fit_schpf_baseline,
     fit_scpnmf_baseline,
+    infer_cnmf_oos,
+    infer_gnmf_oos,
+    infer_ldvae_oos,
+    infer_nmf_cd_oos,
+    infer_schpf_oos,
+    infer_scpnmf_oos,
 )
-from benchmarks.data import REAL_DATASET_SPECS, load_real_dataset
+from benchmarks.data import REAL_DATASET_SPECS, SYNTHETIC_DATASETS, generate_manifold_sim, load_real_dataset
 from benchmarks.metrics import (
+    align_and_score_synthetic,
+    evaluate_kang_ifn_decoupling,
     evaluate_manifold_geometry,
     evaluate_oos_manifold_transfer,
     h_intrinsic_summary,
@@ -207,7 +216,119 @@ def run_twopass_graph_ablation() -> pd.DataFrame:
     return df_summ
 
 
+def run_kang_native_decoupling_audit() -> pd.DataFrame:
+    """Audit Kang2018 cross-donor IFN decoupling across library-aligned log1p(CP10K), linear CP10K, and native scores."""
+    print("\n=== [Audit 3/4] Kang2018 Multi-Protocol IFN Decoupling Audit (3 Seeds) ===", flush=True)
+    ds = load_real_dataset("kang2018_donor", load_counts=True)
+    tr, te = ds["split"] == "train", ds["split"] == "test"
+    x_tr, x_te = ds["x_log1p"][tr], ds["x_log1p"][te]
+    cnt_tr = ds["counts"][tr] if "counts" in ds else np.expm1(x_tr)
+    cnt_te = ds["counts"][te] if "counts" in ds else np.expm1(x_te)
+    lib_tr = np.maximum(cnt_tr.sum(axis=1, keepdims=True), 1.0)
+    lib_te = np.maximum(cnt_te.sum(axis=1, keepdims=True), 1.0)
+    y_te, s_tr, s_te = ds["y_all"][te], ds["stim"][tr], ds["stim"][te]
+    bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
+    k = 12
+
+    rows: list[dict] = []
+    for sd in REAL_SEEDS:
+        f_our = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **MAIN_PARAMS)
+        i_our = infer_oos(f_our, x_te, device=DEV)
+        f_cnmf = fit_cnmf_baseline(cnt_tr, latent_dim=k, n_restarts=20, seed=sd, device=DEV)
+        i_cnmf = infer_cnmf_oos(f_cnmf, cnt_te, steps=500)
+        f_hpf = fit_schpf_baseline(cnt_tr, latent_dim=k, seed=sd, device=DEV)
+        i_hpf = infer_schpf_oos(f_hpf, cnt_te, seed=sd)
+        f_pnmf = fit_scpnmf_baseline(x_tr, latent_dim=k, seed=sd, device=DEV)
+        i_pnmf = infer_scpnmf_oos(f_pnmf, x_te)
+        f_gnmf = fit_gnmf_baseline(x_tr, latent_dim=k, graph_gamma=0.20, ortho_beta=0.25, seed=sd, device=DEV)
+        i_gnmf = infer_gnmf_oos(f_gnmf, x_te, steps=300)
+        f_cd = fit_nmf_cd_baseline(x_tr, latent_dim=k, seed=sd)
+        i_cd = infer_nmf_cd_oos(f_cd, x_te)
+        f_ld = fit_ldvae_baseline(cnt_tr, latent_dim=k, max_epochs=250, batch_size=256, seed=sd, device=DEV)
+        i_ld = infer_ldvae_oos(f_ld, cnt_te)
+
+        entries = [
+            ("scManifold-NMF (log1p-CP10K)", f_our["c_bar"], i_our["c_bar"], None, None, False, False),
+            ("GNMF (log1p-CP10K)", f_gnmf["c_bar"], i_gnmf["c_bar"], None, None, False, False),
+            ("scPNMF (log1p-CP10K)", f_pnmf["c_bar"], i_pnmf["c_bar"], None, None, False, False),
+            ("NMF-CD (log1p-CP10K)", f_cd["c_bar"], i_cd["c_bar"], None, None, False, False),
+            ("LDVAE (Native Latent Z)", f_ld["c_manifold_tr"], i_ld["c_manifold"], None, None, False, True),
+            ("cNMF (log1p-CP10K aligned)", f_cnmf["c_bar"], i_cnmf["c_bar"], lib_tr, lib_te, False, False),
+            ("cNMF (linear CP10K)", f_cnmf["c_bar"] * (1e4 / lib_tr), i_cnmf["c_bar"] * (1e4 / lib_te), None, None, False, False),
+            ("cNMF (Native u_sc Prop)", f_cnmf["u_sc_tr"], i_cnmf["u_sc_te"], None, None, True, False),
+            ("scHPF (log1p-CP10K aligned)", f_hpf["c_bar"], i_hpf["c_bar"], lib_tr, lib_te, False, False),
+            ("scHPF (linear CP10K)", f_hpf["c_bar"] * (1e4 / lib_tr), i_hpf["c_bar"] * (1e4 / lib_te), None, None, False, False),
+            ("scHPF (Native cell_score)", f_hpf["c_cell_score"], i_hpf["c_cell_score"], None, None, False, False),
+        ]
+        for lbl, c_tr_m, c_te_m, lt_tr, lt_te, r_norm, signed in entries:
+            kd = evaluate_kang_ifn_decoupling(
+                c_tr_m, s_tr, c_te_m, y_te, s_te, lib_tr=lt_tr, lib_te=lt_te, row_normalize=r_norm, allow_signed=signed,
+            )
+            rows.append({
+                "model": lbl,
+                "seed": sd,
+                "ifn_idx": kd["ifn_idx"],
+                "ifn_auc": kd["ifn_auc"],
+                "ifn_ct_eta2": kd["ifn_ct_eta2"],
+                "ifn_ct_eta2_raw": kd["ifn_ct_eta2_raw"],
+            })
+        print(f"  [KANG-AUDIT] seed={sd} done.", flush=True)
+        torch.cuda.empty_cache()
+
+    df_seed = pd.DataFrame(rows)
+    df_seed.to_csv(OUT_DIR / "fairness_kang_decoupling_by_seed.csv", index=False, encoding="utf-8-sig")
+    df_summ = df_seed.groupby("model", sort=False)[["ifn_auc", "ifn_ct_eta2", "ifn_ct_eta2_raw"]].mean().reset_index()
+    df_summ.to_csv(OUT_DIR / "fairness_kang_decoupling_audit.csv", index=False, encoding="utf-8-sig")
+    print(df_summ.round(4).to_string(index=False))
+    return df_summ
+
+
+def run_scpnmf_init_audit() -> pd.DataFrame:
+    """Check whether Euclidean PNMF synthetic collapse depends on abs_svd vs kmeans vs nndsvd init."""
+    print("\n=== [Audit 4/4] Euclidean PNMF Initialization Sensitivity Audit (4 Synthetic x 3 Seeds) ===", flush=True)
+    rows: list[dict] = []
+    for sname in SYNTHETIC_DATASETS:
+        for sd in (100, 101, 102):
+            ds = generate_manifold_sim(sname, seed=sd)
+            ref_te = prepare_manifold_repr(ds["c_star_te"], False) if sname == "trajectory_corr" else ds["geom_te"]
+            for init_m in ("abs_svd", "kmeans", "nndsvd"):
+                fit = fit_scpnmf_baseline(ds["x_tr"], latent_dim=ds["k_true"], init_method=init_m, seed=sd, device=DEV)
+                inf = infer_scpnmf_oos(fit, ds["x_te"])
+                c_te_r = prepare_manifold_repr(inf["c_bar"], False)
+                g = evaluate_manifold_geometry(c_te_r, ref_te, t_ref=ds["t_te"], labels_ref=ds["y_te"], seed=sd)
+                syn = align_and_score_synthetic(inf["c_bar"], fit["h_raw"], ds["c_star_te"], ds["h_star"])
+                rows.append({
+                    "dataset": sname,
+                    "init_method": init_m,
+                    "seed": sd,
+                    "knn_pres": g["knn_pres"],
+                    "geodesic_r": g["geodesic_r"],
+                    "cos_mean": syn["cos_mean"],
+                    "cos_min": syn["cos_min"],
+                    "collapsed": syn["collapsed"],
+                })
+        print(f"  [PNMF-INIT] {sname} done.", flush=True)
+
+    df_seed = pd.DataFrame(rows)
+    df_seed.to_csv(OUT_DIR / "fairness_scpnmf_init_by_seed.csv", index=False, encoding="utf-8-sig")
+    df_summ = df_seed.groupby(["dataset", "init_method"], sort=False)[
+        ["knn_pres", "geodesic_r", "cos_mean", "cos_min", "collapsed"]
+    ].mean().reset_index()
+    df_summ.to_csv(OUT_DIR / "fairness_scpnmf_init_audit.csv", index=False, encoding="utf-8-sig")
+    print(df_summ.round(4).to_string(index=False))
+    return df_summ
+
+
 if __name__ == "__main__":
-    run_h_axis_and_collectri_audits()
-    run_twopass_graph_ablation()
-    print("\n[DONE] Deep fairness, graph, and CollecTRI audits saved to results/", flush=True)
+    if "--only-kang-and-twopass" in sys.argv:
+        run_twopass_graph_ablation()
+        run_kang_native_decoupling_audit()
+    elif "--only-new" in sys.argv:
+        run_kang_native_decoupling_audit()
+        run_scpnmf_init_audit()
+    else:
+        run_h_axis_and_collectri_audits()
+        run_twopass_graph_ablation()
+        run_kang_native_decoupling_audit()
+        run_scpnmf_init_audit()
+    print("\n[DONE] Deep fairness, graph, Kang decoupling, PNMF-init, and CollecTRI audits saved to results/", flush=True)

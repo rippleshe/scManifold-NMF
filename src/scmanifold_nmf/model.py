@@ -1,4 +1,4 @@
-"""scManifold-NMF: Inductive Unrolled Proximal-KKT Manifold NMF with Closed-Form Ridge Basal Offset."""
+"""scManifold-NMF: Inductive Unrolled Proximal-KKT Manifold NMF with Spatial-Dispersion Ridge Basal Offset."""
 from __future__ import annotations
 
 import os
@@ -110,12 +110,17 @@ def _mu_update_hb_once(
     off_mask: torch.Tensor,
     beta_mu: float,
     lambda_b: float,
+    basal_mode: str = "mu",
 ) -> torch.Tensor:
-    """Monotone multiplicative update for soft-orthogonal H and ridge-regularized basal offset b.
+    """Update soft-orthogonal dictionary H and spatial-dispersion ridge basal offset b.
 
-    Since (c_mean @ H)_g >= 0, every update of b_vec satisfies the algebraic upper envelope:
-      b_g^(t+1) = b_g^(t) * x_mean_g / ((c_mean H)_g + (1 + lambda_b r_g^2) b_g^(t))
-               <= x_mean_g / (1 + lambda_b r_g^2).
+    Updated in residual-aligned order: H is updated first, then b is updated against the
+    unnormalized (C, H) product before row-L2 gauge normalization of H. For fixed (C, H),
+    the exact constrained closed-form minimizer of the separable quadratic ridge objective is:
+      b_g^*(C, H) = max(x_mean_g - (c_mean H)_g, 0) / (1 + lambda_b r_g^2).
+    In 'mu' mode, a single MM multiplicative step moves monotonically (non-increasing) toward
+    b^*(C, H); in 'closed_form' mode, b is set directly to b^*(C, H). Both satisfy the exact
+    algebraic selectivity upper envelope b_g <= x_mean_g / (1 + lambda_b r_g^2) at every step.
     """
     n_f = float(xt.shape[0])
     ctc = (c_mat.T @ c_mat) / n_f
@@ -127,12 +132,19 @@ def _mu_update_hb_once(
     if b_vec is not None:
         den_h = den_h + c_mean.T @ b_vec
     h_mat.mul_(ctx / den_h.clamp_min(1e-12)).clamp_min_(EPS_H)
-    h_norms = torch.linalg.norm(h_mat, dim=1, keepdim=True).clamp_min(1e-8)
-    h_mat.div_(h_norms)
 
     if b_vec is not None:
-        den_b = c_mean @ h_mat + (1.0 + lambda_b * r_disp_sq_t) * b_vec
-        b_vec.mul_(x_col_mean / den_b.clamp_min(1e-12)).clamp_min_(EPS_PARAM)
+        if basal_mode == "mu":
+            den_b = c_mean @ h_mat + (1.0 + lambda_b * r_disp_sq_t) * b_vec
+            b_vec.mul_(x_col_mean / den_b.clamp_min(1e-12)).clamp_min_(EPS_PARAM)
+        elif basal_mode == "closed_form":
+            b_star = ((x_col_mean - (c_mean @ h_mat)) / (1.0 + lambda_b * r_disp_sq_t)).clamp_min(0.0)
+            b_vec.copy_(b_star)
+        else:
+            raise ValueError(f"Unknown basal_mode: {basal_mode!r}. Expected 'mu' or 'closed_form'.")
+
+    h_norms = torch.linalg.norm(h_mat, dim=1, keepdim=True).clamp_min(1e-8)
+    h_mat.div_(h_norms)
     return h_norms
 
 
@@ -149,6 +161,8 @@ def _warmup_nndsvd(
     ortho_beta: float,
     lambda_b: float,
     warmup_rounds: int = 35,
+    init_ortho: float | None = None,
+    basal_mode: str = "mu",
     seed: int = 42,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Deterministic NNDSVD initialization on basal-subtracted residual + short MU warmup."""
@@ -165,7 +179,8 @@ def _warmup_nndsvd(
         x_res_np, x_res_t = x_tr, xt
         b_c = None
 
-    h_c = nndsvd_init(x_res_np, x_res_t, latent_dim, seed=seed, dev=dev)
+    eff_init_ortho = (0.08 if ortho_beta > 0.0 else 0.0) if init_ortho is None else float(init_ortho)
+    h_c = nndsvd_init(x_res_np, x_res_t, latent_dim, seed=seed, dev=dev, ortho_beta=eff_init_ortho)
     h_c.div_(torch.linalg.norm(h_c, dim=1, keepdim=True).clamp_min(1e-8))
     if b_init_np is not None:
         del x_res_np, x_res_t
@@ -182,6 +197,7 @@ def _warmup_nndsvd(
             c_c = (c_c * (xh / (c_c @ hh + bh).clamp_min(1e-8))).clamp_min(EPS_PARAM)
         h_norms = _mu_update_hb_once(
             xt, c_c, h_c, b_c, x_col_mean, r_disp_sq_t, off_mask, beta_mu, lambda_b,
+            basal_mode=basal_mode,
         )
         c_c.mul_(h_norms.T)
 
@@ -199,6 +215,7 @@ def fit_scmanifold_nmf(
     use_lap_loss: bool = True,
     use_loc_loss: bool = True,
     use_bias: bool = True,
+    basal_mode: str = "mu",
     use_kkt: bool = True,
     kkt_steps: int = 4,
     gamma_prox: float = 0.25,
@@ -206,6 +223,7 @@ def fit_scmanifold_nmf(
     two_pass: bool = True,
     steps: int = 280,
     hb_stop_frac: float = 0.65,
+    init_ortho: float | None = None,
     seed: int = 42,
     device: str | None = None,
 ) -> dict:
@@ -243,6 +261,8 @@ def fit_scmanifold_nmf(
     h_init, b_init = _warmup_nndsvd(
         x_tr, xt, b_init_np, latent_dim,
         x_col_mean, r_disp_sq_t, off_mask, x_mean_sq, ortho_beta, lambda_b,
+        init_ortho=init_ortho,
+        basal_mode=basal_mode,
         seed=seed,
     )
 
@@ -268,12 +288,12 @@ def fit_scmanifold_nmf(
     opt = torch.optim.AdamW([{"params": [enc.W_enc], "lr": lr_w, "weight_decay": 1e-3}])
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=0.1 * lr_w)
 
-    n_anc = min(96, max(48, n_cells // 28))
+    n_anc = min(96, max(min(48, n_cells), n_cells // 28))
     k_pos = min(5, nbr_i_t.shape[1])
     n_pos = n_anc * k_pos
-    n_rand = min(192, max(96, n_cells // 15))
+    n_rand = min(192, max(min(96, n_cells), n_cells // 15))
     n_mix = n_anc + n_pos + n_rand
-    k_hard = min(20, n_rand)
+    k_hard = min(20, max(1, n_rand - 1))
 
     denom_pairs = max(float(latent_dim * (latent_dim - 1)), 1.0)
     beta_mu = ortho_beta * float(n_genes) * x_mean_sq / denom_pairs
@@ -342,6 +362,7 @@ def fit_scmanifold_nmf(
                 h_norms = _mu_update_hb_once(
                     xt, c_full, enc.H_raw, enc.b_basal if use_bias else None,
                     x_col_mean, r_disp_sq_t, off_mask, beta_mu, lambda_b,
+                    basal_mode=basal_mode,
                 )
                 enc.W_enc.mul_(h_norms.T).clamp_min_(EPS_PARAM)
 
@@ -435,6 +456,7 @@ class ScManifoldNMF:
         lambda_man: float = 1.0,
         ortho_beta: float = 0.25,
         lambda_b: float = 1.0,
+        basal_mode: str = "mu",
         kkt_steps: int = 4,
         gamma_prox: float = 0.25,
         k_nbr: int = 15,
@@ -446,6 +468,7 @@ class ScManifoldNMF:
         self.lambda_man = lambda_man
         self.ortho_beta = ortho_beta
         self.lambda_b = lambda_b
+        self.basal_mode = basal_mode
         self.kkt_steps = kkt_steps
         self.gamma_prox = gamma_prox
         self.k_nbr = k_nbr
@@ -453,6 +476,7 @@ class ScManifoldNMF:
         self.seed = seed
         self.device = device
         self._fit_res: dict | None = None
+        self.feature_names_in_: np.ndarray | None = None
 
     def fit(self, x_train: np.ndarray | sparse.spmatrix, bundle: GraphBundle | None = None) -> "ScManifoldNMF":
         self._fit_res = fit_scmanifold_nmf(
@@ -462,6 +486,7 @@ class ScManifoldNMF:
             lambda_man=self.lambda_man,
             ortho_beta=self.ortho_beta,
             lambda_b=self.lambda_b,
+            basal_mode=self.basal_mode,
             kkt_steps=self.kkt_steps,
             gamma_prox=self.gamma_prox,
             k_nbr=self.k_nbr,
@@ -489,3 +514,55 @@ class ScManifoldNMF:
         if self._fit_res is None:
             raise RuntimeError("Model is not fitted.")
         return self._fit_res["b_basal"]
+
+    def fit_adata(
+        self,
+        adata,
+        layer: str | None = None,
+        key_added: str = "scmanifold_nmf",
+        bundle: GraphBundle | None = None,
+        copy: bool = False,
+    ):
+        """Fit on an AnnData object (copy/view-safe) and populate standard scverse slots."""
+        from .anndata_io import fit_anndata
+
+        fitted, adata_out = fit_anndata(
+            adata,
+            n_components=self.n_components,
+            layer=layer,
+            key_added=key_added,
+            lambda_man=self.lambda_man,
+            ortho_beta=self.ortho_beta,
+            lambda_b=self.lambda_b,
+            kkt_steps=self.kkt_steps,
+            gamma_prox=self.gamma_prox,
+            k_nbr=self.k_nbr,
+            steps=self.steps,
+            seed=self.seed,
+            device=self.device,
+            bundle=bundle,
+            copy=copy,
+        )
+        self._fit_res = fitted._fit_res
+        self.feature_names_in_ = fitted.feature_names_in_
+        return adata_out
+
+    def transform_adata(
+        self,
+        adata_query,
+        layer: str | None = None,
+        key_added: str = "scmanifold_nmf",
+        allow_missing_genes: bool = False,
+        copy: bool = False,
+    ):
+        """Project an unseen query AnnData with strict var_names gene alignment."""
+        from .anndata_io import transform_anndata
+
+        return transform_anndata(
+            self,
+            adata_query,
+            layer=layer,
+            key_added=key_added,
+            allow_missing_genes=allow_missing_genes,
+            copy=copy,
+        )

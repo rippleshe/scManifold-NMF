@@ -1,12 +1,13 @@
-"""Focused, leak-free baseline suite (5 NMF competitors + 1 PCA reference).
+"""Focused, leak-free baseline suite (5 NMF competitors + 1 modern deep linear VAE + 1 PCA reference).
 
 All methods train strictly on X_train (zero validation/test leakage):
-  1. cNMF   (Kotliar et al., eLife 2019)        — consensus NMF on unit-variance counts
-  2. scHPF  (Levitin et al., MSB 2019)          — GPU exact CAVI Gamma-Poisson on raw UMI counts
-  3. scPNMF (Song et al., Bioinformatics 2021)  — projective orthogonal NMF (W = H^T)
-  4. GNMF   (Cai et al., TPAMI 2011)            — graph-regularized NMF (train-only, fixed-H NNLS OOS)
-  5. NMF-CD (scikit-learn)                      — standard NNDSVDA coordinate-descent NMF
-  6. PCA    (Unconstrained Reference)           — signed linear projection reference
+  1. cNMF   (Kotliar et al., eLife 2019)          — consensus NMF on unit-variance counts
+  2. scHPF  (Levitin et al., MSB 2019)            — GPU exact CAVI Gamma-Poisson on raw UMI counts
+  3. scPNMF (Song et al., Bioinformatics 2021)    — projective orthogonal NMF (W = H^T)
+  4. GNMF   (Cai et al., TPAMI 2011)              — graph-regularized NMF (train-only, fixed-H NNLS OOS)
+  5. NMF-CD (scikit-learn)                        — standard NNDSVDA coordinate-descent NMF
+  6. LDVAE  (Svensson et al., Bioinformatics 2020)— scvi-tools LinearSCVI deep inductive NB linear-decoder VAE
+  7. PCA    (Unconstrained Reference)             — signed linear projection reference
 """
 from __future__ import annotations
 
@@ -153,6 +154,7 @@ def fit_cnmf_baseline(
         "h_raw": h_raw_cnt,
         "h_bar": h_bar,
         "c_bar": c_bar_tr,
+        "u_sc_tr": u_tr,
         "dead_factors": dead,
         "elapsed_seconds": elapsed,
         "device": torch.device(device if torch.cuda.is_available() else "cpu"),
@@ -162,6 +164,7 @@ def fit_cnmf_baseline(
 def infer_cnmf_oos(fit_res: dict, cnt_new: np.ndarray, steps: int = 500) -> dict:
     x_sc = (cnt_new / fit_res["g_std"]).astype(np.float32)
     res = solve_nnls_fixed_h_gpu(x_sc, fit_res["h_sc_bar"], steps=steps, device=fit_res["device"])
+    res["u_sc_te"] = res["c_raw"].copy()
     c_bar, _, _ = l1_normalize_ch(res["c_raw"], fit_res["h_raw"])
     res["c_bar"] = c_bar
     return res
@@ -191,7 +194,7 @@ def fit_schpf_baseline(
     ap: float = 1.0,
     c: float = 0.3,
     cp: float = 1.0,
-    max_iter: int = 150,
+    max_iter: int = 500,
     tol: float = 1e-3,
     batch_size: int = 2048,
     seed: int = 42,
@@ -224,6 +227,8 @@ def fit_schpf_baseline(
     u_all = torch.as_tensor(u_np, dtype=torch.float32, device=dev) if u_on_gpu else None
 
     prev_h = None
+    converged = False
+    n_iters = max_iter
     for it in range(1, max_iter + 1):
         elog_th = torch.digamma(g_shp.clamp_min(1e-6)) - torch.log(g_rte.clamp_min(1e-8))
         elog_bt = torch.digamma(l_shp.clamp_min(1e-6)) - torch.log(l_rte.clamp_min(1e-8))
@@ -256,6 +261,8 @@ def fit_schpf_baseline(
             h_cur = h_cur / h_cur.sum(dim=1, keepdim=True).clamp_min(1e-12)
             if prev_h is not None:
                 if float(torch.linalg.norm(h_cur - prev_h) / torch.linalg.norm(prev_h).clamp_min(1e-8)) < tol and it >= 30:
+                    converged = True
+                    n_iters = it
                     break
             prev_h = h_cur.clone()
 
@@ -264,16 +271,20 @@ def fit_schpf_baseline(
     elapsed = round(time.perf_counter() - t0, 3)
 
     c_raw = (g_shp / g_rte.clamp_min(1e-8)).cpu().numpy().astype(np.float32)
+    e_xi = (k_shp / k_rte.clamp_min(1e-8)).cpu().numpy().astype(np.float32)
+    c_cell_score = (c_raw * e_xi).astype(np.float32)
     h_raw = (l_shp / l_rte.clamp_min(1e-8)).T.cpu().numpy().astype(np.float32)
     e_eta = (t_shp / t_rte.clamp_min(1e-8)).cpu().numpy().reshape(-1).astype(np.float32)
     h_gene_score_raw = (h_raw * e_eta[None, :]).astype(np.float32)
     h_gene_score = (h_gene_score_raw / np.maximum(h_gene_score_raw.sum(axis=1, keepdims=True), 1e-12)).astype(np.float32)
     c_bar, h_bar, dead = l1_normalize_ch(c_raw, h_raw)
     return {
-        "c_raw": c_raw, "c_bar": c_bar, "h_raw": h_raw, "h_bar": h_bar,
+        "c_raw": c_raw, "c_bar": c_bar, "c_cell_score": c_cell_score,
+        "h_raw": h_raw, "h_bar": h_bar,
         "h_gene_score": h_gene_score, "e_eta": e_eta,
         "l_shp": l_shp.cpu(), "l_rte": l_rte.cpu(),
         "a": a, "ap": ap, "xi_rate_prior": xi_rate_prior,
+        "n_iters": n_iters, "converged": converged,
         "dead_factors": dead, "elapsed_seconds": elapsed, "device": dev,
     }
 
@@ -340,8 +351,10 @@ def infer_schpf_oos(
         torch.cuda.synchronize(dev)
     elapsed = round(time.perf_counter() - t0, 6)
     c_raw = (g_shp / g_rte.clamp_min(1e-8)).cpu().numpy().astype(np.float32)
+    e_xi = (k_shp / k_rte.clamp_min(1e-8)).cpu().numpy().astype(np.float32)
+    c_cell_score = (c_raw * e_xi).astype(np.float32)
     c_bar, _, _ = l1_normalize_ch(c_raw, fit_res["h_raw"])
-    return {"c_raw": c_raw, "c_bar": c_bar, "infer_seconds": elapsed}
+    return {"c_raw": c_raw, "c_bar": c_bar, "c_cell_score": c_cell_score, "infer_seconds": elapsed}
 
 
 # =============================================================================
@@ -353,13 +366,24 @@ def fit_scpnmf_baseline(
     max_iter: int = 500,
     tol: float = 1e-4,
     zerotol: float = 1e-10,
+    init_method: str = "abs_svd",
     seed: int = 42,
     device: str = "cuda",
 ) -> dict:
+    """Euclidean Projective NMF (Yang & Oja 2010 / scPNMF Step 1 without R basis selection)."""
     dev = torch.device(device if (device == "cuda" and torch.cuda.is_available()) else "cpu")
     t0 = time.perf_counter()
-    u_init, _, _ = randomized_svd(x_train.T, n_components=latent_dim, random_state=seed)
-    w_init = np.abs(u_init).astype(np.float32)
+    if init_method == "abs_svd":
+        u_init, _, _ = randomized_svd(x_train.T, n_components=latent_dim, random_state=seed)
+        w_init = np.abs(u_init).astype(np.float32)
+    elif init_method == "kmeans":
+        km = KMeans(n_clusters=latent_dim, n_init=10, random_state=seed).fit(x_train)
+        w_init = np.maximum(km.cluster_centers_.T, 0.0).astype(np.float32) + 0.05
+    elif init_method == "nndsvd":
+        _, h_nnd = _nndsvd_pair(x_train, latent_dim, seed=seed, dev=torch.device("cpu"))
+        w_init = h_nnd.T.numpy().astype(np.float32)
+    else:
+        raise ValueError(f"Unknown init_method for scPNMF: {init_method}")
 
     with torch.no_grad():
         xt = torch.as_tensor(x_train, dtype=torch.float32, device=dev)
@@ -456,6 +480,7 @@ def fit_gnmf_baseline(
     graph_gamma: float = 0.20,
     ortho_beta: float = 0.25,
     max_rounds: int = 350,
+    custom_graph: dict | None = None,
     seed: int = 42,
     device: str = "cuda",
 ) -> dict:
@@ -463,7 +488,7 @@ def fit_gnmf_baseline(
     torch.manual_seed(seed)
     dev = torch.device(device if (device == "cuda" and torch.cuda.is_available()) else "cpu")
     t0 = time.perf_counter()
-    graph = build_pca_cell_graph(x_train, k_nbr=15, n_pcs=50, seed=seed)
+    graph = custom_graph if custom_graph is not None else build_pca_cell_graph(x_train, k_nbr=15, n_pcs=50, seed=seed)
 
     xt = torch.as_tensor(x_train, dtype=torch.float32, device=dev)
     n_cells, n_genes = xt.shape
@@ -541,7 +566,148 @@ def infer_nmf_cd_oos(fit_res: dict, x_test: np.ndarray) -> dict:
 
 
 # =============================================================================
-# 6. PCA (Unconstrained Linear Reference)
+# 6. LDVAE (Svensson et al., Bioinformatics 2020) — scvi-tools LinearSCVI
+# =============================================================================
+def fit_ldvae_baseline(
+    cnt_train: np.ndarray,
+    latent_dim: int = 10,
+    max_epochs: int = 250,
+    batch_size: int = 256,
+    seed: int = 42,
+    device: str = "cuda",
+) -> dict:
+    """Linearly Decoded VAE (scvi.model.LinearSCVI) trained strictly on raw UMI counts X_train."""
+    import logging
+    import anndata as ad
+    import scvi
+
+    logging.getLogger("pytorch_lightning").setLevel(logging.ERROR)
+    logging.getLogger("lightning.pytorch").setLevel(logging.ERROR)
+    logging.getLogger("scvi").setLevel(logging.ERROR)
+
+    scvi.settings.seed = int(seed)
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    use_gpu = (str(device).startswith("cuda") and torch.cuda.is_available())
+    if use_gpu:
+        torch.cuda.manual_seed_all(seed)
+        torch.cuda.synchronize()
+
+    cnt_f32 = np.maximum(np.rint(np.asarray(cnt_train, dtype=np.float32)), 0.0)
+    adata_tr = ad.AnnData(X=sparse.csr_matrix(cnt_f32))
+    t0 = time.perf_counter()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        scvi.model.LinearSCVI.setup_anndata(adata_tr)
+        model = scvi.model.LinearSCVI(
+            adata_tr,
+            n_latent=int(latent_dim),
+            n_hidden=128,
+            n_layers=1,
+            gene_likelihood="nb",
+        )
+        model.train(
+            max_epochs=int(max_epochs),
+            batch_size=int(batch_size),
+            train_size=1.0,
+            validation_size=0.0,
+            early_stopping=False,
+            accelerator=("gpu" if use_gpu else "cpu"),
+            devices=1,
+            enable_progress_bar=False,
+            enable_model_summary=False,
+            enable_checkpointing=False,
+            logger=False,
+        )
+        z_tr = np.asarray(model.get_latent_representation(adata_tr, batch_size=2048), dtype=np.float32)
+        w_df = model.get_loadings()
+        w_mat = w_df.to_numpy(dtype=np.float32).T  # (K, G)
+    if use_gpu:
+        torch.cuda.synchronize()
+    elapsed = round(time.perf_counter() - t0, 3)
+
+    # Canonical sign orientation: flip (z_k, w_k) -> (-z_k, -w_k) when negative loading tail dominates
+    # (exact symmetry of Z W^T, ensuring max(w_k, 0) captures the dominant positive gene program)
+    signs = np.where(np.max(w_mat, axis=1) >= np.max(-w_mat, axis=1), 1.0, -1.0).astype(np.float32)
+    w_signed = w_mat * signs[:, None]
+    z_tr = z_tr * signs[None, :]
+
+    h_pos = np.maximum(w_signed, 0.0).astype(np.float32)
+    h_pos_bar = (h_pos / np.maximum(h_pos.sum(axis=1, keepdims=True), 1e-12)).astype(np.float32)
+    h_abs = np.abs(w_signed).astype(np.float32)
+    h_abs_bar = (h_abs / np.maximum(h_abs.sum(axis=1, keepdims=True), 1e-12)).astype(np.float32)
+    dead = int(np.sum(h_pos.sum(axis=1) <= 1e-12))
+
+    return {
+        "model": model,
+        "signs": signs,
+        "c_manifold_tr": z_tr,
+        "c_bar": z_tr,
+        "w_signed": w_signed,
+        "h_raw": h_pos,
+        "h_bar": h_pos_bar,
+        "h_abs_bar": h_abs_bar,
+        "dead_factors": dead,
+        "elapsed_seconds": elapsed,
+        "is_unconstrained": True,
+    }
+
+
+def infer_ldvae_oos(fit_res: dict, cnt_new: np.ndarray, batch_size: int = 2048) -> dict:
+    """Single-pass inductive encoding of unseen test counts via frozen LinearSCVI encoder."""
+    import anndata as ad
+
+    cnt_f32 = np.maximum(np.rint(np.asarray(cnt_new, dtype=np.float32)), 0.0)
+    adata_te = ad.AnnData(X=sparse.csr_matrix(cnt_f32))
+    model = fit_res["model"]
+    use_gpu = next(model.module.parameters()).is_cuda
+    if use_gpu:
+        torch.cuda.synchronize()
+    t0 = time.perf_counter()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        z_te = np.asarray(model.get_latent_representation(adata_te, batch_size=batch_size), dtype=np.float32)
+    if use_gpu:
+        torch.cuda.synchronize()
+    elapsed = round(time.perf_counter() - t0, 6)
+    z_te = z_te * fit_res["signs"][None, :]
+    return {"c_manifold": z_te, "c_bar": z_te, "infer_seconds": elapsed}
+
+
+def infer_ldvae_cpu_csr(x_cnt_csr: sparse.csr_matrix, fit_res: dict, n_repeats: int = 5, batch_size: int = 4096) -> dict:
+    """Single-thread CPU forward inference timing for LinearSCVI encoder on sparse CSR counts."""
+    import anndata as ad
+
+    prev_threads = torch.get_num_threads()
+    torch.set_num_threads(1)
+    model = fit_res["model"]
+    model.to_device("cpu")
+    model.module.eval()
+    adata_warm = ad.AnnData(X=x_cnt_csr[: min(500, x_cnt_csr.shape[0])].copy())
+    adata_full = ad.AnnData(X=x_cnt_csr)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            _ = model.get_latent_representation(adata_warm, batch_size=batch_size)
+            times = []
+            z_te = None
+            for _ in range(max(1, n_repeats)):
+                t0 = time.perf_counter()
+                z_te = np.asarray(model.get_latent_representation(adata_full, batch_size=batch_size), dtype=np.float32)
+                times.append(time.perf_counter() - t0)
+    finally:
+        torch.set_num_threads(prev_threads)
+    t_arr = np.asarray(times, dtype=np.float64)
+    z_te = z_te * fit_res["signs"][None, :]
+    return {
+        "c_bar": z_te,
+        "median_s": float(np.median(t_arr)),
+        "iqr_s": float(np.quantile(t_arr, 0.75) - np.quantile(t_arr, 0.25)),
+    }
+
+
+# =============================================================================
+# 7. PCA (Unconstrained Linear Reference)
 # =============================================================================
 def fit_pca_baseline(x_train: np.ndarray, latent_dim: int = 10, seed: int = 42) -> dict:
     t0 = time.perf_counter()

@@ -37,12 +37,15 @@ from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos, 
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
+    fit_ldvae_baseline,
     fit_nmf_cd_baseline,
     fit_pca_baseline,
     fit_schpf_baseline,
     fit_scpnmf_baseline,
     infer_cnmf_oos,
     infer_gnmf_oos,
+    infer_ldvae_cpu_csr,
+    infer_ldvae_oos,
     infer_nmf_cd_oos,
     infer_nnls_cpu_csr,
     infer_pca_oos,
@@ -87,7 +90,10 @@ def _eval_main(fit, inf, ref_tr, ref_te, t_tr, t_te, y_tr, y_te, x_eval=None, ge
         out.update(h_intrinsic_summary(fit["h_bar"], gene_names))
         out.update(strict_hk_audit(fit["h_bar"], gene_names, b_basal=fit.get("b_basal")))
     if libs is not None and gene_names is not None and "h_bar" in fit:
-        out.update(run_traceable_ora(fit["h_bar"], gene_names, libs, top_l=50, q_thresh=0.05))
+        out.update(run_traceable_ora(fit["h_bar"], gene_names, libs, top_l=50, q_thresh=0.05, fixed_denom=False))
+        ora_fix = run_traceable_ora(fit["h_bar"], gene_names, libs, top_l=50, q_thresh=0.05, fixed_denom=True)
+        out["ora_fix_uniq"] = ora_fix["ora_uniq"]
+        out["ora_fix_dup"] = ora_fix["ora_dup"]
     return out
 
 
@@ -278,6 +284,10 @@ def run_dual_protocol_fairness_audit() -> pd.DataFrame:
         o = infer_nmf_cd_oos(f, x_te)
         _eval_both("NMF-CD", dname, f["c_bar"], o["c_bar"], ref_tr, ref_te, t_tr, t_te, y_tr, y_te, sd)
 
+        f = fit_ldvae_baseline(cnt_tr, latent_dim=k, max_epochs=250, batch_size=256, seed=sd, device=DEV)
+        o = infer_ldvae_oos(f, cnt_te)
+        _eval_both("LDVAE", dname, f["c_manifold_tr"], o["c_manifold"], ref_tr, ref_te, t_tr, t_te, y_tr, y_te, sd)
+
         f = fit_pca_baseline(x_tr, latent_dim=k, seed=sd)
         o = infer_pca_oos(f, x_te)
         _eval_both("PCA", dname, f["c_manifold_tr"], o["c_manifold"], ref_tr, ref_te, t_tr, t_te, y_tr, y_te, sd)
@@ -297,11 +307,13 @@ def run_dual_protocol_fairness_audit() -> pd.DataFrame:
 # =============================================================================
 def run_csr_scalability() -> pd.DataFrame:
     print("\n=== [5/5] Single-Thread CPU CSR OOS Scalability (pbmc68k: 50k & 1M cells) ===", flush=True)
-    ds = load_real_dataset("pbmc68k")
+    ds = load_real_dataset("pbmc68k", load_counts=True)
     tr, te = ds["split"] == "train", ds["split"] == "test"
     x_tr, x_te = ds["x_log1p"][tr], ds["x_log1p"][te]
+    cnt_tr, cnt_te = ds["counts"][tr], ds["counts"][te]
     x_csr_50k = sparse.csr_matrix(x_te)
     x_csr_1m = sparse.vstack([x_csr_50k] * 20, format="csr")
+    cnt_csr_50k = sparse.csr_matrix(cnt_te)
     k = 16
 
     rows = []
@@ -348,6 +360,14 @@ def run_csr_scalability() -> pd.DataFrame:
     rows.append({"model": "GNMF (Fixed-H NNLS)", "n_50k_median_s": round(g50["median_s"], 4), "n_50k_iqr_s": round(g50["iqr_s"], 4),
                  "n_1m_median_s": round(g1m["median_s"], 4), "n_1m_iqr_s": round(g1m["iqr_s"], 4)})
 
+    # 5. LDVAE (scvi-tools LinearSCVI CPU neural encoder on 50k; 1M linear scale = 20 x 50k or direct)
+    fit_ld = fit_ldvae_baseline(cnt_tr, latent_dim=k, max_epochs=250, batch_size=256, seed=42, device=DEV)
+    l50 = infer_ldvae_cpu_csr(cnt_csr_50k, fit_ld, n_repeats=5, batch_size=4096)
+    cnt_csr_1m = sparse.vstack([cnt_csr_50k] * 20, format="csr")
+    l1m = infer_ldvae_cpu_csr(cnt_csr_1m, fit_ld, n_repeats=3, batch_size=4096)
+    rows.append({"model": "LDVAE (Neural Encoder)", "n_50k_median_s": round(l50["median_s"], 4), "n_50k_iqr_s": round(l50["iqr_s"], 4),
+                 "n_1m_median_s": round(l1m["median_s"], 4), "n_1m_iqr_s": round(l1m["iqr_s"], 4)})
+
     df = pd.DataFrame(rows)
     base_1m = float(df.loc[df["model"] == "scManifold-NMF", "n_1m_median_s"].iloc[0])
     df["speedup_vs_ours"] = (df["n_1m_median_s"] / max(base_1m, 1e-6)).round(2)
@@ -357,9 +377,13 @@ def run_csr_scalability() -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    run_structural_ablation()
-    run_kkt_depth_sweep()
-    run_rank_selection_guide()
-    run_dual_protocol_fairness_audit()
-    run_csr_scalability()
+    if "--only-fair-and-scale" in sys.argv:
+        run_dual_protocol_fairness_audit()
+        run_csr_scalability()
+    else:
+        run_structural_ablation()
+        run_kkt_depth_sweep()
+        run_rank_selection_guide()
+        run_dual_protocol_fairness_audit()
+        run_csr_scalability()
     print("\n[DONE] All ablations, audits, and scalability benchmarks saved to results/", flush=True)

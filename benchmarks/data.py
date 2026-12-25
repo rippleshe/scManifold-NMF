@@ -276,9 +276,12 @@ def generate_manifold_sim(name: str, seed: int = 100, n_cells: int = 3600, n_gen
 
 
 def load_real_dataset(name: str, load_counts: bool = False) -> dict:
-    """Load preprocessed leak-free dataset from data/ (supports kang2018_donor)."""
-    base_name = "kang2018" if name == "kang2018_donor" else name
-    ds_dir = DATA_DIR / base_name
+    """Load preprocessed leak-free dataset from data/ (prefers strict train-donor-HVG kang2018_donor_strict)."""
+    if name == "kang2018_donor" and (DATA_DIR / "kang2018_donor_strict" / "model_input.h5ad").exists():
+        ds_dir = DATA_DIR / "kang2018_donor_strict"
+    else:
+        base_name = "kang2018" if name == "kang2018_donor" else name
+        ds_dir = DATA_DIR / base_name
     adata = ad.read_h5ad(ds_dir / "model_input.h5ad")
     labels_df = pd.read_csv(ds_dir / "labels_for_evaluation.csv")
     if len(labels_df) != adata.n_obs:
@@ -311,6 +314,7 @@ def load_real_dataset(name: str, load_counts: bool = False) -> dict:
 
     out = {
         "name": name,
+        "data_dir": str(ds_dir),
         "x_log1p": x_log1p,
         "y_all": y_all,
         "gene_names": gene_names,

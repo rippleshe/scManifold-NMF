@@ -1,50 +1,68 @@
 {
  "version": 1,
  "scripts": {
-  "Fig1_pareto_dual_axis.py": {
+  "Fig1_method_overview.py": {
    "entry": "main",
    "cost": "medium",
    "notes": "",
    "stems": [
-    "Fig1_pareto_dual_axis"
+    "Fig1_method_overview"
    ],
-   "sha256": "2556cf71af874dd3699fc6a05d463228190f3589cc5e82ff46183bdafd9579fe"
+   "sha256": "cc48d00a26ed83a76ce6ed292a124d2d59e26dae1ca78c56b861e74bc802c6a5"
   },
-  "Fig2_synthetic_and_cellcycle.py": {
+  "Fig2_manifold_umap_comparison.py": {
    "entry": "main",
    "cost": "medium",
    "notes": "",
    "stems": [
-    "Fig2_synthetic_and_cellcycle"
+    "Fig2_manifold_umap_comparison"
    ],
-   "sha256": "0228cd62fd6377428845821047379993150824e172aa995eb811738514a66ac7"
+   "sha256": "6feb5f7cae3d2181db72a5b505ed8b9de02e8f71f1ea08305071c23954c89f0c"
   },
-  "Fig3_basal_ablation_kkt.py": {
+  "Fig3_program_dictionary_H.py": {
    "entry": "main",
    "cost": "medium",
    "notes": "",
    "stems": [
-    "Fig3_basal_ablation_kkt"
+    "Fig3_program_dictionary_H"
    ],
-   "sha256": "6a519da63a7bc381c563bad76d43700c778360f856f37ac5c5ece6f811e707e9"
+   "sha256": "c11b1eddbe0536790b66b5a1f08fab262d035f0f595ce781bc950434ddbbbf92"
   },
-  "Fig4_sensitivity_and_fairness.py": {
+  "Fig4_biological_case_studies.py": {
    "entry": "main",
    "cost": "medium",
    "notes": "",
    "stems": [
-    "Fig4_sensitivity_and_fairness"
+    "Fig4_biological_case_studies"
    ],
-   "sha256": "d82540a70db6b17e9e2fc1100e42ce087be4bdf9ccd9934c2c6d097b5201ad83"
+   "sha256": "a132c6e7f40cb4df7754e4a4d6c3e60f17385e499eab7de9f3e89719ec6f2172"
   },
-  "Fig5_biological_case_studies.py": {
+  "FigS1_sensitivity_and_fairness.py": {
    "entry": "main",
    "cost": "medium",
    "notes": "",
    "stems": [
-    "Fig5_biological_case_studies"
+    "FigS1_sensitivity_and_fairness"
    ],
-   "sha256": "212f252b5b482018c441bacd0b1bee777b8b1d26e328c0c3581974800759ef4f"
+   "sha256": "5f587799802d74e0c6153ee6713cee0734f81688823a07f7d6775ccf49c14bba"
+  },
+  "FigS2_fairness_and_guardrails.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS2_fairness_and_guardrails"
+   ],
+   "sha256": "7e0761ca75e5acda79b40b3b415ef6f91a81d5bce7581caffde58af424e358ff"
+  },
+  "FigS3_full_manifold_gallery.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS3_full_manifold_gallery"
+   ],
+   "sha256": "d6f955457963b15229a5b2bb2b002c11a097401e79267624fb184d89042f88b7"
   }
  }
 }

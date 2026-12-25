@@ -1,0 +1,426 @@
+{
+  "schema_version": "1.0",
+  "methods": [
+    {
+      "method_id": "M001",
+      "name": "Unified 5-seed dual-axis real and synthetic benchmark (Paul15, Pancreas, BoneMarrow, strict Kang2018_donor, PBMC68k; 4 NB manifolds)",
+      "analysis_intent": "confirmatory",
+      "protocol_status": "prespecified",
+      "outcome_ids": ["O001", "O002", "O003", "O004"]
+    },
+    {
+      "method_id": "M002",
+      "name": "Kang2018 4-fold Leave-Two-Donors-Out CV covering all 8 real independent human donors (zero HVG leakage per fold)",
+      "analysis_intent": "confirmatory",
+      "protocol_status": "prespecified",
+      "outcome_ids": ["O005", "O006", "O007"]
+    },
+    {
+      "method_id": "M003",
+      "name": "PCA-free 5-seed biological OOS regression with stage/cluster block bootstrap (Pancreas S/G2M & BoneMarrow Palantir)",
+      "analysis_intent": "confirmatory",
+      "protocol_status": "prespecified",
+      "outcome_ids": ["O008", "O009"]
+    },
+    {
+      "method_id": "M004",
+      "name": "10-seed mechanism disentanglement (E1a fixed-decoder & E1b/E2 end-to-end Prox-KKT vs NNLS & Closed-Form b* vs MU)",
+      "analysis_intent": "confirmatory",
+      "protocol_status": "prespecified",
+      "outcome_ids": ["O010", "O011"]
+    },
+    {
+      "method_id": "M005",
+      "name": "Basal model boundary stress tests and raw-UMI-count ambient soup validation (E3-E6)",
+      "analysis_intent": "exploratory",
+      "protocol_status": "amended_before_analysis",
+      "outcome_ids": ["O012", "O013"]
+    },
+    {
+      "method_id": "M006",
+      "name": "Zero-PCA full-2000-HVG cosine geometry, canonical marker 1-to-1 specificity, all-human CollecTRI TF & 5-seed rank-K guide",
+      "analysis_intent": "confirmatory",
+      "protocol_status": "amended_before_analysis",
+      "outcome_ids": ["O014", "O015"]
+    }
+  ],
+  "results": [
+    {
+      "result_id": "R001",
+      "method_id": "M001",
+      "outcome_id": "O001",
+      "analysis_intent": "confirmatory",
+      "sample_size": 5,
+      "evidence_ids": ["E016", "E017", "E019"],
+      "reported_sections": ["Abstract", "Results 3.1", "Table 1", "Summary Table 1a"]
+    },
+    {
+      "result_id": "R002",
+      "method_id": "M001",
+      "outcome_id": "O002",
+      "analysis_intent": "confirmatory",
+      "sample_size": 5,
+      "evidence_ids": ["E016", "E017", "E019", "E020", "E021"],
+      "reported_sections": ["Abstract", "Results 3.1", "Table 1", "Summary Table 1b"]
+    },
+    {
+      "result_id": "R003",
+      "method_id": "M001",
+      "outcome_id": "O003",
+      "analysis_intent": "confirmatory",
+      "sample_size": 5,
+      "evidence_ids": ["E001", "E002", "E003", "E004", "E005"],
+      "reported_sections": ["Results 3.1", "Table 2", "Summary Table 1c"]
+    },
+    {
+      "result_id": "R004",
+      "method_id": "M001",
+      "outcome_id": "O004",
+      "analysis_intent": "confirmatory",
+      "sample_size": 5,
+      "evidence_ids": ["E023", "E024"],
+      "reported_sections": ["Results 3.1", "Table 1", "Summary Table 13c"]
+    },
+    {
+      "result_id": "R005",
+      "method_id": "M002",
+      "outcome_id": "O005",
+      "analysis_intent": "confirmatory",
+      "sample_size": 8,
+      "evidence_ids": ["E020", "E026"],
+      "reported_sections": ["Abstract", "Results 3.2", "Table 2", "Summary Table 4a"]
+    },
+    {
+      "result_id": "R006",
+      "method_id": "M002",
+      "outcome_id": "O006",
+      "analysis_intent": "confirmatory",
+      "sample_size": 8,
+      "evidence_ids": ["E020", "E026"],
+      "reported_sections": ["Abstract", "Results 3.2", "Table 2", "Summary Table 4a"]
+    },
+    {
+      "result_id": "R007",
+      "method_id": "M002",
+      "outcome_id": "O007",
+      "analysis_intent": "confirmatory",
+      "sample_size": 8,
+      "evidence_ids": ["E020", "E026"],
+      "reported_sections": ["Results 3.2", "Table 2", "Summary Table 4a"]
+    },
+    {
+      "result_id": "R008",
+      "method_id": "M003",
+      "outcome_id": "O008",
+      "analysis_intent": "confirmatory",
+      "sample_size": 5,
+      "evidence_ids": ["E017", "E018"],
+      "reported_sections": ["Results 3.2", "Table 2", "Summary Table 3"]
+    },
+    {
+      "result_id": "R009",
+      "method_id": "M003",
+      "outcome_id": "O009",
+      "analysis_intent": "confirmatory",
+      "sample_size": 5,
+      "evidence_ids": ["E019"],
+      "reported_sections": ["Results 3.2", "Table 2", "Summary Table 3"]
+    },
+    {
+      "result_id": "R010",
+      "method_id": "M004",
+      "outcome_id": "O010",
+      "analysis_intent": "confirmatory",
+      "sample_size": 10,
+      "evidence_ids": ["E010", "E011"],
+      "reported_sections": ["Results 3.3", "Table 3", "Summary Table 5a"]
+    },
+    {
+      "result_id": "R011",
+      "method_id": "M004",
+      "outcome_id": "O011",
+      "analysis_intent": "confirmatory",
+      "sample_size": 10,
+      "evidence_ids": ["E006", "E007"],
+      "reported_sections": ["Results 3.3", "Table 3", "Summary Table 6c"]
+    },
+    {
+      "result_id": "R012",
+      "method_id": "M005",
+      "outcome_id": "O012",
+      "analysis_intent": "exploratory",
+      "sample_size": 5,
+      "evidence_ids": ["E020", "E026"],
+      "reported_sections": ["Results 3.4", "Summary Table 8", "Summary Table 9c"]
+    },
+    {
+      "result_id": "R013",
+      "method_id": "M005",
+      "outcome_id": "O013",
+      "analysis_intent": "exploratory",
+      "sample_size": 3,
+      "evidence_ids": ["E017", "E020", "E026"],
+      "reported_sections": ["Results 3.4", "Summary Table 10a", "Summary Table 10b"]
+    },
+    {
+      "result_id": "R014",
+      "method_id": "M006",
+      "outcome_id": "O014",
+      "analysis_intent": "confirmatory",
+      "sample_size": 3,
+      "evidence_ids": ["E016", "E017", "E019"],
+      "reported_sections": ["Abstract", "Results 3.1", "Table 1", "Summary Table 11a"]
+    },
+    {
+      "result_id": "R015",
+      "method_id": "M006",
+      "outcome_id": "O015",
+      "analysis_intent": "confirmatory",
+      "sample_size": 10,
+      "evidence_ids": ["E017", "E022"],
+      "reported_sections": ["Abstract", "Results 3.1", "Summary Table 14b"]
+    }
+  ],
+  "numeric_facts": [
+    {
+      "fact_id": "N001",
+      "concept": "3_traj_hvg_zero_pca_geodesic_r_ours",
+      "section": "Abstract",
+      "value": 0.7702,
+      "unit": "pearson_r",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 3,
+      "analysis_set": "3_developmental_trajectories_zero_pca_hvg_seed42",
+      "evidence_ids": ["E016", "E017", "E019"]
+    },
+    {
+      "fact_id": "N002",
+      "concept": "3_traj_hvg_zero_pca_geodesic_r_ours",
+      "section": "Table 1",
+      "value": 0.7702,
+      "unit": "pearson_r",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 3,
+      "analysis_set": "3_developmental_trajectories_zero_pca_hvg_seed42",
+      "evidence_ids": ["E016", "E017", "E019"]
+    },
+    {
+      "fact_id": "N003",
+      "concept": "3_traj_5seed_pca_geodesic_r_ours",
+      "section": "Abstract",
+      "value": 0.8162,
+      "unit": "pearson_r",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "3_developmental_trajectories_5seeds",
+      "evidence_ids": ["E016", "E017", "E019"]
+    },
+    {
+      "fact_id": "N004",
+      "concept": "3_traj_5seed_pca_geodesic_r_ours",
+      "section": "Table 1",
+      "value": 0.8162,
+      "unit": "pearson_r",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "3_developmental_trajectories_5seeds",
+      "evidence_ids": ["E016", "E017", "E019"]
+    },
+    {
+      "fact_id": "N005",
+      "concept": "5_real_5seed_offdiag_cos_ours",
+      "section": "Abstract",
+      "value": 0.097,
+      "unit": "cosine",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "5_core_real_benchmarks_5seeds",
+      "evidence_ids": ["E016", "E017", "E019", "E020", "E021"]
+    },
+    {
+      "fact_id": "N006",
+      "concept": "5_real_5seed_offdiag_cos_ours",
+      "section": "Table 1",
+      "value": 0.097,
+      "unit": "cosine",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "5_core_real_benchmarks_5seeds",
+      "evidence_ids": ["E016", "E017", "E019", "E020", "E021"]
+    },
+    {
+      "fact_id": "N007",
+      "concept": "kang_8donor_ifn_auc_ours",
+      "section": "Abstract",
+      "value": 0.9884,
+      "unit": "auroc",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 8,
+      "analysis_set": "kang2018_4fold_8donor_cv",
+      "evidence_ids": ["E020", "E026"]
+    },
+    {
+      "fact_id": "N008",
+      "concept": "kang_8donor_ifn_auc_ours",
+      "section": "Table 2",
+      "value": 0.9884,
+      "unit": "auroc",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 8,
+      "analysis_set": "kang2018_4fold_8donor_cv",
+      "evidence_ids": ["E020", "E026"]
+    },
+    {
+      "fact_id": "N009",
+      "concept": "kang_8donor_ifn_ct_eta2_ours",
+      "section": "Abstract",
+      "value": 0.0773,
+      "unit": "variance_ratio",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 8,
+      "analysis_set": "kang2018_4fold_8donor_cv",
+      "evidence_ids": ["E020", "E026"]
+    },
+    {
+      "fact_id": "N010",
+      "concept": "kang_8donor_ifn_ct_eta2_ours",
+      "section": "Table 2",
+      "value": 0.0773,
+      "unit": "variance_ratio",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 8,
+      "analysis_set": "kang2018_4fold_8donor_cv",
+      "evidence_ids": ["E020", "E026"]
+    },
+    {
+      "fact_id": "N011",
+      "concept": "pancreas_canonical_marker_1to1_ours",
+      "section": "Abstract",
+      "value": 9,
+      "unit": "markers",
+      "numerator": 9,
+      "denominator": 10,
+      "sample_size": 10,
+      "analysis_set": "pancreas_10_canonical_markers_seed42",
+      "evidence_ids": ["E017", "E018"]
+    },
+    {
+      "fact_id": "N012",
+      "concept": "pancreas_canonical_marker_1to1_ours",
+      "section": "Results 3.1",
+      "value": 9,
+      "unit": "markers",
+      "numerator": 9,
+      "denominator": 10,
+      "sample_size": 10,
+      "analysis_set": "pancreas_10_canonical_markers_seed42",
+      "evidence_ids": ["E017", "E018"]
+    },
+    {
+      "fact_id": "N013",
+      "concept": "pancreas_5seed_s_score_r2_ours",
+      "section": "Results 3.2",
+      "value": 0.8821,
+      "unit": "r2",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "pancreas_oos_test_5seeds",
+      "evidence_ids": ["E017", "E018"]
+    },
+    {
+      "fact_id": "N014",
+      "concept": "pancreas_5seed_s_score_r2_ours",
+      "section": "Table 2",
+      "value": 0.8821,
+      "unit": "r2",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "pancreas_oos_test_5seeds",
+      "evidence_ids": ["E017", "E018"]
+    },
+    {
+      "fact_id": "N015",
+      "concept": "bonemarrow_5seed_palantir_pt_r2_ours",
+      "section": "Results 3.2",
+      "value": 0.9516,
+      "unit": "r2",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "bonemarrow_oos_test_5seeds",
+      "evidence_ids": ["E019"]
+    },
+    {
+      "fact_id": "N016",
+      "concept": "bonemarrow_5seed_palantir_pt_r2_ours",
+      "section": "Table 2",
+      "value": 0.9516,
+      "unit": "r2",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "bonemarrow_oos_test_5seeds",
+      "evidence_ids": ["E019"]
+    },
+    {
+      "fact_id": "N017",
+      "concept": "e1a_fixed_decoder_prox_kkt_geodesic_r",
+      "section": "Results 3.3",
+      "value": 0.8162,
+      "unit": "pearson_r",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 10,
+      "analysis_set": "e1a_3_trajectories_10seeds",
+      "evidence_ids": ["E010", "E011"]
+    },
+    {
+      "fact_id": "N018",
+      "concept": "e1a_fixed_decoder_prox_kkt_geodesic_r",
+      "section": "Table 3",
+      "value": 0.8162,
+      "unit": "pearson_r",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 10,
+      "analysis_set": "e1a_3_trajectories_10seeds",
+      "evidence_ids": ["E010", "E011"]
+    },
+    {
+      "fact_id": "N019",
+      "concept": "e5c_kang_stimonly_ifn_b_absorb_ratio",
+      "section": "Results 3.4",
+      "value": 0.2082,
+      "unit": "ratio",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 10026,
+      "analysis_set": "e5c_kang_stimonly_boundary",
+      "evidence_ids": ["E020", "E026"]
+    },
+    {
+      "fact_id": "N020",
+      "concept": "e5c_kang_stimonly_ifn_b_absorb_ratio",
+      "section": "Summary Table 9c",
+      "value": 0.2082,
+      "unit": "ratio",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 10026,
+      "analysis_set": "e5c_kang_stimonly_boundary",
+      "evidence_ids": ["E020", "E026"]
+    }
+  ]
+}

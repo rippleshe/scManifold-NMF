@@ -1,5 +1,0 @@
-﻿model,n_50k_median_s,n_50k_iqr_s,n_1m_median_s,n_1m_iqr_s,speedup_vs_ours
-scManifold-NMF,0.0725,0.0135,1.5298,0.0396,1.0
-scPNMF,0.0115,0.0017,0.2707,0.0109,0.18
-NMF-CD,0.3466,0.0297,6.9383,0.2525,4.54
-GNMF (Fixed-H NNLS),2.3842,0.0676,53.0839,0.3028,34.7

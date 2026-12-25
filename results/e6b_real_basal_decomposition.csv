@@ -1,0 +1,3 @@
+﻿dataset,b_vs_raw_soup_spearman_all2000,b_vs_raw_soup_spearman_low_r,b_mass_frac_hk_ribosomal_oxphos,b_mass_frac_known_ectopic_ambient,b_mass_frac_other_low_disp_genes,n_hk_genes_in_hvg,n_ectopic_markers_in_hvg
+pancreas,0.6274,0.5536,0.174,0.0693,0.7567,28,4
+kang2018_donor,0.3581,-0.061,0.6719,0.0066,0.3215,23,6

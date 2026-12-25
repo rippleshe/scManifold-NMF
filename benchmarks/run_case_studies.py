@@ -36,17 +36,20 @@ from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
+    fit_ldvae_baseline,
     fit_nmf_cd_baseline,
     fit_schpf_baseline,
     fit_scpnmf_baseline,
     infer_cnmf_oos,
     infer_gnmf_oos,
+    infer_ldvae_oos,
     infer_nmf_cd_oos,
     infer_schpf_oos,
     infer_scpnmf_oos,
 )
 from benchmarks.data import load_real_dataset
 from benchmarks.metrics import (
+    collapse_redundant_pathways,
     evaluate_kang_ifn_decoupling,
     evaluate_manifold_geometry,
     h_intrinsic_summary,
@@ -71,6 +74,7 @@ def _extract_program_table(
     y_te: np.ndarray,
     gene_names: np.ndarray,
     ora_rows: list[dict],
+    libs: dict,
     top_n: int = 15,
 ) -> pd.DataFrame:
     ora_by_p: dict[int, list[dict]] = {}
@@ -85,7 +89,16 @@ def _extract_program_table(
         ct_means = sorted(((ct, float(c_prop[y_te == ct, p].mean())) for ct in cts), key=lambda kv: kv[1], reverse=True)
         top_ct_str = ", ".join(f"{ct} ({val:.2f})" for ct, val in ct_means[:2])
         p_ora = sorted(ora_by_p.get(p, []), key=lambda x: x["q_value"])
-        top_pw = f"{p_ora[0]['database']}:{p_ora[0]['term']} (q={p_ora[0]['q_value']:.1e})" if p_ora else "None"
+        if p_ora:
+            best = p_ora[0]
+            top_pw = f"{best['database']}:{best['term']} (q={best['q_value']:.1e})"
+            ov_ratio = best.get("overlap_ratio", str(best["overlap"]))
+            fold_enr = best.get("fold_enrichment", float("nan"))
+            odds_r = best.get("odds_ratio", float("nan"))
+            top_q = best["q_value"]
+            n_themes = collapse_redundant_pathways(p_ora, libs, overlap_thresh=0.50)["n_themes"]
+        else:
+            top_pw, ov_ratio, fold_enr, odds_r, top_q, n_themes = "None", "0/0", float("nan"), float("nan"), float("nan"), 0
         records.append({
             "dataset": dataset,
             "method": method,
@@ -93,7 +106,12 @@ def _extract_program_table(
             "top_cell_types": top_ct_str,
             "top15_markers": ", ".join(top_genes),
             "top_pathway": top_pw,
+            "overlap_ratio": ov_ratio,
+            "fold_enrichment": fold_enr,
+            "odds_ratio": odds_r,
+            "top_q_value": top_q,
             "n_sig_pathways": len(p_ora),
+            "n_indep_themes": n_themes,
         })
     return pd.DataFrame(records)
 
@@ -118,6 +136,7 @@ def run_pancreas_case_study() -> dict:
         "scPNMF": (fit_scpnmf_baseline(x_tr, latent_dim=k, seed=42, device=DEV), None),
         "GNMF": (fit_gnmf_baseline(x_tr, latent_dim=k, graph_gamma=0.20, ortho_beta=0.25, seed=42, device=DEV), None),
         "NMF-CD": (fit_nmf_cd_baseline(x_tr, latent_dim=k, seed=42), None),
+        "LDVAE": (fit_ldvae_baseline(cnt_tr, latent_dim=k, max_epochs=250, batch_size=256, seed=42, device=DEV), None),
     }
     infs = {
         "scManifold-NMF": infer_oos(fits["scManifold-NMF"][0], x_te, device=DEV),
@@ -126,6 +145,7 @@ def run_pancreas_case_study() -> dict:
         "scPNMF": infer_scpnmf_oos(fits["scPNMF"][0], x_te),
         "GNMF": infer_gnmf_oos(fits["GNMF"][0], x_te, steps=300),
         "NMF-CD": infer_nmf_cd_oos(fits["NMF-CD"][0], x_te),
+        "LDVAE": infer_ldvae_oos(fits["LDVAE"][0], cnt_te),
     }
 
     # Export top-20 basal offset genes
@@ -142,15 +162,18 @@ def run_pancreas_case_study() -> dict:
 
     prog_tables = []
     metrics_out = {}
-    for mname in ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD"):
+    for mname in ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD", "LDVAE"):
         fit = fits[mname][0]
         inf = infs[mname]
-        c_repr = prepare_manifold_repr(inf["c_bar"], False)
+        is_unc = (mname == "LDVAE")
+        c_repr = prepare_manifold_repr(inf["c_manifold"] if is_unc else inf["c_bar"], is_unconstrained=is_unc)
         g = evaluate_manifold_geometry(c_repr, z_te, t_ref=t_te, labels_ref=y_te, seed=42)
         hi = h_intrinsic_summary(fit["h_bar"], ds["gene_names"])
         hk = strict_hk_audit(fit["h_bar"], ds["gene_names"], b_basal=fit.get("b_basal"))
-        ora_sum, ora_rows = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, return_details=True)
-        prog_tables.append(_extract_program_table(mname, "pancreas", fit["h_bar"], inf["c_bar"], y_te, ds["gene_names"], ora_rows))
+        ora_sum = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, fixed_denom=False)
+        ora_fix, ora_fix_rows = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, return_details=True, fixed_denom=True)
+        c_for_tbl = np.maximum(inf["c_bar"], 0.0) if is_unc else inf["c_bar"]
+        prog_tables.append(_extract_program_table(mname, "pancreas", fit["h_bar"], c_for_tbl, y_te, ds["gene_names"], ora_fix_rows, libs))
         metrics_out[mname] = {
             "knn_pres": g["knn_pres"],
             "geodesic_r": g["geodesic_r"],
@@ -158,6 +181,9 @@ def run_pancreas_case_study() -> dict:
             "offdiag_cos": hi["offdiag_cos"],
             "hk_contam_ge4": hk["hk_contam_ge4"],
             "ora_uniq": ora_sum["ora_uniq"],
+            "ora_fix_uniq": ora_fix["ora_uniq"],
+            "ora_strict_uniq": ora_fix["ora_strict_uniq"],
+            "ora_theme_uniq": ora_fix["ora_theme_uniq"],
         }
         print(f"  {mname:16s}: {metrics_out[mname]}", flush=True)
 
@@ -185,6 +211,8 @@ def run_kang_case_study() -> dict:
     x_tr, x_te = ds["x_log1p"][tr], ds["x_log1p"][te]
     cnt_tr = ds["counts"][tr] if "counts" in ds else np.expm1(x_tr)
     cnt_te = ds["counts"][te] if "counts" in ds else np.expm1(x_te)
+    lib_tr = cnt_tr.sum(axis=1)
+    lib_te = cnt_te.sum(axis=1)
     y_te, s_tr, s_te = ds["y_all"][te], ds["stim"][tr], ds["stim"][te]
     _, z_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42)
     libs = load_pathway_libraries(ds["gene_names"])
@@ -198,6 +226,7 @@ def run_kang_case_study() -> dict:
         "scPNMF": fit_scpnmf_baseline(x_tr, latent_dim=k, seed=42, device=DEV),
         "GNMF": fit_gnmf_baseline(x_tr, latent_dim=k, graph_gamma=0.20, ortho_beta=0.25, seed=42, device=DEV),
         "NMF-CD": fit_nmf_cd_baseline(x_tr, latent_dim=k, seed=42),
+        "LDVAE": fit_ldvae_baseline(cnt_tr, latent_dim=k, max_epochs=250, batch_size=256, seed=42, device=DEV),
     }
     infs = {
         "scManifold-NMF": infer_oos(fits["scManifold-NMF"], x_te, device=DEV),
@@ -206,31 +235,49 @@ def run_kang_case_study() -> dict:
         "scPNMF": infer_scpnmf_oos(fits["scPNMF"], x_te),
         "GNMF": infer_gnmf_oos(fits["GNMF"], x_te, steps=300),
         "NMF-CD": infer_nmf_cd_oos(fits["NMF-CD"], x_te),
+        "LDVAE": infer_ldvae_oos(fits["LDVAE"], cnt_te),
     }
 
     prog_tables = []
     metrics_out = {}
     ours_ifn_idx = 1
-    for mname in ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD"):
+    donors_te = ds["batch_key"][te] if ds["batch_key"] is not None else None
+    for mname in ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD", "LDVAE"):
         fit, inf = fits[mname], infs[mname]
-        c_repr = prepare_manifold_repr(inf["c_bar"], False)
+        is_unc = (mname == "LDVAE")
+        c_repr = prepare_manifold_repr(inf["c_manifold"] if is_unc else inf["c_bar"], is_unconstrained=is_unc)
         g = evaluate_manifold_geometry(c_repr, z_te, labels_ref=y_te, seed=42)
         hi = h_intrinsic_summary(fit["h_bar"], ds["gene_names"])
         hk = strict_hk_audit(fit["h_bar"], ds["gene_names"], b_basal=fit.get("b_basal"))
-        ora_sum, ora_rows = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, return_details=True)
-        kd = evaluate_kang_ifn_decoupling(fit["c_bar"], s_tr, inf["c_bar"], y_te, s_te)
+        ora_sum = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, fixed_denom=False)
+        ora_fix, ora_fix_rows = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, return_details=True, fixed_denom=True)
+        is_cnt = mname in ("cNMF", "scHPF")
+        kd = evaluate_kang_ifn_decoupling(
+            fit["c_bar"], s_tr, inf["c_bar"], y_te, s_te,
+            lib_tr=(lib_tr if is_cnt else None),
+            lib_te=(lib_te if is_cnt else None),
+            row_normalize=False,
+            allow_signed=is_unc,
+            donors_te=donors_te,
+        )
         if mname == "scManifold-NMF":
             ours_ifn_idx = int(kd["ifn_idx"])
-        prog_tables.append(_extract_program_table(mname, "kang2018_donor", fit["h_bar"], inf["c_bar"], y_te, ds["gene_names"], ora_rows))
+        c_for_tbl = np.maximum(inf["c_bar"], 0.0) if is_unc else inf["c_bar"]
+        prog_tables.append(_extract_program_table(mname, "kang2018_donor", fit["h_bar"], c_for_tbl, y_te, ds["gene_names"], ora_fix_rows, libs))
         metrics_out[mname] = {
             "ifn_program": f"P{kd['ifn_idx']}",
             "ifn_auc": kd["ifn_auc"],
             "ifn_ct_eta2": kd["ifn_ct_eta2"],
+            "ifn_ct_eta2_raw": kd["ifn_ct_eta2_raw"],
+            "per_donor": kd.get("per_donor", {}),
             "knn_pres": g["knn_pres"],
             "geodesic_r": g["geodesic_r"],
             "offdiag_cos": hi["offdiag_cos"],
             "hk_contam_ge4": hk["hk_contam_ge4"],
             "ora_uniq": ora_sum["ora_uniq"],
+            "ora_fix_uniq": ora_fix["ora_uniq"],
+            "ora_strict_uniq": ora_fix["ora_strict_uniq"],
+            "ora_theme_uniq": ora_fix["ora_theme_uniq"],
         }
         print(f"  {mname:16s}: {metrics_out[mname]}", flush=True)
 

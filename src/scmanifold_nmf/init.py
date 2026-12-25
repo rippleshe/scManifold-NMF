@@ -39,7 +39,7 @@ def nndsvd_init(
     anchor_steps: int = 40,
     ortho_beta: float = 0.08,
 ) -> torch.Tensor:
-    """Deterministic NNDSVD seed followed by short orthogonal NMF warmup."""
+    """Deterministic NNDSVD seed followed by short MU warmup (pure MU when ortho_beta == 0)."""
     u, s, vt = randomized_svd(x_res_np, n_components=k, n_iter=7, random_state=seed)
     n_cells, n_genes = x_res_np.shape
     c_mat = np.zeros((n_cells, k), dtype=np.float32)
