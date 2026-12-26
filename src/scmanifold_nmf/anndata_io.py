@@ -1,10 +1,9 @@
-"""Native AnnData / Scanpy integration for scManifold-NMF (lazy optional dependency).
+"""Native AnnData / Scanpy integration for graph-free scManifold-NMF v2.0.
 
 Follows AnnData 0.13+ and Scanpy 1.12+ contracts:
   - Copy-on-write / view-safe mutation checks (never mutates views or touches layers[None]).
   - Input scale contract warning when raw un-normalized integer counts are passed.
-  - Strict gene-name alignment via `var_names` during out-of-sample projection so silent
-    gene-order mismatches are impossible.
+  - Strict gene-name alignment via `var_names` during out-of-sample projection.
   - Native single-pass sparse CSR projection on unseen query AnnData objects.
 """
 from __future__ import annotations
@@ -15,14 +14,11 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from scipy import sparse
 
-from .graph import GraphBundle
-
 if TYPE_CHECKING:
     from .model import ScManifoldNMF
 
 
 def _get_anndata_matrix(adata: Any, layer: str | None = None):
-    """Safely extract expression matrix from AnnData without triggering layers[None] bugs."""
     if layer is not None:
         if layer not in adata.layers:
             avail = [k for k in adata.layers.keys() if k is not None]
@@ -32,7 +28,6 @@ def _get_anndata_matrix(adata: Any, layer: str | None = None):
 
 
 def _warn_if_raw_counts(mat: np.ndarray | sparse.spmatrix, layer: str | None) -> None:
-    """Guard against silent scale mismatch (passing raw UMI counts instead of log1p-CP10K)."""
     if sparse.issparse(mat):
         data = mat.data
         if data.size == 0:
@@ -65,7 +60,6 @@ def _align_query_matrix(
     layer: str | None = None,
     allow_missing_genes: bool = False,
 ) -> tuple[np.ndarray | sparse.csr_matrix, int]:
-    """Align query AnnData columns strictly to training gene order (zero silent drift)."""
     q_genes = [str(g) for g in adata_query.var_names.tolist()]
     if len(set(q_genes)) != len(q_genes):
         raise ValueError("adata_query.var_names contains duplicate gene names; deduplicate before transform.")
@@ -91,7 +85,6 @@ def _align_query_matrix(
             return x_q.tocsc()[:, col_order].tocsr().astype(np.float32, copy=False), 0
         return np.ascontiguousarray(np.asarray(x_q, dtype=np.float32)[:, col_order]), 0
 
-    # Zero-fill missing genes cleanly while keeping sparse CSR when query is sparse
     present_tr = [ti for ti, g in enumerate(train_genes) if g in q_index]
     present_q = [q_index[train_genes[ti]] for ti in present_tr]
     if sparse.issparse(x_q):
@@ -110,11 +103,7 @@ def _align_query_matrix(
     return aligned_dense, len(missing)
 
 
-def _write_adata_obs_slots(
-    adata: Any,
-    c_bar: np.ndarray,
-    key_added: str,
-) -> None:
+def _write_adata_obs_slots(adata: Any, c_bar: np.ndarray, key_added: str) -> None:
     c_f32 = np.asarray(c_bar, dtype=np.float32)
     c_unit = (c_f32 / np.maximum(np.linalg.norm(c_f32, axis=1, keepdims=True), 1e-12)).astype(np.float32)
     adata.obsm[f"X_{key_added}"] = c_f32
@@ -126,29 +115,22 @@ def fit_anndata(
     n_components: int = 10,
     layer: str | None = None,
     key_added: str = "scmanifold_nmf",
-    lambda_man: float = 1.0,
-    ortho_beta: float = 0.25,
-    lambda_b: float = 1.0,
-    basal_mode: str = "closed_form",
+    lambda_geo: float = 0.15,
+    ortho_beta: float = 0.05,
+    tau_vmf: float = 20.0,
     kkt_steps: int = 4,
     gamma_prox: float = 0.25,
-    k_nbr: int = 15,
-    steps: int = 280,
+    use_bias: bool = True,
+    basal_mode: str = "closed_form",
+    basal_weight_mode: str = "relative_cv",
+    steps: int = 250,
+    batch_size: int = 1024,
+    lr: float = 2e-3,
     seed: int = 42,
     device: str | None = None,
-    bundle: GraphBundle | None = None,
     copy: bool = False,
 ) -> tuple["ScManifoldNMF", Any]:
-    """Fit ScManifoldNMF on an AnnData object and write standard scverse slots.
-
-    Writes:
-      - `adata.obsm[f"X_{key_added}"]`      : (N, K) non-negative cell program usages (L1-aligned).
-      - `adata.obsm[f"X_{key_added}_unit"]` : (N, K) L2-normalized spherical manifold coordinates
-        ready for `sc.pp.neighbors(adata, use_rep=f"X_{key_added}_unit")`.
-      - `adata.varm[f"{key_added}_H"]`      : (G, K) gene program loadings (`H_bar.T`).
-      - `adata.var[f"{key_added}_basal"]`   : (G,) non-negative closed-form ridge basal offset `b`.
-      - `adata.uns[key_added]`              : training metadata, hyperparameters, and ordered `var_names`.
-    """
+    """Fit graph-free ScManifoldNMF on an AnnData object and write standard scverse slots."""
     from .model import ScManifoldNMF
 
     if copy or getattr(adata, "is_view", False):
@@ -170,18 +152,21 @@ def fit_anndata(
 
     model = ScManifoldNMF(
         n_components=n_components,
-        lambda_man=lambda_man,
+        lambda_geo=lambda_geo,
         ortho_beta=ortho_beta,
-        lambda_b=lambda_b,
-        basal_mode=basal_mode,
+        tau_vmf=tau_vmf,
         kkt_steps=kkt_steps,
         gamma_prox=gamma_prox,
-        k_nbr=k_nbr,
+        use_bias=use_bias,
+        basal_mode=basal_mode,
+        basal_weight_mode=basal_weight_mode,
         steps=steps,
+        batch_size=batch_size,
+        lr=lr,
         seed=seed,
         device=device,
     )
-    model.fit(x_mat, bundle=bundle)
+    model.fit(x_mat)
     model.feature_names_in_ = np.asarray(var_names, dtype=np.str_)
 
     assert model._fit_res is not None
@@ -192,18 +177,19 @@ def fit_anndata(
 
     adata.uns[key_added] = {
         "n_components": int(n_components),
-        "lambda_man": float(lambda_man),
+        "lambda_geo": float(lambda_geo),
         "ortho_beta": float(ortho_beta),
-        "lambda_b": float(lambda_b),
-        "basal_mode": str(basal_mode),
+        "tau_vmf": float(tau_vmf),
         "kkt_steps": int(kkt_steps),
         "gamma_prox": float(gamma_prox),
-        "k_nbr": int(k_nbr),
+        "basal_mode": str(basal_mode),
+        "basal_weight_mode": str(basal_weight_mode),
         "steps": int(steps),
+        "batch_size": int(batch_size),
+        "lr": float(lr),
         "seed": int(seed),
         "layer": layer,
         "var_names": var_names,
-        "elapsed_seconds": float(model._fit_res["elapsed_seconds"]),
         "dead_factors": int(model._fit_res["dead_factors"]),
     }
     return model, adata
@@ -217,11 +203,7 @@ def transform_anndata(
     allow_missing_genes: bool = False,
     copy: bool = False,
 ) -> Any:
-    """Project an unseen query AnnData onto a fitted ScManifoldNMF model in a single pass.
-
-    Automatically enforces gene-name order alignment against `model.feature_names_in_`
-    and uses native sparse CSR CPU projection whenever the query matrix is sparse.
-    """
+    """Project an unseen query AnnData onto a fitted ScManifoldNMF model in a single pass."""
     if model._fit_res is None:
         raise RuntimeError("Model must be fitted before calling transform_anndata().")
 

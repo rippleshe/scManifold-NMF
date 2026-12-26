@@ -61,9 +61,11 @@ def main() -> None:
     e5c: dict[str, dict[str, float]] = {}
     with (RESULTS / "e5c_kang_stimonly_boundary.csv").open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
+            mean_b = float(row["ifn_mean_b_val"])
+            mean_x = max(float(row["ifn_mean_x_val"]), 1e-8)
             e5c[row["cohort"]] = {
                 "r_disp": float(row["ifn_median_r_disp"]),
-                "absorb": float(row["ifn_median_b_absorb_ratio"]),
+                "absorb": mean_b / mean_x,
                 "fg_share": float(row["ifn_max_h_mass_single_prog"]),
             }
 
@@ -116,11 +118,11 @@ def main() -> None:
     ]
     xr = np.arange(len(regimes), dtype=np.float64)
     w = 0.24
-    # Subtle vertical divider marking safe operating zone (left) vs breakdown boundary (right)
-    ax.axvspan(3.5, 6.55, color="#FDE8E8", alpha=0.45, zorder=0)
-    ax.axvline(3.5, color="#C53030", linestyle="--", linewidth=0.85, zorder=1)
-    ax.text(1.5, 0.992, "0% Collapse Zone", ha="center", va="top", fontsize=7.4, fontweight="bold", color="#0B3C5D")
-    ax.text(5.0, 0.992, "Breakdown", ha="center", va="top", fontsize=7.4, fontweight="bold", color="#9B2C2C")
+    # Subtle vertical divider marking safe operating zone (left) vs degradation/breakdown boundary (right)
+    ax.axvspan(2.5, 6.55, color="#FDE8E8", alpha=0.45, zorder=0)
+    ax.axvline(2.5, color="#C53030", linestyle="--", linewidth=0.85, zorder=1)
+    ax.text(1.0, 1.002, "0% Collapse", ha="center", va="top", fontsize=7.4, fontweight="bold", color="#0B3C5D")
+    ax.text(4.5, 1.002, "Degradation / Breakdown", ha="center", va="top", fontsize=7.4, fontweight="bold", color="#9B2C2C")
 
     e4_models = [
         ("scManifold-NMF (Full)", "Ours (Full)", "#0B3C5D"),
@@ -135,14 +137,14 @@ def main() -> None:
         if mk == "scManifold-NMF (Full)":
             for px, py, cr in zip(pos, vals, colls):
                 if cr > 0:
-                    ax.text(px + 0.08, py + 0.006, f"{int(round(cr*100))}%", ha="center", va="bottom", fontsize=6.8, color="#9B2C2C", fontweight="bold")
+                    ax.text(px + 0.14, py + 0.006, f"{int(round(cr*100))}%", ha="center", va="bottom", fontsize=6.8, color="#9B2C2C", fontweight="bold")
     ax.set_xticks(xr)
     ax.set_xticklabels([lbl for _, lbl in regimes], rotation=24, ha="right", fontsize=7.6)
     ax.set_xlabel(r"Contamination Heterogeneity (Mean $\rho = 0.22$)")
     ax.set_ylabel(r"True Dictionary Recovery ($\overline{\cos}$)")
     ax.set_title("E4: Heterogeneous Contamination Boundary")
     ax.text(-0.15, 1.06, "(b)", transform=ax.transAxes, fontsize=9.5, fontweight="bold", va="bottom", ha="left")
-    ax.set_ylim(0.75, 1.005)
+    ax.set_ylim(0.75, 1.015)
     ax.legend(loc="lower center", ncol=3, columnspacing=0.65, handletextpad=0.25, fontsize=7.0,
               frameon=True, facecolor="white", edgecolor="none", framealpha=0.92)
     ax.grid(True, axis="y", linestyle="--", linewidth=0.5, alpha=0.35, zorder=0)
@@ -152,7 +154,7 @@ def main() -> None:
     cohorts = ["Ctrl+Stim (Dynamic IFN)", "Stim-Only (Ubiquitous Constant IFN)"]
     metrics_c = [
         ("r_disp", r"Median $r_g$"),
-        ("absorb", r"Basal $b_g/\bar{x}_g$"),
+        ("absorb", r"Mean $b_g/\bar{x}_g$"),
         ("fg_share", r"Max Prog. Share"),
     ]
     xc = np.arange(len(metrics_c), dtype=np.float64)
@@ -202,7 +204,7 @@ def main() -> None:
     ax.set_title("E6a: Raw-UMI Soup Spike-In (Pancreas)")
     ax.text(-0.15, 1.06, "(d)", transform=ax.transAxes, fontsize=9.5, fontweight="bold", va="bottom", ha="left")
     ax.set_ylim(0.62, 0.92)
-    ax_r.set_ylim(20.0, 44.0)
+    ax_r.set_ylim(75.0, 185.0)
     all_ln = lines_l + [ln_b]
     ax_r.legend(all_ln, [l.get_label() for l in all_ln], loc="lower center", ncol=2, columnspacing=0.60, handletextpad=0.28, fontsize=6.8,
                 frameon=True, facecolor="white", edgecolor="none", framealpha=0.94)

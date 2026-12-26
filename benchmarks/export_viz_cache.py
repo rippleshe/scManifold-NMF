@@ -31,7 +31,7 @@ import numpy as np
 import torch
 import umap
 
-from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos
+from scmanifold_nmf import fit_scmanifold_nmf, infer_oos
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
@@ -61,7 +61,7 @@ from benchmarks.metrics import (
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 OUT_DIR = ROOT / "results" / "case_studies"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-MAIN_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4)
+MAIN_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4)
 METHODS = ("scManifold-NMF", "GNMF", "scPNMF", "cNMF", "scHPF", "NMF-CD", "LDVAE", "PCA")
 MKEY = {
     "scManifold-NMF": "ours",
@@ -97,10 +97,8 @@ def run_dataset(ds_name: str, k: int, seed: int = 42) -> tuple[dict[str, np.ndar
     t_te = ds["dpt_pseudotime"][te] if ds["dpt_pseudotime"] is not None else None
     _, z_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=seed)
 
-    bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-
     fits = {
-        "scManifold-NMF": fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=seed, device=DEV, **MAIN_PARAMS),
+        "scManifold-NMF": fit_scmanifold_nmf(x_tr, latent_dim=k, seed=seed, device=DEV, **MAIN_PARAMS),
         "GNMF": fit_gnmf_baseline(x_tr, latent_dim=k, graph_gamma=0.20, ortho_beta=0.25, seed=seed, device=DEV),
         "scPNMF": fit_scpnmf_baseline(x_tr, latent_dim=k, seed=seed, device=DEV),
         "cNMF": fit_cnmf_baseline(cnt_tr, latent_dim=k, n_restarts=20, seed=seed, device=DEV),
@@ -125,7 +123,7 @@ def run_dataset(ds_name: str, k: int, seed: int = 42) -> tuple[dict[str, np.ndar
         f"{p}_genes": ds["gene_names"],
         f"{p}_y_te": y_te,
         f"{p}_b_basal": np.asarray(fits["scManifold-NMF"]["b_basal"], dtype=np.float32),
-        f"{p}_r_disp": np.asarray(bnd.r_disp, dtype=np.float32),
+        f"{p}_r_disp": np.asarray(fits["scManifold-NMF"]["r_disp"], dtype=np.float32),
         f"{p}_x_tr_mean": np.asarray(x_tr.mean(axis=0), dtype=np.float32),
     }
     if t_te is not None:

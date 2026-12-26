@@ -32,7 +32,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos
+from scmanifold_nmf import fit_scmanifold_nmf, infer_oos
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
@@ -70,7 +70,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 CASE_DIR.mkdir(parents=True, exist_ok=True)
 
 REAL_SEEDS = (42, 43, 44)
-MAIN_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4)
+MAIN_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4)
 
 
 def _score_h(
@@ -112,11 +112,10 @@ def run_h_axis_and_collectri_audits() -> tuple[pd.DataFrame, pd.DataFrame]:
         gene_names = ds["gene_names"]
         libs = load_pathway_libraries(gene_names)
         tf_sets = load_collectri_regulons(gene_names) if rnm in ("bonemarrow", "kang2018_donor") else {}
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
         for sd in REAL_SEEDS:
             fits = {
-                "scManifold-NMF": fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **MAIN_PARAMS),
+                "scManifold-NMF": fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **MAIN_PARAMS),
                 "cNMF": fit_cnmf_baseline(cnt_tr, latent_dim=k, n_restarts=20, seed=sd, device=DEV),
                 "scHPF": fit_schpf_baseline(cnt_tr, latent_dim=k, seed=sd, device=DEV),
                 "scPNMF": fit_scpnmf_baseline(x_tr, latent_dim=k, seed=sd, device=DEV),
@@ -141,7 +140,7 @@ def run_h_axis_and_collectri_audits() -> tuple[pd.DataFrame, pd.DataFrame]:
                     tf_rows.append({"dataset": rnm, "model": lbl, **tf_res})
 
         print(f"  [H-DUAL] {rnm} (3 seeds x 8 protocols) done.", flush=True)
-        del ds, x_tr, cnt_tr, bnd
+        del ds, x_tr, cnt_tr
         gc.collect()
         torch.cuda.empty_cache()
 
@@ -166,59 +165,9 @@ def run_h_axis_and_collectri_audits() -> tuple[pd.DataFrame, pd.DataFrame]:
     return df_summ, df_tf
 
 
-def run_twopass_graph_ablation() -> pd.DataFrame:
-    print("\n=== [Audit 2/2] Zero-PCA Graph 1-Pass vs 2-Pass Micro-Ablation (3 Trajectories x 3 Seeds) ===", flush=True)
-    rows: list[dict] = []
-    for rnm, k in (("paul15", 12), ("pancreas", 10), ("bonemarrow", 12)):
-        ds = load_real_dataset(rnm)
-        tr, te = ds["split"] == "train", ds["split"] == "test"
-        x_tr, x_te = ds["x_log1p"][tr], ds["x_log1p"][te]
-        z_tr, z_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42)
-        libs = load_pathway_libraries(ds["gene_names"])
-        t_tr, t_te = ds["dpt_pseudotime"][tr], ds["dpt_pseudotime"][te]
-        y_tr, y_te = ds["y_all"][tr], ds["y_all"][te]
-
-        for two_p, label in ((False, "1-Pass Raw Cosine"), (True, "2-Pass Zero-PCA (Ours)")):
-            bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=two_p, device=DEV)
-            for sd in REAL_SEEDS:
-                fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **MAIN_PARAMS)
-                inf = infer_oos(fit, x_te, device=DEV)
-                c_tr_r = prepare_manifold_repr(fit["c_bar"], False)
-                c_te_r = prepare_manifold_repr(inf["c_bar"], False)
-                g = evaluate_manifold_geometry(c_te_r, z_te, t_ref=t_te, labels_ref=y_te, seed=sd)
-                o = evaluate_oos_manifold_transfer(c_tr_r, c_te_r, t_tr=t_tr, t_te=t_te, y_tr=y_tr, y_te=y_te)
-                hi = h_intrinsic_summary(fit["h_bar"], ds["gene_names"])
-                hk = strict_hk_audit(fit["h_bar"], ds["gene_names"], b_basal=fit.get("b_basal"))
-                ora_std = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, fixed_denom=False)
-                ora_fix = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, fixed_denom=True)
-                rows.append({
-                    "dataset": rnm,
-                    "graph_variant": label,
-                    "seed": sd,
-                    "knn_pres": g["knn_pres"],
-                    "geodesic_r": g["geodesic_r"],
-                    "c_dpt_rho": g["c_dpt_rho"],
-                    "oos_t_rho": o["oos_t_rho"],
-                    "offdiag_cos": hi["offdiag_cos"],
-                    "hk_contam_ge4": hk["hk_contam_ge4"],
-                    "ora_uniq": ora_std["ora_uniq"],
-                    "ora_fix_uniq": ora_fix["ora_uniq"],
-                })
-        print(f"  [GRAPH] {rnm} (3 seeds x 2 variants) done.", flush=True)
-        torch.cuda.empty_cache()
-
-    df_seed = pd.DataFrame(rows)
-    df_seed.to_csv(OUT_DIR / "graph_twopass_by_seed.csv", index=False, encoding="utf-8-sig")
-    num_cols = ["knn_pres", "geodesic_r", "c_dpt_rho", "oos_t_rho", "offdiag_cos", "hk_contam_ge4", "ora_uniq", "ora_fix_uniq"]
-    df_summ = df_seed.groupby(["dataset", "graph_variant"], sort=False)[num_cols].mean().reset_index()
-    df_summ.to_csv(OUT_DIR / "graph_twopass_ablation.csv", index=False, encoding="utf-8-sig")
-    print(df_summ.round(4).to_string(index=False))
-    return df_summ
-
-
 def run_kang_native_decoupling_audit() -> pd.DataFrame:
     """Audit Kang2018 cross-donor IFN decoupling across library-aligned log1p(CP10K), linear CP10K, and native scores."""
-    print("\n=== [Audit 3/4] Kang2018 Multi-Protocol IFN Decoupling Audit (3 Seeds) ===", flush=True)
+    print("\n=== [Audit 2/3] Kang2018 Multi-Protocol IFN Decoupling Audit (3 Seeds) ===", flush=True)
     ds = load_real_dataset("kang2018_donor", load_counts=True)
     tr, te = ds["split"] == "train", ds["split"] == "test"
     x_tr, x_te = ds["x_log1p"][tr], ds["x_log1p"][te]
@@ -227,12 +176,11 @@ def run_kang_native_decoupling_audit() -> pd.DataFrame:
     lib_tr = np.maximum(cnt_tr.sum(axis=1, keepdims=True), 1.0)
     lib_te = np.maximum(cnt_te.sum(axis=1, keepdims=True), 1.0)
     y_te, s_tr, s_te = ds["y_all"][te], ds["stim"][tr], ds["stim"][te]
-    bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
     k = 12
 
     rows: list[dict] = []
     for sd in REAL_SEEDS:
-        f_our = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **MAIN_PARAMS)
+        f_our = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **MAIN_PARAMS)
         i_our = infer_oos(f_our, x_te, device=DEV)
         f_cnmf = fit_cnmf_baseline(cnt_tr, latent_dim=k, n_restarts=20, seed=sd, device=DEV)
         i_cnmf = infer_cnmf_oos(f_cnmf, cnt_te, steps=500)
@@ -320,15 +268,11 @@ def run_scpnmf_init_audit() -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    if "--only-kang-and-twopass" in sys.argv:
-        run_twopass_graph_ablation()
-        run_kang_native_decoupling_audit()
-    elif "--only-new" in sys.argv:
+    if "--only-new" in sys.argv:
         run_kang_native_decoupling_audit()
         run_scpnmf_init_audit()
     else:
         run_h_axis_and_collectri_audits()
-        run_twopass_graph_ablation()
         run_kang_native_decoupling_audit()
         run_scpnmf_init_audit()
-    print("\n[DONE] Deep fairness, graph, Kang decoupling, PNMF-init, and CollecTRI audits saved to results/", flush=True)
+    print("\n[DONE] Deep fairness, Kang decoupling, PNMF-init, and CollecTRI audits saved to results/", flush=True)

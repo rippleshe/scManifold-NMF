@@ -1,5 +1,9 @@
 ﻿dataset,model,ora_fix_uniq,ora_strict_uniq,ora_theme_uniq,ora_strict_theme_uniq,ora_fix_top30,ora_theme_top30,ora_fix_top100,ora_theme_top100,rankfree_uniq,rankfree_theme_uniq,rankfree_dup
-paul15,scManifold-NMF (Physical H),218,218,32,32,105,21,276,50,529,90,4.32
+paul15,scManifold-NMF (Physical H),196,196,28,28,76,22,251,42,530,99,3.52
+pancreas,scManifold-NMF (Physical H),200,200,37,37,151,22,240,42,334,64,1.62
+bonemarrow,scManifold-NMF (Physical H),77,77,29,29,43,15,97,32,187,64,2.2
+kang2018_donor,scManifold-NMF (Physical H),126,126,56,56,107,46,190,77,435,164,1.6
+pbmc68k,scManifold-NMF (Physical H),137,137,54,54,122,47,213,50,330,106,1.9
 paul15,cNMF (Physical H),39,39,12,12,24,10,115,30,517,92,5.19
 paul15,cNMF (Native h_sc),85,85,23,23,69,20,109,33,541,105,3.19
 paul15,scHPF (Physical H),97,97,27,27,45,16,170,35,503,88,5.83
@@ -9,7 +13,6 @@ paul15,GNMF (Physical H),131,131,34,34,84,19,191,46,479,92,1.95
 paul15,NMF-CD (Physical H),135,135,30,30,90,21,167,40,538,101,4.1
 paul15,LDVAE (Pos H),57,57,19,19,32,7,64,19,220,83,1.36
 paul15,LDVAE (Abs |W|),39,39,10,10,29,6,53,14,59,27,1.14
-pancreas,scManifold-NMF (Physical H),201,201,39,39,148,25,245,43,362,69,1.74
 pancreas,cNMF (Physical H),76,76,22,22,67,18,149,36,345,64,2.25
 pancreas,cNMF (Native h_sc),239,239,44,44,188,42,278,66,364,85,1.66
 pancreas,scHPF (Physical H),43,43,20,20,47,16,96,24,338,63,2.46
@@ -19,7 +22,6 @@ pancreas,GNMF (Physical H),228,228,46,46,186,35,265,52,320,75,1.41
 pancreas,NMF-CD (Physical H),226,226,45,45,190,36,272,51,373,70,2.3
 pancreas,LDVAE (Pos H),97,97,21,21,57,9,174,35,323,75,2.14
 pancreas,LDVAE (Abs |W|),136,136,25,25,126,23,147,30,214,41,2.51
-bonemarrow,scManifold-NMF (Physical H),64,64,20,20,44,18,101,34,202,78,2.57
 bonemarrow,cNMF (Physical H),38,38,16,16,25,11,99,32,185,63,4.68
 bonemarrow,cNMF (Native h_sc),60,60,19,19,47,19,140,39,219,80,2.95
 bonemarrow,scHPF (Physical H),38,38,17,17,24,11,104,29,199,57,4.57
@@ -29,7 +31,6 @@ bonemarrow,GNMF (Physical H),81,81,21,21,53,16,102,27,202,80,1.87
 bonemarrow,NMF-CD (Physical H),67,67,22,22,29,11,115,39,201,68,3.76
 bonemarrow,LDVAE (Pos H),49,49,17,17,25,7,64,13,167,70,1.29
 bonemarrow,LDVAE (Abs |W|),20,20,11,11,15,6,38,14,70,30,1.2
-kang2018_donor,scManifold-NMF (Physical H),141,141,55,55,116,42,176,72,436,164,1.75
 kang2018_donor,cNMF (Physical H),197,197,67,67,159,60,267,94,539,124,2.89
 kang2018_donor,cNMF (Native h_sc),171,171,53,53,178,57,255,102,414,145,1.66
 kang2018_donor,scHPF (Physical H),127,127,60,60,109,44,251,112,511,150,3.32
@@ -39,7 +40,6 @@ kang2018_donor,GNMF (Physical H),136,136,56,56,135,52,204,88,462,156,1.64
 kang2018_donor,NMF-CD (Physical H),137,137,60,60,101,41,201,77,464,117,1.89
 kang2018_donor,LDVAE (Pos H),123,123,33,33,135,42,193,60,505,170,1.88
 kang2018_donor,LDVAE (Abs |W|),86,86,19,19,84,18,117,36,82,22,1.2
-pbmc68k,scManifold-NMF (Physical H),126,126,51,51,121,49,208,42,321,98,1.83
 pbmc68k,cNMF (Physical H),169,169,57,57,110,35,330,95,553,114,4.74
 pbmc68k,cNMF (Native h_sc),266,266,49,49,181,43,362,66,496,158,2.82
 pbmc68k,scHPF (Physical H),135,135,51,51,115,39,234,48,452,125,3.88

@@ -40,7 +40,7 @@ from scipy.optimize import linear_sum_assignment
 from scipy.stats import pearsonr, spearmanr
 from sklearn.neighbors import NearestNeighbors
 
-from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos
+from scmanifold_nmf import fit_scmanifold_nmf, infer_oos
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
@@ -60,7 +60,7 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 OUT_DIR = ROOT / "results"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-BASE_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4)
+BASE_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4)
 SEEDS_3 = (42, 43, 44)
 
 
@@ -125,19 +125,17 @@ def run_e6a_rawcount_spikein() -> None:
                 lib_te = u_te.sum(axis=1)
                 true_log_soup = np.log1p(1e4 * float(rho) * a_soup)
 
-                bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-
                 for mname in ("scManifold-NMF (MU b)", "scManifold-NMF (Closed-Form b*)", "scManifold-NMF (w/o Basal)", "GNMF", "cNMF", "NMF-CD"):
                     if mname == "scManifold-NMF (MU b)":
-                        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS, basal_mode="mu")
+                        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **BASE_PARAMS, basal_mode="mu")
                         inf = infer_oos(fit, x_te, device=DEV)
                         use_lib = False
                     elif mname == "scManifold-NMF (Closed-Form b*)":
-                        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS, basal_mode="closed_form")
+                        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **BASE_PARAMS, basal_mode="closed_form")
                         inf = infer_oos(fit, x_te, device=DEV)
                         use_lib = False
                     elif mname == "scManifold-NMF (w/o Basal)":
-                        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS, use_bias=False)
+                        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **BASE_PARAMS, use_bias=False)
                         inf = infer_oos(fit, x_te, device=DEV)
                         use_lib = False
                     elif mname == "GNMF":
@@ -247,9 +245,9 @@ def run_e6b_real_ectopic_audit() -> None:
         genes = ds["gene_names"]
         g_map = {str(g).upper(): i for i, g in enumerate(genes)}
 
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=42, device=DEV, **BASE_PARAMS)
+        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=42, device=DEV, **BASE_PARAMS)
         b_vec = fit["b_basal"]
+        r_disp = fit["r_disp"]
         x_mean = np.maximum(x_tr.mean(axis=0), 1e-8)
 
         # Raw pseudobulk soup log1p(CP10K)
@@ -264,7 +262,7 @@ def run_e6b_real_ectopic_audit() -> None:
         ect_mean_cp10k = cp10k_np.mean(axis=0)
         ect_det_rate = (cnt_np > 0).mean(axis=0)
 
-        low_r = bnd.r_disp < 1.0
+        low_r = r_disp < 1.0
         rho_all = float(spearmanr(b_vec, raw_soup_logcp10k).statistic)
         rho_low = float(spearmanr(b_vec[low_r], raw_soup_logcp10k[low_r]).statistic)
 
@@ -296,7 +294,7 @@ def run_e6b_real_ectopic_audit() -> None:
                     continue
                 gene_rows.append({
                     "dataset": rnm, "category": cat, "gene": str(genes[gi]),
-                    "r_disp": round(float(bnd.r_disp[gi]), 4),
+                    "r_disp": round(float(r_disp[gi]), 4),
                     "raw_nonproducer_cp10k": round(float(ect_mean_cp10k[gi]), 3),
                     "raw_nonproducer_det_frac": round(float(ect_det_rate[gi]), 4),
                     "mean_log1p_x": round(float(x_mean[gi]), 4),

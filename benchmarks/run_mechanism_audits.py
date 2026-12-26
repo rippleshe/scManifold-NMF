@@ -45,7 +45,7 @@ from scipy.stats import spearmanr
 from scmanifold_nmf import (
     EPS_PARAM,
     ProxKKTEncoder,
-    build_manifold_graph,
+    compute_relative_cv,
     fit_scmanifold_nmf,
     infer_oos,
     l1_normalize_ch,
@@ -78,7 +78,7 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 OUT_DIR = ROOT / "results"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-BASE_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4)
+BASE_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4)
 REAL_SEEDS_10 = tuple(range(42, 52))
 SIM_SEEDS_10 = tuple(range(100, 110))
 SIM_SEEDS_5 = tuple(range(100, 105))
@@ -171,11 +171,11 @@ def run_e1_e2() -> None:
     variants = [
         ("Full (Closed-Form b*)", dict(basal_mode="closed_form")),
         ("MU Basal (b_mu)", dict(basal_mode="mu")),
-        ("Linear (T=0)", dict(use_kkt=False)),
+        ("w/o vMF-KL (lambda_geo=0)", dict(lambda_geo=0.0)),
+        ("Linear (T=0)", dict(kkt_steps=0)),
         ("Unanchored (gamma=0, T=4)", dict(gamma_prox=0.0, kkt_steps=4)),
         ("Deep Prox (T=16)", dict(kkt_steps=16)),
-        ("w/o Manifold (lambda_man=0)", dict(lambda_man=0.0)),
-        ("w/o Ortho (beta=0)", dict(ortho_beta=0.0)),
+        ("w/o Stiefel Ortho (beta=0)", dict(ortho_beta=0.0)),
         ("w/o Basal (no b)", dict(use_bias=False)),
     ]
     proj_modes = (
@@ -200,12 +200,11 @@ def run_e1_e2() -> None:
         libs = load_pathway_libraries(ds["gene_names"])
         t_tr, t_te = ds["dpt_pseudotime"][tr], ds["dpt_pseudotime"][te]
         y_tr, y_te = ds["y_all"][tr], ds["y_all"][te]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
         for sd in REAL_SEEDS_10:
             fits_pair: dict[str, dict] = {}
             for vname, ov in variants:
-                fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **{**BASE_PARAMS, **ov})
+                fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **{**BASE_PARAMS, **ov})
                 inf = infer_oos(fit, x_te, device=DEV)
                 c_tr_r = prepare_manifold_repr(fit["c_bar"], False)
                 c_te_r = prepare_manifold_repr(inf["c_bar"], False)
@@ -251,8 +250,8 @@ def run_e1_e2() -> None:
             b_mu, b_cf = f_mu["b_basal"], f_cf["b_basal"]
             b_cos = float(np.dot(b_mu, b_cf) / max(np.linalg.norm(b_mu) * np.linalg.norm(b_cf), 1e-12))
             b_rel = float(np.linalg.norm(b_mu - b_cf) / max(np.linalg.norm(b_cf), 1e-12))
-            obj_mu = _basal_ridge_obj(x_tr, f_mu["c_tr_raw"], f_mu["h_raw"], b_mu, bnd.r_disp, lambda_b=1.0)
-            obj_cf = _basal_ridge_obj(x_tr, f_cf["c_tr_raw"], f_cf["h_raw"], b_cf, bnd.r_disp, lambda_b=1.0)
+            obj_mu = _basal_ridge_obj(x_tr, f_mu["c_tr_raw"], f_mu["h_raw"], b_mu, f_mu["r_disp"], lambda_b=1.0)
+            obj_cf = _basal_ridge_obj(x_tr, f_cf["c_tr_raw"], f_cf["h_raw"], b_cf, f_cf["r_disp"], lambda_b=1.0)
             sim_h = cosine_matrix(f_mu["h_bar"], f_cf["h_bar"])
             ri, ci = linear_sum_assignment(-sim_h)
             h_cos_mu_cf = float(np.mean(sim_h[ri, ci]))
@@ -276,10 +275,9 @@ def run_e1_e2() -> None:
     # --- 2) sim_realspan_hk (10 seeds) ---
     for sd in SIM_SEEDS_10:
         ds = generate_manifold_sim("sim_realspan_hk", seed=sd)
-        bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
         fits_pair = {}
         for vname, ov in variants:
-            fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=ds["k_true"], bundle=bnd, seed=sd, device=DEV, **{**BASE_PARAMS, **ov})
+            fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=ds["k_true"], seed=sd, device=DEV, **{**BASE_PARAMS, **ov})
             inf = infer_oos(fit, ds["x_te"], device=DEV)
             c_tr_r = prepare_manifold_repr(fit["c_bar"], False)
             c_te_r = prepare_manifold_repr(inf["c_bar"], False)
@@ -315,8 +313,8 @@ def run_e1_e2() -> None:
         b_mu, b_cf = f_mu["b_basal"], f_cf["b_basal"]
         b_cos = float(np.dot(b_mu, b_cf) / max(np.linalg.norm(b_mu) * np.linalg.norm(b_cf), 1e-12))
         b_rel = float(np.linalg.norm(b_mu - b_cf) / max(np.linalg.norm(b_cf), 1e-12))
-        obj_mu = _basal_ridge_obj(ds["x_tr"], f_mu["c_tr_raw"], f_mu["h_raw"], b_mu, bnd.r_disp, lambda_b=1.0)
-        obj_cf = _basal_ridge_obj(ds["x_tr"], f_cf["c_tr_raw"], f_cf["h_raw"], b_cf, bnd.r_disp, lambda_b=1.0)
+        obj_mu = _basal_ridge_obj(ds["x_tr"], f_mu["c_tr_raw"], f_mu["h_raw"], b_mu, f_mu["r_disp"], lambda_b=1.0)
+        obj_cf = _basal_ridge_obj(ds["x_tr"], f_cf["c_tr_raw"], f_cf["h_raw"], b_cf, f_cf["r_disp"], lambda_b=1.0)
         sim_h = cosine_matrix(f_mu["h_bar"], f_cf["h_bar"])
         ri, ci = linear_sum_assignment(-sim_h)
         e2_diff_rows.append({
@@ -340,7 +338,6 @@ def run_e1_e2() -> None:
     x_tr, x_te = ds_k["x_log1p"][tr], ds_k["x_log1p"][te]
     z_tr, z_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42, l2_normalize=True)
     libs_k = load_pathway_libraries(ds_k["gene_names"])
-    bnd_k = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
     for sd in range(42, 47):
         fits_k = {}
         for vname, ov in (
@@ -348,7 +345,7 @@ def run_e1_e2() -> None:
             ("MU Basal (b_mu)", dict(basal_mode="mu")),
             ("w/o Basal (no b)", dict(use_bias=False)),
         ):
-            fit = fit_scmanifold_nmf(x_tr, latent_dim=12, bundle=bnd_k, seed=sd, device=DEV, **{**BASE_PARAMS, **ov})
+            fit = fit_scmanifold_nmf(x_tr, latent_dim=12, seed=sd, device=DEV, **{**BASE_PARAMS, **ov})
             inf = infer_oos(fit, x_te, device=DEV)
             g_te = evaluate_manifold_geometry(prepare_manifold_repr(inf["c_bar"], False), z_te, labels_ref=ds_k["y_all"][te], seed=sd)
             hi = h_intrinsic_summary(fit["h_bar"], ds_k["gene_names"])
@@ -377,8 +374,8 @@ def run_e1_e2() -> None:
             "b_zero_frac_cf": round(float((b_cf <= 1e-12).mean()), 4),
             "b_mu_sum": round(float(b_mu.sum()), 3),
             "b_cf_sum": round(float(b_cf.sum()), 3),
-            "basal_obj_mu": _basal_ridge_obj(x_tr, f_mu["c_tr_raw"], f_mu["h_raw"], b_mu, bnd_k.r_disp, lambda_b=1.0),
-            "basal_obj_cf": _basal_ridge_obj(x_tr, f_cf["c_tr_raw"], f_cf["h_raw"], b_cf, bnd_k.r_disp, lambda_b=1.0),
+            "basal_obj_mu": _basal_ridge_obj(x_tr, f_mu["c_tr_raw"], f_mu["h_raw"], b_mu, f_mu["r_disp"], lambda_b=1.0),
+            "basal_obj_cf": _basal_ridge_obj(x_tr, f_cf["c_tr_raw"], f_cf["h_raw"], b_cf, f_cf["r_disp"], lambda_b=1.0),
             "train_s_mu": f_mu["elapsed_seconds"],
             "train_s_cf": f_cf["elapsed_seconds"],
         })
@@ -547,17 +544,16 @@ def run_e3() -> None:
     for alpha in (0.00, 0.05, 0.10, 0.22, 0.35, 0.50):
         for sd in SIM_SEEDS_5:
             ds = _generate_parametric_4branch(seed=sd, alpha_bg=alpha)
-            bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
 
             for mname in ("scManifold-NMF (MU b)", "scManifold-NMF (Closed-Form b*)", "scManifold-NMF (w/o Basal)", "GNMF", "NMF-CD", "cNMF"):
                 if mname == "scManifold-NMF (MU b)":
-                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS, basal_mode="mu")
+                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, seed=sd, device=DEV, **BASE_PARAMS, basal_mode="mu")
                     inf = infer_oos(fit, ds["x_te"], device=DEV)
                 elif mname == "scManifold-NMF (Closed-Form b*)":
-                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS, basal_mode="closed_form")
+                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, seed=sd, device=DEV, **BASE_PARAMS, basal_mode="closed_form")
                     inf = infer_oos(fit, ds["x_te"], device=DEV)
                 elif mname == "scManifold-NMF (w/o Basal)":
-                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS, use_bias=False)
+                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, seed=sd, device=DEV, **BASE_PARAMS, use_bias=False)
                     inf = infer_oos(fit, ds["x_te"], device=DEV)
                 elif mname == "GNMF":
                     fit = fit_gnmf_baseline(ds["x_tr"], latent_dim=10, graph_gamma=0.20, ortho_beta=0.25, seed=sd, device=DEV)
@@ -613,13 +609,12 @@ def run_e4() -> None:
     for rlbl, rkw in regimes:
         for sd in SIM_SEEDS_5:
             ds = _generate_parametric_4branch(seed=sd, alpha_bg=0.22, **rkw)
-            bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
             for mname in ("scManifold-NMF (Full)", "scManifold-NMF (w/o Basal)", "GNMF", "NMF-CD", "cNMF"):
                 if mname == "scManifold-NMF (Full)":
-                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS)
+                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, seed=sd, device=DEV, **BASE_PARAMS)
                     inf = infer_oos(fit, ds["x_te"], device=DEV)
                 elif mname == "scManifold-NMF (w/o Basal)":
-                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS, use_bias=False)
+                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, seed=sd, device=DEV, **BASE_PARAMS, use_bias=False)
                     inf = infer_oos(fit, ds["x_te"], device=DEV)
                 elif mname == "GNMF":
                     fit = fit_gnmf_baseline(ds["x_tr"], latent_dim=10, graph_gamma=0.20, ortho_beta=0.25, seed=sd, device=DEV)
@@ -661,9 +656,9 @@ def run_e5() -> None:
     for floor in (0.00, 0.15, 0.35, 0.60, 0.85):
         for sd in SIM_SEEDS_5:
             ds = _generate_parametric_4branch(seed=sd, alpha_bg=0.15, broad_prog_floor=floor)
-            bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
+            r_disp_5a = compute_relative_cv(ds["x_tr"])
             p9_mask = ds["prog9_genes"] & (~np.isin(np.arange(ds["x_tr"].shape[1]), ds["hk_idx"]))
-            p9_r_med = float(np.median(bnd.r_disp[p9_mask]))
+            p9_r_med = float(np.median(r_disp_5a[p9_mask]))
             x_mean_p9 = np.maximum(ds["x_tr"][:, p9_mask].mean(axis=0), 1e-8)
 
             for cfg_lbl, kw in (
@@ -672,7 +667,7 @@ def run_e5() -> None:
                 ("lambda_b=4.0", dict(lambda_b=4.0, use_bias=True)),
                 ("w/o Basal", dict(lambda_b=1.0, use_bias=False)),
             ):
-                fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, bundle=bnd, seed=sd, device=DEV, **{**BASE_PARAMS, **kw})
+                fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=10, seed=sd, device=DEV, **{**BASE_PARAMS, **kw})
                 inf = infer_oos(fit, ds["x_te"], device=DEV)
                 syn = align_and_score_synthetic(inf["c_bar"], fit["h_raw"], ds["c_star_te"], ds["h_star"])
                 # Program 9 specific recovery
@@ -717,9 +712,9 @@ def run_e5() -> None:
         tr = ds["split"] == "train"
         x_tr = ds["x_log1p"][tr]
         genes = ds["gene_names"]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=42, device=DEV, **BASE_PARAMS)
+        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=42, device=DEV, **BASE_PARAMS)
         b_vec = fit["b_basal"]
+        r_disp_5b = fit["r_disp"]
         x_mean = np.maximum(x_tr.mean(axis=0), 1e-8)
         abs_ratio = b_vec / x_mean
         ch_mat = fit["c_tr_raw"] @ fit["h_raw"]
@@ -741,7 +736,7 @@ def run_e5() -> None:
             else:
                 n_other += 1
                 if len(other_names) < 8:
-                    other_names.append(f"{genes[gi]}(r={bnd.r_disp[gi]:.2f},b/x={abs_ratio[gi]:.2f})")
+                    other_names.append(f"{genes[gi]}(r={r_disp_5b[gi]:.2f},b/x={abs_ratio[gi]:.2f})")
         other_idx = [gi for gi in top50 if (str(genes[gi]).upper() not in ect_set) and not (str(genes[gi]).upper().startswith(hk_prefixes) or str(genes[gi]).upper() in hk_exact)]
         med_dyn_r2_other = float(np.median(dyn_r2[other_idx])) if other_idx else float("nan")
         med_dyn_r2_all = float(np.median(dyn_r2[top50]))
@@ -750,7 +745,7 @@ def run_e5() -> None:
             "top50_b_hk_or_oxphos_cnt": n_hk,
             "top50_b_ectopic_ambient_cnt": n_ect,
             "top50_b_other_broad_bio_cnt": n_other,
-            "top50_b_median_r_disp": round(float(np.median(bnd.r_disp[top50])), 4),
+            "top50_b_median_r_disp": round(float(np.median(r_disp_5b[top50])), 4),
             "top50_b_median_absorb_ratio": round(float(np.median(abs_ratio[top50])), 4),
             "top50_other_fg_dyn_r2_median": round(med_dyn_r2_other, 4) if np.isfinite(med_dyn_r2_other) else float("nan"),
             "top50_all_fg_dyn_r2_median": round(med_dyn_r2_all, 4),
@@ -773,14 +768,13 @@ def run_e5() -> None:
 
     e5c_rows = []
     for cohort_lbl, x_sub in (("Ctrl+Stim (Dynamic IFN)", x_tr_all), ("Stim-Only (Ubiquitous Constant IFN)", x_tr_all[stim_tr == "stim"])):
-        bnd_s = build_manifold_graph(x_sub, k_nbr=15, two_pass=True, device=DEV)
-        fit_s = fit_scmanifold_nmf(x_sub, latent_dim=12, bundle=bnd_s, seed=42, device=DEV, **BASE_PARAMS)
+        fit_s = fit_scmanifold_nmf(x_sub, latent_dim=12, seed=42, device=DEV, **BASE_PARAMS)
         xm = np.maximum(x_sub.mean(axis=0), 1e-8)
         b_s = fit_s["b_basal"]
         e5c_rows.append({
             "cohort": cohort_lbl,
             "n_cells": int(x_sub.shape[0]),
-            "ifn_median_r_disp": round(float(np.median(bnd_s.r_disp[ifn_idx])), 4),
+            "ifn_median_r_disp": round(float(np.median(fit_s["r_disp"][ifn_idx])), 4),
             "ifn_median_b_absorb_ratio": round(float(np.median(b_s[ifn_idx] / xm[ifn_idx])), 4),
             "ifn_mean_b_val": round(float(np.mean(b_s[ifn_idx])), 4),
             "ifn_mean_x_val": round(float(np.mean(xm[ifn_idx])), 4),

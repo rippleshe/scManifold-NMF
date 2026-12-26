@@ -34,7 +34,7 @@ from scipy.stats import spearmanr, wilcoxon
 from sklearn.neighbors import NearestNeighbors
 from statsmodels.stats.multitest import multipletests
 
-from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos
+from scmanifold_nmf import fit_scmanifold_nmf, infer_oos
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
@@ -72,7 +72,7 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 OUT_DIR = ROOT / "results"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-MAIN_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4)
+MAIN_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4)
 MODELS_8 = ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD", "LDVAE", "PCA")
 MODELS_7 = ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD", "LDVAE")
 
@@ -123,12 +123,11 @@ def _marker_specificity_audit(h_bar: np.ndarray, gene_names: np.ndarray, markers
 
 def _fit_and_infer_one(
     mname: str, x_tr: np.ndarray, x_te: np.ndarray, cnt_tr: np.ndarray, cnt_te: np.ndarray,
-    k: int, seed: int, bnd=None, graph_s: float = 0.0,
+    k: int, seed: int,
 ) -> tuple[dict, dict, bool]:
     if mname == "scManifold-NMF":
-        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=seed, device=DEV, **MAIN_PARAMS)
-        fit["graph_s"] = round(float(graph_s), 3)
-        fit["elapsed_seconds"] = round(float(fit["elapsed_seconds"]) + float(graph_s), 3)
+        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=seed, device=DEV, **MAIN_PARAMS)
+        fit["graph_s"] = 0.0
         inf = infer_oos(fit, x_te, device=DEV)
         return fit, inf, False
     if mname == "cNMF":
@@ -177,15 +176,8 @@ def run_e7_five_seed_and_bio_audits() -> None:
             ds = generate_manifold_sim(sname, seed=sd)
             ref_tr = prepare_manifold_repr(ds["c_star_tr"], False) if sname == "trajectory_corr" else ds["geom_tr"]
             ref_te = prepare_manifold_repr(ds["c_star_te"], False) if sname == "trajectory_corr" else ds["geom_te"]
-            if DEV == "cuda":
-                torch.cuda.synchronize()
-            tg0 = time.perf_counter()
-            bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
-            if DEV == "cuda":
-                torch.cuda.synchronize()
-            graph_s = time.perf_counter() - tg0
             for mname in MODELS_8:
-                fit, inf, is_unc = _fit_and_infer_one(mname, ds["x_tr"], ds["x_te"], ds["cnt_tr"], ds["cnt_te"], ds["k_true"], sd, bnd, graph_s)
+                fit, inf, is_unc = _fit_and_infer_one(mname, ds["x_tr"], ds["x_te"], ds["cnt_tr"], ds["cnt_te"], ds["k_true"], sd)
                 c_tr_r = prepare_manifold_repr(fit["c_manifold_tr"] if is_unc else fit["c_bar"], is_unc)
                 c_te_r = prepare_manifold_repr(inf["c_manifold"] if is_unc else inf["c_bar"], is_unc)
                 g_te = evaluate_manifold_geometry(c_te_r, ref_te, t_ref=ds["t_te"], labels_ref=ds["y_te"], theta_ref=ds.get("theta_te"), seed=sd)
@@ -244,23 +236,13 @@ def run_e7_five_seed_and_bio_audits() -> None:
         y_tr, y_te = ds["y_all"][tr], ds["y_all"][te]
         donors_te = ds["batch_key"][te] if ds["batch_key"] is not None else None
 
-        if DEV == "cuda":
-            torch.cuda.synchronize()
-        tg0 = time.perf_counter()
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-        if DEV == "cuda":
-            torch.cuda.synchronize()
-        graph_s = time.perf_counter() - tg0
-
-        # Run seed 42 (for non-PCA HVG geo, CollecTRI all-human, marker spec, stage-block bootstrap) + new seeds 45 & 46
-        # For pancreas & bonemarrow, run all 5 seeds (42..46) for unified 5-seed stage-block bootstrap
         run_seeds = (42, 43, 44, 45, 46) if rnm in ("pancreas", "bonemarrow") else (42, 45, 46)
         h_5s: dict[str, list[np.ndarray]] = {m: [] for m in MODELS_8}
 
         for sd in run_seeds:
             preds_bio: dict[str, dict[str, np.ndarray]] = {}
             for mname in MODELS_8:
-                fit, inf, is_unc = _fit_and_infer_one(mname, x_tr, x_te, cnt_tr, cnt_te, k, sd, bnd, graph_s)
+                fit, inf, is_unc = _fit_and_infer_one(mname, x_tr, x_te, cnt_tr, cnt_te, k, sd)
                 if sd in (42, 43, 44, 45, 46):
                     h_5s[mname].append(fit["h_bar"].copy())
 
@@ -415,7 +397,7 @@ def run_e7_five_seed_and_bio_audits() -> None:
                                     })
 
         print(f"  [E7-REAL] {rnm} extended to 5 seeds + audits done.", flush=True)
-        del ds, x_tr, x_te, cnt_tr, cnt_te, bnd
+        del ds, x_tr, x_te, cnt_tr, cnt_te
         gc.collect()
         torch.cuda.empty_cache()
 
@@ -542,10 +524,9 @@ def run_e8_kang_8donor_cv() -> None:
 
         z_cos_tr, z_cos_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42, l2_normalize=True)
         hvg_ref_te = _hvg_cosine_ref(x_tr, x_te)
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
         for mname in MODELS_7:
-            fit, inf, is_unc = _fit_and_infer_one(mname, x_tr, x_te, cnt_tr, cnt_te, k=12, seed=42, bnd=bnd)
+            fit, inf, is_unc = _fit_and_infer_one(mname, x_tr, x_te, cnt_tr, cnt_te, k=12, seed=42)
             c_tr_raw = fit["c_manifold_tr"] if is_unc else fit["c_bar"]
             c_te_raw = inf["c_manifold"] if is_unc else inf["c_bar"]
             c_tr_r = prepare_manifold_repr(c_tr_raw, is_unc)
@@ -579,7 +560,7 @@ def run_e8_kang_8donor_cv() -> None:
                     "ambient_h_mass_frac": hk.get("ambient_h_mass_frac", float("nan")),
                 })
         print(f"  [E8] {fname} (held-out donors {te_donors}) done.", flush=True)
-        del ad_sub, cnt_all, x_all, bnd
+        del ad_sub, cnt_all, x_all
         gc.collect()
         torch.cuda.empty_cache()
 
@@ -642,13 +623,12 @@ def run_rank_k_5seed_audit() -> None:
         tr, va, te = ds["split"] == "train", ds["split"] == "validation", ds["split"] == "test"
         x_tr, x_va, x_te = ds["x_log1p"][tr], ds["x_log1p"][va], ds["x_log1p"][te]
         z_tr, z_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42, l2_normalize=True)
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
         for k_val in (6, 8, 10, 12, 16, 20):
             h_runs = []
             va_mses, off_coss, geos, knns = [], [], [], []
             for sd in range(42, 47):
-                fit = fit_scmanifold_nmf(x_tr, latent_dim=k_val, bundle=bnd, seed=sd, device=DEV, **MAIN_PARAMS)
+                fit = fit_scmanifold_nmf(x_tr, latent_dim=k_val, seed=sd, device=DEV, **MAIN_PARAMS)
                 inf_va = infer_oos(fit, x_va, device=DEV)
                 inf_te = infer_oos(fit, x_te, device=DEV)
                 rec_va = inf_va["c_bar"] @ fit["h_bar"] + fit["b_basal"].reshape(1, -1)
@@ -683,11 +663,10 @@ def run_rank_k_5seed_audit() -> None:
         x_tr, x_te = ds["x_log1p"][tr], ds["x_log1p"][te]
         cnt_tr, cnt_te = ds["counts"][tr], ds["counts"][te]
         z_tr, z_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42, l2_normalize=True)
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
         libs = load_pathway_libraries(ds["gene_names"])
         for k_val in ks:
             for mname in ("scManifold-NMF", "GNMF", "cNMF", "scPNMF", "NMF-CD"):
-                fit, inf, is_unc = _fit_and_infer_one(mname, x_tr, x_te, cnt_tr, cnt_te, k=k_val, seed=42, bnd=bnd)
+                fit, inf, is_unc = _fit_and_infer_one(mname, x_tr, x_te, cnt_tr, cnt_te, k=k_val, seed=42)
                 g = evaluate_manifold_geometry(prepare_manifold_repr(inf["c_bar"], is_unc), z_te, seed=42)
                 hi = h_intrinsic_summary(fit["h_bar"], ds["gene_names"])
                 of = run_traceable_ora(fit["h_bar"], ds["gene_names"], libs, top_l=50, q_thresh=0.05, fixed_denom=True)

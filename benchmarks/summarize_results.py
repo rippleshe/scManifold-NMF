@@ -301,12 +301,12 @@ def main() -> None:
         hp = pd.read_csv(RES_DIR / "hyperparam_sensitivity.csv")
         hp_cols = ["knn_pres", "geodesic_r", "c_dpt_rho", "oos_t_rho", "offdiag_cos", "hk_contam_ge4", "ora_fix_uniq"]
         hp_agg = hp.groupby(["param", "value"], sort=False)[hp_cols].mean().reset_index()
-        sections.append(_fmt_md(hp_agg, ["param", "value"] + hp_cols, "15a. Core 3-Hyperparameter 16x Sensitivity (3-Trajectory Mean, seed=42)"))
+        sections.append(_fmt_md(hp_agg, ["param", "value"] + hp_cols, "15a. Core 2-Hyperparameter Sensitivity (lambda_geo, ortho_beta; 3-Trajectory Mean, seed=42)"))
     if (RES_DIR / "secondary_hyperparam_audit.csv").exists():
         sec = pd.read_csv(RES_DIR / "secondary_hyperparam_audit.csv")
         sec_cols = ["knn_pres", "geodesic_r", "c_dpt_rho", "oos_t_rho", "offdiag_cos", "ora_fix_uniq", "ora_theme_uniq"]
         sec_agg = sec.groupby(["param", "value"], sort=False)[sec_cols].mean().reset_index()
-        sections.append(_fmt_md(sec_agg, ["param", "value"] + sec_cols, "15b. Secondary Structural & Schedule Constants Sensitivity (3-Trajectory Mean, seed=42)"))
+        sections.append(_fmt_md(sec_agg, ["param", "value"] + sec_cols, "15b. Fixed Structural Constants Sensitivity (tau, gamma, batch_size, steps, lr; 3-Trajectory Mean, seed=42)"))
 
     if (RES_DIR / "e7_rank_k_5seed_guide.csv").exists():
         sections.append(_fmt_md(
@@ -330,7 +330,7 @@ def main() -> None:
     if (RES_DIR / "fairness_gnmf_isolation.csv").exists():
         df_gi = pd.read_csv(RES_DIR / "fairness_gnmf_isolation.csv")
         gi_cols = ["knn_pres", "geodesic_r", "c_dpt_rho", "oos_t_rho", "offdiag_cos", "ora_fix_uniq", "ora_theme_uniq"]
-        sections.append(_fmt_md(df_gi.groupby("variant", sort=False)[gi_cols].mean().reset_index(), ["variant"] + gi_cols, "17b. GNMF Graph-Weight Sweep & Same Zero-PCA 2-Pass Graph Isolation"))
+        sections.append(_fmt_md(df_gi.groupby("variant", sort=False)[gi_cols].mean().reset_index(), ["variant"] + gi_cols, "17b. GNMF Graph-Weight Sweep vs Graph-Free scManifold-NMF v2.0"))
     if (RES_DIR / "fairness_budget_convergence.csv").exists():
         sections.append(_fmt_md(
             pd.read_csv(RES_DIR / "fairness_budget_convergence.csv"),
@@ -343,17 +343,11 @@ def main() -> None:
             ["knn_pres", "geodesic_r", "cos_mean", "cos_min", "collapsed"],
             "17d. Euclidean PNMF Initialization Sensitivity on 4 Synthetic Benchmarks",
         ))
-    if (RES_DIR / "graph_twopass_by_seed.csv").exists():
-        sections.append(_fmt_mean_std_table(
-            pd.read_csv(RES_DIR / "graph_twopass_by_seed.csv"), ["dataset", "graph_variant"],
-            ["knn_pres", "geodesic_r", "c_dpt_rho", "offdiag_cos", "ora_fix_uniq"],
-            "17e. Zero-PCA Graph 1-Pass vs 2-Pass Self-Denoising Micro-Ablation",
-        ))
     if (RES_DIR / "kkt_depth_T_sensitivity.csv").exists():
         sections.append(_fmt_md(
             pd.read_csv(RES_DIR / "kkt_depth_T_sensitivity.csv"),
             ["dataset", "T_kkt", "knn_pres", "geodesic_r", "c_dpt_rho", "test_mse", "offdiag_cos", "ora_fix_uniq", "cos_mean"],
-            "17f. Unrolled Prox-KKT Depth T Sensitivity (T in {0, 1, 2, 4, 6})",
+            "17e. Unrolled Prox-KKT Depth T Sensitivity (T in {0, 1, 2, 4, 8, 16})",
         ))
 
     # =========================================================================

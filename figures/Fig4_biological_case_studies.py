@@ -144,9 +144,9 @@ def main() -> None:
     gs_c = GridSpecFromSubplotSpec(2, 2, subplot_spec=outer[1, 0], wspace=0.08, hspace=0.26)
     kang_waves = [
         (1, "P1 Pan-IFN (ISG15)", "YlOrRd", True),
-        (10, "P10 CD4 T (CCR7)", "YlGnBu", False),
+        (9, "P9 CD4 T (CCR7)", "YlGnBu", False),
         (4, "P4 B/MHC (HLA-DR)", "YlGnBu", False),
-        (2, "P2 CD14 (S100A8)", "YlGnBu", False),
+        (0, "P0 CD14 (TYROBP)", "YlGnBu", False),
     ]
     sc_ifn_ref = None
     for idx, (pid, ttl, cm, hi) in enumerate(kang_waves):
@@ -165,10 +165,10 @@ def main() -> None:
         "CD14+ Monocytes", "FCGR3A+ Monocytes", "Dendritic cells",
     ]
     ct_short = ["CD4 T", "CD8 T", "NK", "B", "CD14 M", "CD16 M", "DC"]
-    kang_prog_order = [1, 5, 0, 10, 3, 4, 2, 7]
+    kang_prog_order = [1, 5, 11, 9, 3, 4, 0, 7]
     kang_prog_lbls = [
-        "P1 IFN", "P5 Chem", "P0 MyIFN", "P10 CD4",
-        "P3 NK/8", "P4 B/MHC", "P2 CD14", "P7 CD16",
+        "P1 IFN", "P5 Chem", "P11 NF-κB", "P9 CD4",
+        "P3 NK/8", "P4 B/MHC", "P0 CD14", "P7 CD16",
     ]
     rows_k, row_lbls = [], []
     for cond, prefix in (("ctrl", "Ctrl"), ("stim", "IFN")):

@@ -33,7 +33,7 @@ import pandas as pd
 import torch
 from scipy import sparse
 
-from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos, infer_sparse_csr_cpu
+from scmanifold_nmf import fit_scmanifold_nmf, infer_oos, infer_sparse_csr_cpu
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
@@ -71,7 +71,7 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 OUT_DIR = ROOT / "results"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-BASE_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4)
+BASE_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4)
 
 
 def _eval_main(fit, inf, ref_tr, ref_te, t_tr, t_te, y_tr, y_te, x_eval=None, gene_names=None, libs=None, seed=42) -> dict:
@@ -104,9 +104,9 @@ def run_structural_ablation() -> pd.DataFrame:
     print("\n=== [1/5] Clean 4-Row Structural Ablation (3 seeds) ===", flush=True)
     variants = [
         ("scManifold-NMF (Full)", dict()),
-        ("w/o Prox-KKT", dict(use_kkt=False)),
-        ("w/o Manifold", dict(lambda_man=0.0)),
-        ("w/o Ortho", dict(ortho_beta=0.0)),
+        ("w/o Prox-KKT", dict(kkt_steps=0)),
+        ("w/o vMF-KL", dict(lambda_geo=0.0)),
+        ("w/o Stiefel Ortho", dict(ortho_beta=0.0)),
         ("w/o Basal", dict(use_bias=False)),
     ]
     rows = []
@@ -114,9 +114,8 @@ def run_structural_ablation() -> pd.DataFrame:
     for sname in ("sim_bifurcation", "sim_realspan_hk"):
         for sd in (100, 101, 102):
             ds = generate_manifold_sim(sname, seed=sd)
-            bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
             for vname, overrides in variants:
-                fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=ds["k_true"], bundle=bnd, seed=sd, device=DEV, **{**BASE_PARAMS, **overrides})
+                fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=ds["k_true"], seed=sd, device=DEV, **{**BASE_PARAMS, **overrides})
                 inf = infer_oos(fit, ds["x_te"], device=DEV)
                 ev = _eval_main(fit, inf, ds["geom_tr"], ds["geom_te"], ds["t_tr"], ds["t_te"], ds["y_tr"], ds["y_te"], seed=sd)
                 syn = align_and_score_synthetic(inf["c_bar"], fit["h_raw"], ds["c_star_te"], ds["h_star"])
@@ -132,10 +131,9 @@ def run_structural_ablation() -> pd.DataFrame:
         z_tr, z_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42)
         libs = load_pathway_libraries(ds["gene_names"])
         t_tr, t_te = ds["dpt_pseudotime"][tr], ds["dpt_pseudotime"][te]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
         for sd in (42, 43, 44):
             for vname, overrides in variants:
-                fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **{**BASE_PARAMS, **overrides})
+                fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **{**BASE_PARAMS, **overrides})
                 inf = infer_oos(fit, x_te, device=DEV)
                 ev = _eval_main(fit, inf, z_tr, z_te, t_tr, t_te, ds["y_all"][tr], ds["y_all"][te], gene_names=ds["gene_names"], libs=libs, seed=sd)
                 ev.update({"dataset": rnm, "variant": vname, "seed": sd})
@@ -165,9 +163,8 @@ def run_kkt_depth_sweep() -> pd.DataFrame:
         z_tr, z_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42)
         libs = load_pathway_libraries(ds["gene_names"])
         t_tr, t_te = ds["dpt_pseudotime"][tr], ds["dpt_pseudotime"][te]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-        for T in (0, 1, 2, 4, 6):
-            fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=42, device=DEV, **{**BASE_PARAMS, "use_kkt": (T > 0), "kkt_steps": T})
+        for T in (0, 1, 2, 4, 8, 16):
+            fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=42, device=DEV, **{**BASE_PARAMS, "kkt_steps": T})
             inf = infer_oos(fit, x_te, device=DEV)
             ev = _eval_main(fit, inf, z_tr, z_te, t_tr, t_te, ds["y_all"][tr], ds["y_all"][te], x_eval=x_te, gene_names=ds["gene_names"], libs=libs, seed=42)
             ev.update({"dataset": rnm, "T_kkt": T})
@@ -175,9 +172,8 @@ def run_kkt_depth_sweep() -> pd.DataFrame:
         print(f"  [T-sweep] {rnm} done.", flush=True)
 
     ds = generate_manifold_sim("sim_realspan_hk", seed=100)
-    bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
-    for T in (0, 1, 2, 4, 6):
-        fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=ds["k_true"], bundle=bnd, seed=100, device=DEV, **{**BASE_PARAMS, "use_kkt": (T > 0), "kkt_steps": T})
+    for T in (0, 1, 2, 4, 8, 16):
+        fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=ds["k_true"], seed=100, device=DEV, **{**BASE_PARAMS, "kkt_steps": T})
         inf = infer_oos(fit, ds["x_te"], device=DEV)
         ev = _eval_main(fit, inf, ds["geom_tr"], ds["geom_te"], ds["t_tr"], ds["t_te"], ds["y_tr"], ds["y_te"], x_eval=ds["x_te"], seed=100)
         syn = align_and_score_synthetic(inf["c_bar"], fit["h_raw"], ds["c_star_te"], ds["h_star"])
@@ -203,10 +199,9 @@ def run_rank_selection_guide() -> pd.DataFrame:
         z_tr, z_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42)
         libs = load_pathway_libraries(ds["gene_names"])
         t_tr, t_te = ds["dpt_pseudotime"][tr], ds["dpt_pseudotime"][te]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
         for k_val in (6, 8, 10, 12, 16, 20, 24):
-            fit42 = fit_scmanifold_nmf(x_tr, latent_dim=k_val, bundle=bnd, seed=42, device=DEV, **BASE_PARAMS)
-            fit43 = fit_scmanifold_nmf(x_tr, latent_dim=k_val, bundle=bnd, seed=43, device=DEV, **BASE_PARAMS)
+            fit42 = fit_scmanifold_nmf(x_tr, latent_dim=k_val, seed=42, device=DEV, **BASE_PARAMS)
+            fit43 = fit_scmanifold_nmf(x_tr, latent_dim=k_val, seed=43, device=DEV, **BASE_PARAMS)
             inf_va = infer_oos(fit42, x_va, device=DEV)
             inf_te = infer_oos(fit42, x_te, device=DEV)
             ev = _eval_main(fit42, inf_te, z_tr, z_te, t_tr, t_te, ds["y_all"][tr], ds["y_all"][te], x_eval=x_te, gene_names=ds["gene_names"], libs=libs, seed=42)
@@ -259,8 +254,7 @@ def run_dual_protocol_fairness_audit() -> pd.DataFrame:
             ref_tr, ref_te = ds["geom_tr"], ds["geom_te"]
             t_tr, t_te, y_tr, y_te = ds["t_tr"], ds["t_te"], ds["y_tr"], ds["y_te"]
 
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-        f = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS)
+        f = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **BASE_PARAMS)
         o = infer_oos(f, x_te, device=DEV)
         _eval_both("scManifold-NMF", dname, f["c_bar"], o["c_bar"], ref_tr, ref_te, t_tr, t_te, y_tr, y_te, sd)
 
@@ -318,8 +312,7 @@ def run_csr_scalability() -> pd.DataFrame:
 
     rows = []
     # 1. scManifold-NMF
-    bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-    fit_m = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=42, device=DEV, **BASE_PARAMS)
+    fit_m = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=42, device=DEV, **BASE_PARAMS)
     _ = infer_sparse_csr_cpu(fit_m, x_csr_50k[:1000], n_repeats=1)
     r50 = infer_sparse_csr_cpu(fit_m, x_csr_50k, n_repeats=5)
     r1m = infer_sparse_csr_cpu(fit_m, x_csr_1m, n_repeats=3)

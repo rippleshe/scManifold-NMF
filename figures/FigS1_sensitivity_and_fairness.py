@@ -34,16 +34,18 @@ mpl.rcParams.update({
     "ps.fonttype": 42,
 })
 
-DEFAULTS = {"lambda_man": 1.0, "ortho_beta": 0.25, "lambda_b": 1.0}
+DEFAULTS = {"lambda_geo": 0.15, "ortho_beta": 0.05}
 
 
 def main() -> None:
-    # 1. Load 3-hyperparameter sensitivity (3-trajectory mean: geodesic_r & ora_fix_uniq)
+    # 1. Load 2-hyperparameter sensitivity (3-trajectory mean: geodesic_r & knn_pres)
     hp_geo: dict[tuple[str, float], list[float]] = defaultdict(list)
     hp_knn: dict[tuple[str, float], list[float]] = defaultdict(list)
     with (RESULTS / "hyperparam_sensitivity.csv").open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             p = row["param"]
+            if p not in DEFAULTS:
+                continue
             mult = round(float(row["value"]) / DEFAULTS[p], 4)
             hp_geo[(p, mult)].append(float(row["geodesic_r"]))
             hp_knn[(p, mult)].append(float(row["knn_pres"]))
@@ -76,29 +78,29 @@ def main() -> None:
 
     fig, axes = plt.subplots(2, 2, figsize=(COL_2, COL_2 * 0.76))
 
-    # Panel (a): 3-Hyperparameter 16x Sensitivity on Geodesic & kNN (clearly showing wide stability plateau)
+    # Panel (a): 2-Hyperparameter Sensitivity on Geodesic & kNN (0x ablation to 4x plateau)
     ax = axes[0, 0]
-    mults = [0.25, 0.5, 1.0, 2.0, 4.0]
-    x_idx = np.arange(len(mults))
     param_specs = [
-        ("lambda_man", r"$\lambda_{\mathrm{man}}$", "#0B3C5D", "o"),
-        ("ortho_beta", r"$\beta$", "#1B9E77", "^"),
-        ("lambda_b", r"$\lambda_b$", "#D95F02", "s"),
+        ("lambda_geo", r"$\lambda$ (vMF-KL, def. 0.15)", "#0B3C5D", "o"),
+        ("ortho_beta", r"$\beta$ (Stiefel, def. 0.05)", "#1B9E77", "^"),
     ]
     for p, lbl, clr, mk in param_specs:
+        mults = sorted({m for (pp, m) in hp_geo if pp == p})
         yg = [float(np.mean(hp_geo[(p, m)])) for m in mults]
         yk = [float(np.mean(hp_knn[(p, m)])) for m in mults]
-        ax.plot(x_idx, yg, marker=mk, markersize=4.5, linewidth=1.0, color=clr, label=lbl)
-        ax.plot(x_idx, yk, marker=mk, markersize=4.0, linewidth=0.9, linestyle="--", color=clr)
-    ax.text(2.0, 0.855, r"Solid: $r_{\mathrm{geo}}$   |   Dashed: $k$NN", fontsize=8.0, color="#333333", ha="center")
-    ax.set_xticks(x_idx)
-    ax.set_xticklabels(["0.25×", "0.5×", "1×", "2×", "4×"])
+        ax.plot(mults, yg, marker=mk, markersize=4.5, linewidth=1.1, color=clr, label=lbl)
+        ax.plot(mults, yk, marker=mk, markersize=4.0, linewidth=0.95, linestyle="--", color=clr)
+    ax.axvline(1.0, color="#666666", linestyle=":", linewidth=0.85)
+    ax.text(2.25, 0.875, r"Solid: $r_{\mathrm{geo}}$   |   Dashed: $k$NN", fontsize=8.0, color="#333333", ha="center")
+    ax.set_xticks([0.0, 0.5, 1.0, 2.0, 3.0, 4.0])
+    ax.set_xticklabels(["0×", "0.5×", "1×", "2×", "3×", "4×"])
+    ax.set_xlim(-0.15, 4.20)
     ax.set_xlabel("Multiplier Relative to Default")
     ax.set_ylabel("3-Trajectory Mean Score")
-    ax.set_title("3-Hyperparameter Sensitivity (16× Sweep)")
+    ax.set_title("2-Hyperparameter Sensitivity (Zero-Graph v2.0)")
     ax.text(-0.14, 1.06, "(a)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_ylim(0.42, 0.94)
-    ax.legend(loc="center right", ncol=1, handletextpad=0.3)
+    ax.legend(loc="center right", ncol=1, handletextpad=0.3, fontsize=7.6)
     ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
 
     # Panel (b): 5-Seed Unsupervised Rank K Selection Guide (4 datasets: J_50 solid + val_mse dashed)

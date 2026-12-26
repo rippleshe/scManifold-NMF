@@ -44,13 +44,14 @@ from torch import nn
 from scmanifold_nmf import (
     EPS_H,
     EPS_PARAM,
-    GraphBundle,
-    build_manifold_graph,
+    compute_relative_cv,
     fit_scmanifold_nmf,
     infer_oos,
     l1_normalize_ch,
+    nndsvd_a_init,
+    spherical_vmf_kl,
 )
-from scmanifold_nmf.model import _mu_update_hb_once, _warmup_nndsvd
+from scmanifold_nmf.model import _stiefel_hb_step
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
@@ -93,7 +94,7 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 OUT_DIR = ROOT / "results"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-BASE_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4, basal_mode="closed_form")
+BASE_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4, basal_mode="closed_form")
 REAL_SEEDS_5 = (42, 43, 44, 45, 46)
 SIM_SEEDS_5 = (100, 101, 102, 103, 104)
 TRAJ_SPECS = (("paul15", 12), ("pancreas", 10), ("bonemarrow", 12))
@@ -113,19 +114,6 @@ def _recon_mse(x_eval: np.ndarray, c_bar: np.ndarray, h_bar: np.ndarray, b_basal
     return round(float(np.mean((x_eval - recon) ** 2, dtype=np.float64)), 6)
 
 
-from dataclasses import replace as _dc_replace
-
-
-def _uniform_r_bundle(bnd: GraphBundle) -> GraphBundle:
-    """Copy a GraphBundle replacing spatial dispersion r_g with uniform ones (r_g = 1)."""
-    return _dc_replace(bnd, r_disp=np.ones_like(bnd.r_disp, dtype=np.float32))
-
-
-# =============================================================================
-# Higher-Capacity 2-Layer Non-Negative MLP Autoencoder Control (NN-MLP-AE)
-# Identical loss (rec + manifold + soft-ortho H + dispersion basal b*),
-# ~10x more encoder parameters (G -> 128 -> K with LayerNorm + GELU + Softplus)
-# =============================================================================
 class NonNegMLPEncoder(nn.Module):
     def __init__(self, n_genes: int, latent_dim: int, h_init: torch.Tensor, b_init: torch.Tensor, hidden_dim: int = 128) -> None:
         super().__init__()
@@ -139,144 +127,90 @@ class NonNegMLPEncoder(nn.Module):
         self.register_buffer("b_basal", b_init.detach().clone().clamp_min(0.0))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        h = self.act(self.ln1(self.fc1(x)))
-        return self.softplus(self.fc2(h)).clamp_min(EPS_PARAM)
-
-    def cone_unit_repr(self, c_raw: torch.Tensor) -> torch.Tensor:
-        h_l1 = torch.linalg.norm(self.H_raw, ord=1, dim=1).clamp_min(1e-8).view(1, self.k)
-        c_sc = c_raw * h_l1
-        return c_sc / torch.linalg.norm(c_sc, dim=1, keepdim=True).clamp_min(1e-8)
+        return self.softplus(self.fc2(self.act(self.ln1(self.fc1(x))))).clamp_min(EPS_PARAM)
 
 
 def fit_nn_mlp_ae_control(
     x_train: np.ndarray,
     latent_dim: int,
-    bundle: GraphBundle,
-    lambda_man: float = 1.0,
-    ortho_beta: float = 0.25,
-    lambda_b: float = 1.0,
-    steps: int = 280,
-    hb_stop_frac: float = 0.65,
+    lambda_geo: float = 0.15,
+    ortho_beta: float = 0.05,
+    tau_vmf: float = 20.0,
+    steps: int = 250,
+    batch_size: int = 1024,
     hidden_dim: int = 128,
     seed: int = 42,
     device: str = DEV,
 ) -> dict:
-    """High-capacity 2-layer non-negative MLP autoencoder with identical manifold + ortho + basal training."""
+    """High-capacity 2-layer non-negative MLP autoencoder under the exact v2.0 vMF-KL + Stiefel + Basal objective."""
     torch.manual_seed(seed)
+    np.random.seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
     dev = torch.device(device)
-    x_tr = np.maximum(np.asarray(x_train, dtype=np.float32), 0.0)
-    n_cells, n_genes = x_tr.shape
-
-    xt = torch.as_tensor(x_tr, dtype=torch.float32, device=dev)
-    x_mean_sq = max(float((xt * xt).mean(dtype=torch.float64).item()), 1e-8)
-    x_col_mean = xt.mean(dim=0, keepdim=True)
-    off_mask = 1.0 - torch.eye(latent_dim, device=dev, dtype=torch.float32)
-    r_disp_t = torch.as_tensor(bundle.r_disp[None, :], dtype=torch.float32, device=dev)
-    r_disp_sq_t = r_disp_t * r_disp_t
+    x_raw = np.maximum(np.asarray(x_train, dtype=np.float32), 0.0)
+    n_cells, n_genes = x_raw.shape
+    rms = max(float(np.sqrt(np.mean(x_raw * x_raw, dtype=np.float64))), 1e-6)
+    x_tr = (x_raw / rms).astype(np.float32)
 
     x_mean_np = x_tr.mean(axis=0).astype(np.float32)
-    b_init_np = np.maximum(x_mean_np / (1.0 + lambda_b * (bundle.r_disp ** 2)), EPS_PARAM).astype(np.float32)
-    h_init, b_init = _warmup_nndsvd(
-        x_tr, xt, b_init_np, latent_dim,
-        x_col_mean, r_disp_sq_t, off_mask, x_mean_sq, ortho_beta, lambda_b,
-        basal_mode="closed_form", seed=seed,
-    )
+    r_disp = compute_relative_cv(x_tr)
+    pen_b_np = (r_disp * r_disp).astype(np.float32)
+    b_init_np = (x_mean_np / (1.0 + pen_b_np)).astype(np.float32)
+    h_init = nndsvd_a_init(np.maximum(x_tr - b_init_np[None, :], 0.0), latent_dim, seed=seed, dev=dev)
+    b_init = torch.as_tensor(b_init_np[None, :], dtype=torch.float32, device=dev)
+
+    xt = torch.as_tensor(x_tr, dtype=torch.float32, device=dev)
+    x_col_mean = torch.as_tensor(x_mean_np[None, :], dtype=torch.float32, device=dev)
+    pen_b_t = torch.as_tensor(pen_b_np[None, :], dtype=torch.float32, device=dev)
+    xc = xt - x_col_mean
+    xu = xc / torch.linalg.norm(xc, dim=1, keepdim=True).clamp_min(1e-8)
+    del xc
 
     enc = NonNegMLPEncoder(n_genes, latent_dim, h_init, b_init, hidden_dim=hidden_dim).to(dev)
-    nbr_i_t = torch.as_tensor(bundle.nbr_i, dtype=torch.long, device=dev)
-    nbr_w_t = torch.as_tensor(bundle.nbr_w, dtype=torch.float32, device=dev).clamp_min(1e-8)
-    x_tilde_t = torch.as_tensor(bundle.x_tilde, dtype=torch.float32, device=dev)
+    opt = torch.optim.Adam(enc.parameters(), lr=2e-3)
+    bsz = min(batch_size, n_cells)
+    diag_mask = torch.eye(bsz, device=dev, dtype=torch.bool)
+    beta_h = float(ortho_beta) * float(n_genes) / float(latent_dim)
 
-    opt = torch.optim.AdamW(enc.parameters(), lr=3e-3, weight_decay=1e-3)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=3e-4)
-
-    n_anc = min(96, max(min(48, n_cells), n_cells // 28))
-    k_pos = min(5, nbr_i_t.shape[1])
-    n_pos = n_anc * k_pos
-    n_rand = min(192, max(min(96, n_cells), n_cells // 15))
-    n_mix = n_anc + n_pos + n_rand
-    k_hard = min(20, max(1, n_rand - 1))
-
-    denom_pairs = max(float(latent_dim * (latent_dim - 1)), 1.0)
-    beta_mu = ortho_beta * float(n_genes) * x_mean_sq / denom_pairs
-    hb_stop_step = int(round(hb_stop_frac * steps))
-
-    for step_idx in range(steps):
+    for _ in range(steps):
         enc.train()
-        anc = torch.randint(0, n_cells, (n_anc,), device=dev)
-        cols = torch.multinomial(nbr_w_t[anc], num_samples=k_pos, replacement=False)
-        pos = torch.gather(nbr_i_t[anc], 1, cols).reshape(-1)
-        rand_b = torch.randint(0, n_cells, (n_rand,), device=dev)
-
-        idx_all = torch.cat([anc, pos, rand_b], dim=0)
-        c_all = enc(xt[idx_all])
-        u_all = enc.cone_unit_repr(c_all)
-        u_anc = u_all[:n_anc]
-        u_pos = u_all[n_anc : n_anc + n_pos].view(n_anc, k_pos, latent_dim)
-        u_rand = u_all[n_anc + n_pos : n_mix]
-
-        c_rec = torch.cat([c_all[:n_anc], c_all[n_anc + n_pos : n_mix]], dim=0)
-        x_rec = torch.cat([xt[anc], xt[rand_b]], dim=0)
-        loss_rec = ((c_rec @ enc.H_raw + enc.b_basal - x_rec) ** 2).mean() / x_mean_sq
-
-        w_p = torch.gather(nbr_w_t[anc], 1, cols)
-        w_p = w_p / w_p.sum(dim=1, keepdim=True).clamp_min(1e-6)
-        spread_u = torch.sum(torch.var(u_rand, dim=0)).clamp_min(1e-4)
-        loss_lap = (w_p * ((u_anc.unsqueeze(1) - u_pos) ** 2).sum(dim=2)).sum(dim=1).mean() / spread_u
-
-        x_anc_t = x_tilde_t[anc]
-        x_pos_t = x_tilde_t[pos].view(n_anc, k_pos, -1)
-        x_rand_t = x_tilde_t[rand_b]
-        d_x_pos = torch.sqrt(((x_anc_t.unsqueeze(1) - x_pos_t) ** 2).sum(dim=2) + 1e-6)
-        d_u_pos = torch.sqrt(((u_anc.unsqueeze(1) - u_pos) ** 2).sum(dim=2) + 1e-6)
-        d_x_neg = torch.cdist(x_anc_t, x_rand_t, p=2.0, compute_mode="donot_use_mm_for_euclid_dist").clamp_min(1e-6)
-        d_u_neg = torch.cdist(u_anc, u_rand, p=2.0, compute_mode="donot_use_mm_for_euclid_dist").clamp_min(1e-6)
-        is_nbr = (rand_b.view(1, 1, -1) == nbr_i_t[anc].unsqueeze(2)).any(dim=1) | (rand_b.view(1, -1) == anc.view(-1, 1))
-        d_x_hard, hard_idx = torch.topk(d_x_neg.masked_fill(is_nbr, 1e6), k=k_hard, dim=1, largest=False)
-        d_u_hard = torch.gather(d_u_neg, 1, hard_idx)
-        d_u_cat = torch.cat([d_u_pos, d_u_hard], dim=1)
-        d_x_cat = torch.cat([d_x_pos, d_x_hard], dim=1)
-        ec = d_u_cat - d_u_cat.mean(dim=1, keepdim=True)
-        xc_loc = d_x_cat - d_x_cat.mean(dim=1, keepdim=True)
-        loc_r = (ec * xc_loc).sum(dim=1) / (torch.linalg.norm(ec, dim=1) * torch.linalg.norm(xc_loc, dim=1)).clamp_min(1e-6)
-        loss_loc = (1.0 - loc_r).mean()
-
-        loss = loss_rec + lambda_man * 0.5 * (loss_lap + loss_loc)
+        if bsz < n_cells:
+            idx = torch.randperm(n_cells, device=dev)[:bsz]
+            xb, xub = xt[idx], xu[idx]
+        else:
+            xb, xub = xt, xu
+        cb = enc(xb)
+        loss_rec = ((cb @ enc.H_raw + enc.b_basal - xb) ** 2).mean()
+        ub = cb / torch.linalg.norm(cb, dim=1, keepdim=True).clamp_min(1e-8)
+        loss_geo = spherical_vmf_kl(ub, xub, tau=float(tau_vmf), diag_mask=diag_mask)
+        loss = loss_rec + float(lambda_geo) * loss_geo
         opt.zero_grad(set_to_none=True)
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(enc.parameters(), max_norm=5.0)
         opt.step()
-        sched.step()
 
-        if step_idx < hb_stop_step:
-            with torch.no_grad():
-                enc.eval()
-                c_chunks = [enc(xt[s : min(n_cells, s + 8192)]) for s in range(0, n_cells, 8192)]
-                c_full = torch.cat(c_chunks, dim=0)
-                _mu_update_hb_once(
-                    xt, c_full, enc.H_raw, enc.b_basal,
-                    x_col_mean, r_disp_sq_t, off_mask, beta_mu, lambda_b,
-                    basal_mode="closed_form",
-                )
+        with torch.no_grad():
+            enc.eval()
+            c_full = torch.cat([enc(xt[s : min(n_cells, s + 8192)]) for s in range(0, n_cells, 8192)], dim=0)
+            _stiefel_hb_step(xt, c_full, enc.H_raw, enc.b_basal, x_col_mean, pen_b_t, beta_h, basal_mode="closed_form")
 
     enc.eval()
     with torch.no_grad():
-        c_tr_raw = torch.cat([enc(xt[s : min(n_cells, s + 8192)]) for s in range(0, n_cells, 8192)], dim=0).cpu().numpy().astype(np.float32)
+        c_tr_raw = (torch.cat([enc(xt[s : min(n_cells, s + 8192)]) for s in range(0, n_cells, 8192)], dim=0).cpu().numpy().astype(np.float32) * rms).astype(np.float32)
         h_raw = enc.H_raw.cpu().numpy().astype(np.float32)
-        b_np = enc.b_basal.cpu().numpy().reshape(-1).astype(np.float32)
+        b_np = (enc.b_basal.cpu().numpy().reshape(-1).astype(np.float32) * rms).astype(np.float32)
     c_bar, h_bar, dead = l1_normalize_ch(c_tr_raw, h_raw)
-    return {"encoder": enc, "h_raw": h_raw, "h_bar": h_bar, "b_basal": b_np, "c_bar": c_bar, "dead_factors": dead, "device": dev}
+    return {"encoder": enc, "h_raw": h_raw, "h_bar": h_bar, "b_basal": b_np, "c_bar": c_bar, "rms": rms, "dead_factors": dead, "device": dev}
 
 
 @torch.no_grad()
 def infer_nn_mlp_ae_oos(fit_res: dict, x_test: np.ndarray) -> dict:
     enc = fit_res["encoder"]
     dev = fit_res["device"]
+    rms = float(fit_res["rms"])
     enc.eval()
-    xt = torch.as_tensor(np.maximum(np.asarray(x_test, dtype=np.float32), 0.0), dtype=torch.float32, device=dev)
-    c_raw = torch.cat([enc(xt[s : min(xt.shape[0], s + 8192)]) for s in range(0, xt.shape[0], 8192)], dim=0).cpu().numpy().astype(np.float32)
+    xt = torch.as_tensor(np.maximum(np.asarray(x_test, dtype=np.float32), 0.0) / rms, dtype=torch.float32, device=dev)
+    c_raw = (torch.cat([enc(xt[s : min(xt.shape[0], s + 8192)]) for s in range(0, xt.shape[0], 8192)], dim=0).cpu().numpy().astype(np.float32) * rms).astype(np.float32)
     row_sums = np.maximum(np.sum(np.abs(fit_res["h_raw"]), axis=1), 1e-12)
     return {"c_bar": (c_raw * row_sums[None, :]).astype(np.float32)}
 
@@ -376,7 +310,6 @@ def _prepare_kang8_folds() -> list[dict]:
         x_all = np.log1p(cnt_all * (1e4 / lib_all)).astype(np.float32)
         x_tr, x_te = x_all[tr_mask], x_all[te_mask]
         hvg_ref_te = _hvg_cosine_ref(x_tr, x_te)
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
         prepared.append({
             "fold": fname,
             "te_donors": te_donors,
@@ -389,7 +322,6 @@ def _prepare_kang8_folds() -> list[dict]:
             "s_te": stim_all[te_mask],
             "d_te": donors_all[te_mask],
             "hvg_ref_te": hvg_ref_te,
-            "bnd": bnd,
         })
         del ad_sub, cnt_all, x_all
     del adata_full
@@ -437,10 +369,10 @@ def _summarize_kang8_donors(df_d: pd.DataFrame, ref_variant: str, variants: list
 def run_p0b_basal_4way(kang_folds: list[dict]) -> None:
     print("\n=== [P0-B] 4-Way Basal Necessity Isolation (w/o Basal | Free Intercept | Uniform Ridge | Dispersion Ridge) ===", flush=True)
     b_variants = [
-        ("w/o Basal", dict(use_bias=False, lambda_b=1.0), False),
-        ("Free Intercept (lambda_b=0)", dict(use_bias=True, lambda_b=0.0), False),
-        ("Uniform Ridge (r_g=1)", dict(use_bias=True, lambda_b=1.0), True),
-        ("Dispersion Ridge (Ours, r_g^2)", dict(use_bias=True, lambda_b=1.0), False),
+        ("w/o Basal", dict(use_bias=False)),
+        ("Free Intercept (r_g=0)", dict(use_bias=True, basal_weight_mode="free")),
+        ("Uniform Ridge (r_g=1)", dict(use_bias=True, basal_weight_mode="uniform")),
+        ("Dispersion Ridge (Ours, r_g^2)", dict(use_bias=True, basal_weight_mode="relative_cv")),
     ]
     rows: list[dict] = []
 
@@ -454,14 +386,11 @@ def run_p0b_basal_4way(kang_folds: list[dict]) -> None:
         libs = load_pathway_libraries(ds["gene_names"])
         t_tr, t_te = ds["dpt_pseudotime"][tr], ds["dpt_pseudotime"][te]
         y_tr, y_te = ds["y_all"][tr], ds["y_all"][te]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-        bnd_u = _uniform_r_bundle(bnd)
         x_mean_tr = np.maximum(x_tr.mean(axis=0), 1e-8)
 
         for sd in REAL_SEEDS_5:
-            for vnm, kw, use_unif in b_variants:
-                cur_b = bnd_u if use_unif else bnd
-                fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=cur_b, seed=sd, device=DEV, **{**BASE_PARAMS, **kw})
+            for vnm, kw in b_variants:
+                fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **{**BASE_PARAMS, **kw})
                 inf = infer_oos(fit, x_te, device=DEV)
                 c_te_r = prepare_manifold_repr(inf["c_bar"], False)
                 g_pca = evaluate_manifold_geometry(c_te_r, z_te, t_ref=t_te, labels_ref=y_te, seed=sd)
@@ -491,12 +420,9 @@ def run_p0b_basal_4way(kang_folds: list[dict]) -> None:
     # High-HK Synthetic (5 seeds)
     for sd in SIM_SEEDS_5:
         ds = generate_manifold_sim("sim_realspan_hk", seed=sd)
-        bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
-        bnd_u = _uniform_r_bundle(bnd)
         x_mean_tr = np.maximum(ds["x_tr"].mean(axis=0), 1e-8)
-        for vnm, kw, use_unif in b_variants:
-            cur_b = bnd_u if use_unif else bnd
-            fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=ds["k_true"], bundle=cur_b, seed=sd, device=DEV, **{**BASE_PARAMS, **kw})
+        for vnm, kw in b_variants:
+            fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=ds["k_true"], seed=sd, device=DEV, **{**BASE_PARAMS, **kw})
             inf = infer_oos(fit, ds["x_te"], device=DEV)
             syn = align_and_score_synthetic(inf["c_bar"], fit["h_raw"], ds["c_star_te"], ds["h_star"])
             g_te = evaluate_manifold_geometry(prepare_manifold_repr(inf["c_bar"], False), ds["geom_te"], t_ref=ds["t_te"], seed=sd)
@@ -520,10 +446,8 @@ def run_p0b_basal_4way(kang_folds: list[dict]) -> None:
     # Kang2018 8-Donor 4-Fold CV
     k_rows: list[dict] = []
     for fobj in kang_folds:
-        bnd_u = _uniform_r_bundle(fobj["bnd"])
-        for vnm, kw, use_unif in b_variants:
-            cur_b = bnd_u if use_unif else fobj["bnd"]
-            fit = fit_scmanifold_nmf(fobj["x_tr"], latent_dim=12, bundle=cur_b, seed=42, device=DEV, **{**BASE_PARAMS, **kw})
+        for vnm, kw in b_variants:
+            fit = fit_scmanifold_nmf(fobj["x_tr"], latent_dim=12, seed=42, device=DEV, **{**BASE_PARAMS, **kw})
             inf = infer_oos(fit, fobj["x_te"], device=DEV)
             c_tr_r = prepare_manifold_repr(fit["c_bar"], False)
             c_te_r = prepare_manifold_repr(inf["c_bar"], False)
@@ -570,23 +494,23 @@ def run_p0e_inductive_controls(kang_folds: list[dict]) -> None:
         "scManifold-NMF (Ours)",
         "NN-AE (Matched Linear, T=0)",
         "NN-MLP-AE (2-Layer 128h)",
-        "Unrolled-NMF (w/o Man & b)",
+        "Unrolled-NMF (w/o vMF-KL & b)",
         "Inductive GNMF (Train Ridge)",
         "GNMF (Transductive NNLS)",
     ]
 
-    def _run_one(cname: str, x_tr: np.ndarray, x_te: np.ndarray, k: int, bnd: GraphBundle, sd: int) -> tuple[dict, dict]:
+    def _run_one(cname: str, x_tr: np.ndarray, x_te: np.ndarray, k: int, sd: int) -> tuple[dict, dict]:
         if cname == "scManifold-NMF (Ours)":
-            fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS)
+            fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **BASE_PARAMS)
             return fit, infer_oos(fit, x_te, device=DEV)
         if cname == "NN-AE (Matched Linear, T=0)":
-            fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **{**BASE_PARAMS, "use_kkt": False})
+            fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **{**BASE_PARAMS, "kkt_steps": 0})
             return fit, infer_oos(fit, x_te, device=DEV)
         if cname == "NN-MLP-AE (2-Layer 128h)":
-            fit = fit_nn_mlp_ae_control(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV)
+            fit = fit_nn_mlp_ae_control(x_tr, latent_dim=k, seed=sd, device=DEV)
             return fit, infer_nn_mlp_ae_oos(fit, x_te)
-        if cname == "Unrolled-NMF (w/o Man & b)":
-            fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **{**BASE_PARAMS, "lambda_man": 0.0, "use_bias": False})
+        if cname == "Unrolled-NMF (w/o vMF-KL & b)":
+            fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **{**BASE_PARAMS, "lambda_geo": 0.0, "use_bias": False})
             return fit, infer_oos(fit, x_te, device=DEV)
         if cname == "Inductive GNMF (Train Ridge)":
             fit = fit_inductive_gnmf_control(x_tr, latent_dim=k, seed=sd, device=DEV)
@@ -608,11 +532,10 @@ def run_p0e_inductive_controls(kang_folds: list[dict]) -> None:
         libs = load_pathway_libraries(ds["gene_names"])
         t_tr, t_te = ds["dpt_pseudotime"][tr], ds["dpt_pseudotime"][te]
         y_tr, y_te = ds["y_all"][tr], ds["y_all"][te]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
         for sd in REAL_SEEDS_5:
             for cname in ctrl_names:
-                fit, inf = _run_one(cname, x_tr, x_te, k, bnd, sd)
+                fit, inf = _run_one(cname, x_tr, x_te, k, sd)
                 h_runs.setdefault((rnm, cname), []).append(fit["h_bar"].copy())
                 c_te_r = prepare_manifold_repr(inf["c_bar"], False)
                 g_pca = evaluate_manifold_geometry(c_te_r, z_te, t_ref=t_te, labels_ref=y_te, seed=sd)
@@ -632,9 +555,8 @@ def run_p0e_inductive_controls(kang_folds: list[dict]) -> None:
 
     for sd in SIM_SEEDS_5:
         ds = generate_manifold_sim("sim_realspan_hk", seed=sd)
-        bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
         for cname in ctrl_names:
-            fit, inf = _run_one(cname, ds["x_tr"], ds["x_te"], ds["k_true"], bnd, sd)
+            fit, inf = _run_one(cname, ds["x_tr"], ds["x_te"], ds["k_true"], sd)
             syn = align_and_score_synthetic(inf["c_bar"], fit["h_raw"], ds["c_star_te"], ds["h_star"])
             g_te = evaluate_manifold_geometry(prepare_manifold_repr(inf["c_bar"], False), ds["geom_te"], t_ref=ds["t_te"], seed=sd)
             rows.append({
@@ -660,7 +582,7 @@ def run_p0e_inductive_controls(kang_folds: list[dict]) -> None:
     ke_rows: list[dict] = []
     for fobj in kang_folds:
         for cname in ctrl_names:
-            fit, inf = _run_one(cname, fobj["x_tr"], fobj["x_te"], 12, fobj["bnd"], 42)
+            fit, inf = _run_one(cname, fobj["x_tr"], fobj["x_te"], 12, 42)
             c_tr_r = prepare_manifold_repr(fit["c_bar"], False)
             c_te_r = prepare_manifold_repr(inf["c_bar"], False)
             dec = evaluate_kang_ifn_decoupling(fit["c_bar"], fobj["s_tr"], inf["c_bar"], fobj["y_te"], fobj["s_te"], donors_te=fobj["d_te"])
@@ -699,9 +621,9 @@ def run_p0e_inductive_controls(kang_folds: list[dict]) -> None:
 def run_p0p_pareto_frontier() -> None:
     print("\n=== [P0-P] 5-Seed Pareto Trade-Off Frontier (gamma, T, beta sweeps on 3 trajectories) ===", flush=True)
     grid = (
-        [("gamma_sweep", f"gamma={g:g}", dict(gamma_prox=g, kkt_steps=4, ortho_beta=0.25)) for g in (0.0, 0.05, 0.10, 0.25, 0.50, 1.00)]
-        + [("T_sweep", f"T={t}", dict(gamma_prox=0.25, kkt_steps=t, use_kkt=(t > 0), ortho_beta=0.25)) for t in (0, 1, 2, 4, 8, 16)]
-        + [("beta_sweep", f"beta={b:g}", dict(gamma_prox=0.25, kkt_steps=4, ortho_beta=b)) for b in (0.0, 0.0625, 0.25, 0.50, 1.00)]
+        [("gamma_sweep", f"gamma={g:g}", dict(gamma_prox=g, kkt_steps=4, ortho_beta=0.05)) for g in (0.0, 0.05, 0.10, 0.25, 0.50, 1.00)]
+        + [("T_sweep", f"T={t}", dict(gamma_prox=0.25, kkt_steps=t, ortho_beta=0.05)) for t in (0, 1, 2, 4, 8, 16)]
+        + [("beta_sweep", f"beta={b:g}", dict(gamma_prox=0.25, kkt_steps=4, ortho_beta=b)) for b in (0.0, 0.02, 0.05, 0.10, 0.20)]
     )
     rows: list[dict] = []
     h_runs: dict[tuple[str, str, str], list[np.ndarray]] = {}
@@ -713,15 +635,13 @@ def run_p0p_pareto_frontier() -> None:
         z_tr, z_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42, l2_normalize=True)
         hvg_ref_te = _hvg_cosine_ref(x_tr, x_te)
         t_te, y_te = ds["dpt_pseudotime"][te], ds["y_all"][te]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
-        # Deduplicate default (gamma=0.25, T=4, beta=0.25) across the 3 sweeps per seed for speed
         for sd in REAL_SEEDS_5:
             cache: dict[tuple, dict] = {}
             for sweep_name, lbl, ov in grid:
-                ck = (ov.get("gamma_prox", 0.25), ov.get("kkt_steps", 4), ov.get("use_kkt", True), ov.get("ortho_beta", 0.25))
+                ck = (ov.get("gamma_prox", 0.25), ov.get("kkt_steps", 4), ov.get("ortho_beta", 0.05))
                 if ck not in cache:
-                    fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **{**BASE_PARAMS, **ov})
+                    fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **{**BASE_PARAMS, **ov})
                     inf = infer_oos(fit, x_te, device=DEV)
                     c_te_r = prepare_manifold_repr(inf["c_bar"], False)
                     g_pca = evaluate_manifold_geometry(c_te_r, z_te, t_ref=t_te, labels_ref=y_te, seed=sd)
@@ -771,10 +691,9 @@ def run_p0f_subspace_and_hvg5s() -> None:
     for sname in SYNTHETIC_DATASETS:
         for sd in SIM_SEEDS_5:
             ds = generate_manifold_sim(sname, seed=sd)
-            bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
             for mname in models_8:
                 if mname == "scManifold-NMF":
-                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=ds["k_true"], bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS)
+                    fit = fit_scmanifold_nmf(ds["x_tr"], latent_dim=ds["k_true"], seed=sd, device=DEV, **BASE_PARAMS)
                     inf = infer_oos(fit, ds["x_te"], device=DEV)
                     z_tr, z_te, w_h = fit["c_bar"], inf["c_bar"], fit["h_raw"]
                 elif mname == "cNMF":
@@ -836,13 +755,12 @@ def run_p0f_subspace_and_hvg5s() -> None:
         hvg_ref_te = _hvg_cosine_ref(x_tr, x_te)
         t_te = ds["dpt_pseudotime"][te] if ds["dpt_pseudotime"] is not None else None
         y_te = ds["y_all"][te]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
         for sd in REAL_SEEDS_5:
             for mname in models_8:
                 is_unc = mname in ("LDVAE", "PCA")
                 if mname == "scManifold-NMF":
-                    fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS)
+                    fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **BASE_PARAMS)
                     inf = infer_oos(fit, x_te, device=DEV)
                 elif mname == "cNMF":
                     fit = fit_cnmf_baseline(cnt_tr, latent_dim=k, n_restarts=20, seed=sd, device=DEV)
@@ -880,7 +798,7 @@ def run_p0f_subspace_and_hvg5s() -> None:
                         "seed": sd, "hvg_knn_pres": g_hs["knn_pres"], "hvg_geodesic_r": g_hs["geodesic_r"],
                     })
         print(f"  [P0-F2] {rnm} (5 seeds x 8 methods) done.", flush=True)
-        del ds, x_tr, x_te, cnt_tr, cnt_te, bnd
+        del ds, x_tr, x_te, cnt_tr, cnt_te
         gc.collect()
         torch.cuda.empty_cache()
 

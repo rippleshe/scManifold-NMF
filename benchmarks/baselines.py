@@ -25,9 +25,16 @@ from sklearn.neighbors import NearestNeighbors
 from sklearn.utils.extmath import randomized_svd
 
 from scmanifold_nmf import EPS_H, l1_normalize_ch
-from scmanifold_nmf.init import scale_match_init
 
 from .data import build_pca_cell_graph
+
+
+@torch.no_grad()
+def scale_match_init(xht: torch.Tensor, hh: torch.Tensor, c_init: torch.Tensor, target: torch.Tensor) -> None:
+    """Least-squares scalar rescaling helper for baseline NNLS / GNMF initialization."""
+    numer = float((c_init * xht).sum(dtype=torch.float64).item())
+    denom = max(float(((c_init.T @ c_init).to(torch.float64) * hh.to(torch.float64)).sum().item()), 1e-12)
+    target.mul_(max(1e-8, numer / denom))
 
 
 # =============================================================================

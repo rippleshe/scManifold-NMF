@@ -1,4 +1,4 @@
-"""FigS2 (Supplementary): Secondary Constant Flatness, GNMF Same-Graph Isolation,
+"""FigS2 (Supplementary): Fixed Structural Constant Flatness, Graph-Free vMF-KL vs GNMF Sweep,
 GO-DAG Collapsed / Rank-Free Enrichment Guardrails & Standard Euclidean PCA-30 Fairness."""
 from __future__ import annotations
 
@@ -73,14 +73,14 @@ def main() -> None:
 
     fig, axes = plt.subplots(2, 2, figsize=(COL_2, COL_2 * 0.80))
 
-    # Panel (a): Secondary Structural & Schedule Flatness (legend parked cleanly in empty center band)
+    # Panel (a): Fixed Structural Constant Flatness (legend parked cleanly in empty center band)
     ax = axes[0, 0]
     sec_specs = [
+        ("tau_vmf", r"$\tau$ (10–30)", [10.0, 15.0, 20.0, 25.0, 30.0], 20.0),
         ("gamma_prox", r"$\gamma$ (0.05–1.0)", [0.05, 0.10, 0.25, 0.50, 1.00], 0.25),
-        ("k_nbr", r"$k_{\mathrm{nbr}}$ (10–30)", [10.0, 15.0, 25.0, 30.0], 15.0),
-        ("hb_stop_frac", "Freeze (0.5–1.0)", [0.50, 0.65, 0.80, 1.00], 0.65),
-        ("steps", "Steps (200–400)", [200.0, 280.0, 400.0], 280.0),
-        ("init_ortho", r"$\beta_{\mathrm{init}}$ (0 vs 0.08)", [0.0, 0.08], 0.08),
+        ("batch_size", "Batch (256–2048)", [256.0, 512.0, 1024.0, 2048.0], 1024.0),
+        ("steps", "Steps (150–350)", [150.0, 250.0, 350.0], 250.0),
+        ("lr", "LR (1e-3–4e-3)", [1e-3, 2e-3, 4e-3], 2e-3),
     ]
     y_pos = np.arange(len(sec_specs), dtype=np.float64)
     for idx, (pkey, _, vals, def_v) in enumerate(sec_specs):
@@ -97,8 +97,8 @@ def main() -> None:
         ax.scatter(knns, [idx] * len(knns), s=20, color="#FDAE6B", edgecolor="#D95F02", linewidth=0.5, zorder=3)
         ax.scatter([k_def], [idx], s=40, color="#D95F02", marker="s", zorder=4,
                    label=(r"Default ($k$NN)" if idx == 0 else None))
-    def_geo_ref = float(np.mean(sec_geo[("gamma_prox", 0.25)]))
-    def_knn_ref = float(np.mean(sec_knn[("gamma_prox", 0.25)]))
+    def_geo_ref = float(np.mean(sec_geo[("tau_vmf", 20.0)]))
+    def_knn_ref = float(np.mean(sec_knn[("tau_vmf", 20.0)]))
     ax.axvline(def_geo_ref, color="#0B3C5D", linestyle=":", linewidth=0.75, alpha=0.6)
     ax.axvline(def_knn_ref, color="#D95F02", linestyle=":", linewidth=0.75, alpha=0.6)
     ax.set_yticks(y_pos)
@@ -106,41 +106,35 @@ def main() -> None:
     ax.set_ylim(4.55, -0.55)
     ax.set_xlim(0.44, 0.88)
     ax.set_xlabel("3-Trajectory Mean Score (Full Sweep)")
-    ax.set_title("Secondary Structural & Schedule Flatness")
+    ax.set_title("Fixed Structural Constant Flatness")
     ax.text(-0.26, 1.06, "(a)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.legend(loc="center", bbox_to_anchor=(0.50, 0.50), ncol=1, handletextpad=0.35,
               frameon=True, facecolor="white", edgecolor="#DDDDDD", framealpha=0.95)
     ax.grid(True, axis="x", linestyle="--", linewidth=0.5, alpha=0.35)
 
-    # Panel (b): GNMF Graph-Gamma Sweep & Same Zero-PCA 2-Pass Graph Isolation (legend parked in empty middle band)
+    # Panel (b): Graph-Free vMF-KL (Ours) vs GNMF 40x Graph-Weight Sweep
     ax = axes[0, 1]
     gammas = [0.05, 0.10, 0.20, 0.50, 1.00, 2.00]
     xg = np.arange(len(gammas), dtype=np.float64)
     g_pca_geo = [float(np.mean(gnmf_geo[f"GNMF (PCA-50, gamma={g:.2f}{', default' if g == 0.20 else ''})"])) for g in gammas]
     g_pca_knn = [float(np.mean(gnmf_knn[f"GNMF (PCA-50, gamma={g:.2f}{', default' if g == 0.20 else ''})"])) for g in gammas]
-    ours_geo = float(np.mean(gnmf_geo["scManifold-NMF (2-Pass Graph)"]))
-    ours_knn = float(np.mean(gnmf_knn["scManifold-NMF (2-Pass Graph)"]))
-    g_2p_02 = float(np.mean(gnmf_geo["GNMF (Same 2-Pass Graph, gamma=0.20)"]))
-    g_2p_10 = float(np.mean(gnmf_geo["GNMF (Same 2-Pass Graph, gamma=1.00)"]))
+    ours_geo = float(np.mean(gnmf_geo["scManifold-NMF (Graph-Free v2.0)"]))
+    ours_knn = float(np.mean(gnmf_knn["scManifold-NMF (Graph-Free v2.0)"]))
 
-    ax.axhline(ours_geo, color="#0B3C5D", linestyle="-", linewidth=1.35, label=rf"Ours $r_{{\mathrm{{geo}}}}$ ({ours_geo:.3f})")
-    ax.plot(xg, g_pca_geo, marker="o", markersize=4.5, linewidth=1.0, color="#1B9E77", label=r"GNMF (PCA-50) $r_{\mathrm{geo}}$")
-    ax.scatter([2, 4], [g_2p_02, g_2p_10], s=52, marker="^", color="#E7298A", edgecolor="#440022", linewidth=0.5,
-               zorder=6, label=r"GNMF (Same 2-Pass) $r_{\mathrm{geo}}$")
-    ax.axhline(ours_knn, color="#0B3C5D", linestyle="--", linewidth=0.95, alpha=0.80, label=rf"Ours $k$NN ({ours_knn:.3f})")
-    ax.plot(xg, g_pca_knn, marker="s", markersize=4.0, linewidth=0.9, linestyle="--", color="#1B9E77", alpha=0.85,
+    ax.axhline(ours_geo, color="#0B3C5D", linestyle="-", linewidth=1.45, label=rf"Ours (Zero-Graph) $r_{{\mathrm{{geo}}}}$ ({ours_geo:.3f})")
+    ax.plot(xg, g_pca_geo, marker="o", markersize=4.5, linewidth=1.05, color="#1B9E77", label=r"GNMF (PCA-50) $r_{\mathrm{geo}}$")
+    ax.axhline(ours_knn, color="#0B3C5D", linestyle="--", linewidth=1.0, alpha=0.82, label=rf"Ours (Zero-Graph) $k$NN ({ours_knn:.3f})")
+    ax.plot(xg, g_pca_knn, marker="s", markersize=4.0, linewidth=0.95, linestyle="--", color="#1B9E77", alpha=0.85,
             label=r"GNMF (PCA-50) $k$NN")
-    ax.annotate(f"{g_2p_02:.3f}", xy=(2, g_2p_02), xytext=(2.0, g_2p_02 + 0.025), fontsize=7.5, color="#B01060", ha="center", fontweight="bold")
-    ax.annotate(f"{g_2p_10:.3f}", xy=(4, g_2p_10), xytext=(4.0, g_2p_10 + 0.025), fontsize=7.5, color="#B01060", ha="center", fontweight="bold")
     ax.set_xticks(xg)
     ax.set_xticklabels(["0.05", "0.10", "0.20", "0.50", "1.00", "2.00"])
     ax.set_xlabel(r"GNMF Graph Weight ($\gamma_{\mathrm{graph}}$)")
     ax.set_ylabel("3-Trajectory Mean Score")
-    ax.set_title("GNMF Sweep & Same 2-Pass Graph Isolation")
+    ax.set_title("Graph-Free vMF-KL vs GNMF 40× Sweep")
     ax.text(-0.16, 1.06, "(b)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_ylim(0.43, 0.88)
-    ax.legend(loc="center", bbox_to_anchor=(0.50, 0.42), ncol=2, columnspacing=0.65, handletextpad=0.3,
-              fontsize=6.5, frameon=True, facecolor="white", edgecolor="#DDDDDD", framealpha=0.95)
+    ax.legend(loc="center", bbox_to_anchor=(0.50, 0.42), ncol=1, handletextpad=0.35,
+              fontsize=6.8, frameon=True, facecolor="white", edgecolor="#DDDDDD", framealpha=0.95)
     ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.35)
 
     # Panel (c): GO-DAG Collapsed Themes vs Threshold-Free Rank-Free MWU Themes (5-Dataset Mean)

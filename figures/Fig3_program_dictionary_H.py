@@ -118,28 +118,29 @@ def main() -> None:
     # ---------- Kang2018 Data ----------
     kang_genes = d["kang_genes"]
     kang_b = d["kang_b_basal"]
-    kang_order = [1, 5, 0, 11, 6, 10, 8, 3, 4, 2, 7, 9]
+    kang_order = [1, 5, 11, 6, 9, 8, 3, 4, 0, 7, 2, 10]
     kang_lbls = [
-        "P1 IFN-α", "P5 Chem", "P0 MyIFN", "P11 NF-κB", "P6 Stress",
-        "P10 CD4", "P8 T-act", "P3 NK/8", "P4 B/MHC", "P2 CD14", "P7 CD16", "P9 Cyto",
+        "P1 IFN-α", "P5 Chem", "P11 NF-κB", "P6 Stress",
+        "P9 CD4", "P8 T-act", "P3 NK/8", "P4 B/MHC",
+        "P0 CD14", "P7 CD16", "P2 Cyto", "P10 Lymph",
     ]
     kang_block_tags = [
         "ISG15, IFIT1",
         "CXCL10, CCL8",
-        "IFITM3, BST2",
         "NFKBIA, CCL3",
         "HSPA8, HSP90",
         "CCR7, LTB",
         "ANXA1, TRAT1",
         "NKG7, GNLY",
         "CD74, HLA-DR",
-        "S100A8, TYROBP",
+        "CD63, TYROBP",
         "FCGR3A, MS4A7",
-        "VIM, PFN1",
+        "ACTB, VIM",
+        "SEC61B, LSP1",
     ]
     kang_hu_ours = _unit_l2_rows(d["kang_ours_h_bar"][kang_order])
     kang_gmap = {str(g): i for i, g in enumerate(kang_genes)}
-    kang_basal_names = ["FTH1", "FTL", "ACTB", "PFN1", "PSAP", "ATP6V1F", "HBB", "CLIC1"]
+    kang_basal_names = ["FTH1", "FTL", "JUNB", "ANXA5", "PSAP", "CLIC1", "ATP6V0B", "GLRX"]
     kang_basal_idx = np.asarray([kang_gmap[g] for g in kang_basal_names if g in kang_gmap], dtype=np.int64)
     kang_n_per = 6
     kang_fg_ours, kang_ratio_ours = _select_self_block_genes(kang_hu_ours, set(kang_basal_idx.tolist()), kang_n_per)
@@ -234,14 +235,14 @@ def main() -> None:
 
     ax_c.imshow(kang_mat_ours, cmap=CMAP_H, vmin=0.0, vmax=VMAX_H, aspect="auto", interpolation="nearest")
     ax_c.axhline(len(kang_fg_ours) - 0.5, color="#C53030", linestyle="--", linewidth=0.95)
-    # Subtle vertical divider between perturbation programs (first 5) and lineage programs (last 7)
-    ax_c.axvline(4.5, color="#2D3748", linestyle=":", linewidth=0.85)
+    # Subtle vertical divider between perturbation/stress programs (first 4) and lineage/state programs (last 8)
+    ax_c.axvline(3.5, color="#2D3748", linestyle=":", linewidth=0.85)
     ax_c.set_xticks(np.arange(len(kang_lbls)))
     ax_c.set_xticklabels(kang_lbls, rotation=42, ha="right", fontsize=8.0)
     kang_yt = [p * kang_n_per + (kang_n_per - 1) / 2.0 for p in range(len(kang_lbls))] + [
         len(kang_fg_ours) + (len(kang_basal_idx) - 1) / 2.0
     ]
-    kang_yl = kang_block_tags + ["FTH1, FTL,\nACTB (Basal)"]
+    kang_yl = kang_block_tags + ["FTH1, FTL,\nPSAP (Basal)"]
     ax_c.set_yticks(kang_yt)
     ax_c.set_yticklabels(kang_yl, fontsize=8.0)
     ax_c.tick_params(axis="y", length=2.2)

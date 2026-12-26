@@ -1,7 +1,7 @@
 """Round 1 Reviewer-Hardening Audits (Zero Plotting, Strictly Train-Only).
 
 Directly addresses the 3 sharpest ISMB/ECCB reviewer objections:
-  1. 3-Hyperparameter 1-factor-at-a-time sensitivity (lambda_man, ortho_beta, lambda_b)
+  1. 2-Hyperparameter 1-factor-at-a-time sensitivity (lambda_geo, ortho_beta)
      across paul15, pancreas, and bonemarrow -> results/hyperparam_sensitivity.csv
   2. K+1 extra-rank fairness audit giving all 5 NMF baselines rank K+1 (matching scManifold-NMF's
      K programs + 1 basal vector b) on sim_realspan_hk (3 seeds), pancreas (3 seeds),
@@ -34,7 +34,7 @@ from scipy.optimize import linear_sum_assignment
 from scipy.stats import spearmanr
 from sklearn.neighbors import NearestNeighbors
 
-from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos, l1_normalize_ch
+from scmanifold_nmf import fit_scmanifold_nmf, infer_oos, l1_normalize_ch
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
@@ -68,12 +68,12 @@ from benchmarks.metrics import (
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 OUT_DIR = ROOT / "results"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-BASE_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4)
+BASE_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4)
 
 
-def _fit_infer_method(mname: str, x_tr, x_te, cnt_tr, cnt_te, k: int, seed: int, bnd=None) -> tuple[dict, dict, bool]:
+def _fit_infer_method(mname: str, x_tr, x_te, cnt_tr, cnt_te, k: int, seed: int) -> tuple[dict, dict, bool]:
     if mname == "scManifold-NMF":
-        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=seed, device=DEV, **BASE_PARAMS)
+        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=seed, device=DEV, **BASE_PARAMS)
         return fit, infer_oos(fit, x_te, device=DEV), False
     if mname == "cNMF":
         fit = fit_cnmf_baseline(cnt_tr, latent_dim=k, n_restarts=20, seed=seed, device=DEV)
@@ -119,11 +119,10 @@ def _align_rectangular_synthetic(c_te: np.ndarray, h_est: np.ndarray, h_star: np
 # 1. 3-Hyperparameter 1-Factor-at-a-Time Sensitivity
 # =============================================================================
 def run_hyperparam_sensitivity() -> pd.DataFrame:
-    print("\n=== [Audit 1/3] 3-Hyperparameter Sensitivity (lambda_man, ortho_beta, lambda_b) ===", flush=True)
+    print("\n=== [Audit 1/3] 2-Hyperparameter Sensitivity (lambda_geo, ortho_beta) ===", flush=True)
     sweeps = [
-        ("lambda_man", (0.25, 0.5, 1.0, 2.0, 4.0)),
-        ("ortho_beta", (0.0625, 0.125, 0.25, 0.5, 1.0)),
-        ("lambda_b", (0.25, 0.5, 1.0, 2.0, 4.0)),
+        ("lambda_geo", (0.0, 0.05, 0.10, 0.15, 0.25, 0.50)),
+        ("ortho_beta", (0.0, 0.02, 0.05, 0.10, 0.20)),
     ]
     rows = []
     for rnm, k in (("paul15", 12), ("pancreas", 10), ("bonemarrow", 12)):
@@ -134,16 +133,15 @@ def run_hyperparam_sensitivity() -> pd.DataFrame:
         libs = load_pathway_libraries(ds["gene_names"])
         t_tr, t_te = ds["dpt_pseudotime"][tr], ds["dpt_pseudotime"][te]
         y_tr, y_te = ds["y_all"][tr], ds["y_all"][te]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
-        cache: dict[tuple[float, float, float], dict] = {}
+        cache: dict[tuple[float, float], dict] = {}
         for pname, vals in sweeps:
             for v in vals:
                 cfg = dict(BASE_PARAMS)
                 cfg[pname] = v
-                key = (cfg["lambda_man"], cfg["ortho_beta"], cfg["lambda_b"])
+                key = (cfg["lambda_geo"], cfg["ortho_beta"])
                 if key not in cache:
-                    fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=42, device=DEV, **cfg)
+                    fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=42, device=DEV, **cfg)
                     inf = infer_oos(fit, x_te, device=DEV)
                     c_tr_r = prepare_manifold_repr(fit["c_bar"], False)
                     c_te_r = prepare_manifold_repr(inf["c_bar"], False)
@@ -187,10 +185,9 @@ def run_kplus1_fairness_audit() -> pd.DataFrame:
     # 2a. sim_realspan_hk (3 seeds: 100, 101, 102)
     for sd in (100, 101, 102):
         ds = generate_manifold_sim("sim_realspan_hk", seed=sd)
-        bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
         for mname in nmf_methods:
             k_use = ds["k_true"] if mname == "scManifold-NMF" else ds["k_true"] + 1
-            fit, inf, _ = _fit_infer_method(mname, ds["x_tr"], ds["x_te"], ds["cnt_tr"], ds["cnt_te"], k=k_use, seed=sd, bnd=bnd)
+            fit, inf, _ = _fit_infer_method(mname, ds["x_tr"], ds["x_te"], ds["cnt_tr"], ds["cnt_te"], k=k_use, seed=sd)
             c_te_r = prepare_manifold_repr(inf["c_bar"], False)
             g = evaluate_manifold_geometry(c_te_r, ds["geom_te"], t_ref=ds["t_te"], labels_ref=ds["y_te"], seed=sd)
             syn = _align_rectangular_synthetic(inf["c_bar"], fit["h_raw"], ds["h_star"])
@@ -227,12 +224,11 @@ def run_kplus1_fairness_audit() -> pd.DataFrame:
         libs = load_pathway_libraries(ds["gene_names"])
         t_te = ds["dpt_pseudotime"][te] if ds["dpt_pseudotime"] is not None else None
         y_te = ds["y_all"][te]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
         for sd in seeds:
             for mname in nmf_methods:
                 k_use = k_base if mname == "scManifold-NMF" else k_base + 1
-                fit, inf, _ = _fit_infer_method(mname, x_tr, x_te, cnt_tr, cnt_te, k=k_use, seed=sd, bnd=bnd)
+                fit, inf, _ = _fit_infer_method(mname, x_tr, x_te, cnt_tr, cnt_te, k=k_use, seed=sd)
                 c_te_r = prepare_manifold_repr(inf["c_bar"], False)
                 g = evaluate_manifold_geometry(c_te_r, z_te, t_ref=t_te, labels_ref=y_te, seed=sd)
                 hi = h_intrinsic_summary(fit["h_bar"], ds["gene_names"])
@@ -255,7 +251,7 @@ def run_kplus1_fairness_audit() -> pd.DataFrame:
                     "collapsed": float("nan"),
                 })
         print(f"  [K+1] {rnm} ({len(seeds)} seed(s)) done.", flush=True)
-        del ds, x_tr, x_te, cnt_tr, cnt_te, bnd
+        del ds, x_tr, x_te, cnt_tr, cnt_te
         gc.collect()
         torch.cuda.empty_cache()
 
@@ -283,7 +279,6 @@ def run_pancreas_cellcycle_validation() -> pd.DataFrame:
     s_te = ds["labels_df"]["S_score"].values[te].astype(np.float32)
     g2m_tr = ds["labels_df"]["G2M_score"].values[tr].astype(np.float32)
     g2m_te = ds["labels_df"]["G2M_score"].values[te].astype(np.float32)
-    bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
     models = ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD", "LDVAE", "PCA")
     rows = []
@@ -292,7 +287,7 @@ def run_pancreas_cellcycle_validation() -> pd.DataFrame:
 
     for sd in (42, 43, 44):
         for mname in models:
-            fit, inf, is_unc = _fit_infer_method(mname, x_tr, x_te, cnt_tr, cnt_te, k=10, seed=sd, bnd=bnd)
+            fit, inf, is_unc = _fit_infer_method(mname, x_tr, x_te, cnt_tr, cnt_te, k=10, seed=sd)
             c_tr_raw = fit["c_manifold_tr"] if is_unc else fit["c_bar"]
             c_te_raw = inf["c_manifold"] if is_unc else inf["c_bar"]
             c_tr_r = prepare_manifold_repr(c_tr_raw, is_unconstrained=is_unc)
@@ -342,11 +337,10 @@ def run_pancreas_cellcycle_validation() -> pd.DataFrame:
     pt_te = ds_bm["labels_df"]["palantir_pseudotime"].values[te_b].astype(np.float32)
     dp_tr = ds_bm["labels_df"]["palantir_diff_potential"].values[tr_b].astype(np.float32)
     dp_te = ds_bm["labels_df"]["palantir_diff_potential"].values[te_b].astype(np.float32)
-    bnd_b = build_manifold_graph(xb_tr, k_nbr=15, two_pass=True, device=DEV)
 
     pt_preds, dp_preds = {}, {}
     for mname in models:
-        fit, inf, is_unc = _fit_infer_method(mname, xb_tr, xb_te, cb_tr, cb_te, k=12, seed=42, bnd=bnd_b)
+        fit, inf, is_unc = _fit_infer_method(mname, xb_tr, xb_te, cb_tr, cb_te, k=12, seed=42)
         c_tr_raw = fit["c_manifold_tr"] if is_unc else fit["c_bar"]
         c_te_raw = inf["c_manifold"] if is_unc else inf["c_bar"]
         c_tr_r = prepare_manifold_repr(c_tr_raw, is_unconstrained=is_unc)

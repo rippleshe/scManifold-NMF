@@ -1,39 +1,42 @@
 # scManifold-NMF
 
-Inductive non-negative matrix factorization with spatial-dispersion basal separation and unrolled proximal-KKT encoding for single-cell transcriptomics.
+Graph-free inductive non-negative matrix factorization with spherical probability alignment and exact basal separation for single-cell transcriptomics.
 
-scManifold-NMF addresses two intertwined structural couplings in unsupervised single-cell matrix factorization—**background–program coupling** and **encoder–decoder coupling**—using two interlocking mechanisms and three globally locked regularization weights ($\lambda_{\text{man}}=1.0$, $\beta=0.25$, $\lambda_b=1.0$):
+Manifold-preserving single-cell NMF does not require constructing a cell kNN graph. By separating the unit-RMS expression matrix $X \in \mathbb{R}_{\ge 0}^{N \times G}$ into a smooth constitutive basal offset and a spherical foreground program direction, `scManifold-NMF` v2.0 unifies four classical equations under two globally fixed regularization weights ($\lambda = 0.15,\;\beta = 0.05$) with zero graph construction, zero warmup schedules, and zero post-hoc heuristics:
 
-1. **Mechanism I — Zero-PCA 2-pass cell graph and dispersion-weighted closed-form basal offset**: On a self-denoised symmetric kNN graph built directly in full-gene space (no PCA prior), per-gene relative spatial dispersion $r_g$ weights a one-step exact closed-form ridge baseline $b_g^{\star}(C, H) = [\bar{x}_g - (\bar{c}H)_g]_+ / (1 + \lambda_b r_g^2)$ (`basal_mode="closed_form"`, default). It solves the fixed-$(C, H)$ auxiliary subproblem globally, obeys the algebraic envelope $b_g^{\star} \le \bar{x}_g / (1 + \lambda_b r_g^2)$, and zeroes 85%–91% of dynamic foreground genes identically (legacy `basal_mode="mu"` retained for ablation parity and archived at Git tag `v1.0-mu-default`).
-2. **Mechanism II — Manifold-guided 4-step proximal-KKT unrolled inductive encoder**: A non-negative encoder ($W \neq H^\top$) proposes $C^{(0)} = \max(XW, \epsilon)$ and executes $T=4$ differentiable multiplicative steps optimizing the $\gamma$-strongly convex proximal NNLS objective. For fixed $(W, H, b)$ and $\gamma > 0$, the inner map converges globally to the unique KKT minimizer $c_i^*$ with an explicit non-asymptotic $\epsilon$-clamping bound $\|c_{i,\epsilon}^* - c_i^*\|_2 \le (\sqrt{K} + \|Q\mathbf{1}_K\|_2 / \gamma)\epsilon = O(\epsilon)$, while supporting single-pass sparse projection on unseen cells and native AnnData/Scanpy workflows.
+$$\mathcal{L}(W, H, b) = \frac{1}{2NG}\lVert CH + \mathbf{1}_N b^\top - X \rVert_F^2 + \lambda\, D_{\mathrm{KL}}\!\bigl(P_{\mathrm{vMF}}(\hat{X}) \,\|\, Q_{\mathrm{vMF}}(U)\bigr) + \frac{\beta}{4K}\lVert H H^\top - I_K \rVert_F^2 + \frac{1}{2G}\sum_{g=1}^{G} r_g^2 b_g^2$$
+
+1. **Additive Foreground + Basal Decomposition**: $X \approx CH + \mathbf{1}_N b^\top$ ($C, H, b \ge 0$), decoupling constitutive baseline transcripts from dynamic cell-state programs.
+2. **Differentiable 4-Step Prox-KKT Inductive Encoder**: $C^{(0)} = \max(XW, \varepsilon)$ ($W \neq H^\top$) refined by $T = 4$ proximal multiplicative steps ($\gamma = 0.25$). For fixed $(W, H, b)$, the inner update converges globally to the unique KKT minimizer $c_i^*$ with an explicit non-asymptotic clamping bound $\lVert c_{i,\varepsilon}^* - c_i^* \rVert_2 \le (\sqrt{K} + \lVert Q\mathbf{1}_K\rVert_2 / \gamma)\varepsilon = O(\varepsilon)$, and projects unseen cells in a single graph-free forward pass.
+3. **Graph-Free Mini-Batch Spherical vMF-KL**: Aligns conditional von Mises–Fisher neighbor probabilities $P_{j|i} = \operatorname{softmax}_{j\neq i}(\tau\,\hat{x}_i^\top \hat{x}_j)$ and $Q_{j|i} = \operatorname{softmax}_{j\neq i}(\tau\,u_i^\top u_j)$ ($\tau = 20$) directly on unit spheres, eliminating kNN graphs, kernel bandwidths, and PCA priors.
+4. **Self-Normalizing Stiefel Dictionary & Parameter-Free Closed-Form Basal**: Stiefel multiplicative updates drive $HH^\top \approx I_K$ without manual row renormalization, paired with the exact one-step ridge basal minimizer $b_g^\star = [\bar{x}_g - (\bar{c}H)_g]_+ / (1 + r_g^2)$ weighted by direct relative dispersion $r_g = \operatorname{CV}(X_{:,g}) / \operatorname{median}_j \operatorname{CV}(X_{:,j})$.
 
 ## Repository Layout
 
 ```text
 scManifold-NMF/
-├── src/scmanifold_nmf/          # Core package (NumPy, SciPy sparse, and AnnData APIs)
+├── src/scmanifold_nmf/          # Pure v2.0 core package (zero graph module, NumPy/CSR/AnnData)
 │   ├── __init__.py
-│   ├── graph.py                 # Zero-PCA 2-pass symmetric kNN graph and spatial dispersion
-│   ├── init.py                  # Deterministic NNDSVD initialization
-│   ├── model.py                 # ProxKKTEncoder, alternating (H, b) updates (closed_form/mu), ScManifoldNMF API
-│   └── anndata_io.py            # AnnData/Scanpy adapter with gene alignment and scale checks
+│   ├── init.py                  # Deterministic Boutsidis NNDSVDa initialization
+│   ├── model.py                 # ProxKKTEncoder, spherical_vmf_kl, Stiefel H & exact b*, ScManifoldNMF API
+│   └── anndata_io.py            # AnnData/Scanpy adapter with var_names alignment and scale checks
 ├── benchmarks/                  # Reproducible benchmark, isolation, and external-cohort scripts
 │   ├── rebuild_kang2018_donor_strict.py # Donor-first GEO GSE96583 HVG builder
 │   ├── build_external_bio_datasets.py   # Official GEO raw-UMI builders (Szabo2019, Haber2017, Pancreas E12.5-E15.5)
-│   ├── data.py / baselines.py / metrics.py # Core data loaders, 7 baselines, and evaluation metrics
+│   ├── data.py / baselines.py / metrics.py # Data loaders, 7 external baselines, and evaluation metrics
 │   ├── run_benchmarks.py        # Core 4 synthetic + 5 real benchmarks
-│   ├── run_mechanism_audits.py  # E1-E5: 10-seed Prox-KKT vs NNLS, closed-form vs MU b, alpha/het/low-disp tests
-│   ├── run_rawcount_ambient_audit.py # E6: Physical raw-UMI soup spike-in & real basal decomposition
+│   ├── run_mechanism_audits.py  # E1-E5: 10-seed ablations, fixed-decoder E1a, closed-form vs MU, E3-E5 boundaries
+│   ├── run_rawcount_ambient_audit.py # E6: Raw-UMI soup spike-in & real basal decomposition
 │   ├── run_stats_and_donor_audit.py  # E7-E8: 5-seed extension, 8-donor CV, and 5-seed rank-K guide
-│   ├── run_isolation_and_fairness_p0.py # P0: 4-way basal, NN-AE/MLP-AE/Ind. GNMF, 5-seed Pareto, subspace & HVG fairness
+│   ├── run_isolation_and_fairness_p0.py # P0: 4-way basal, NN-AE/MLP-AE/Ind. GNMF, 5-seed Pareto, subspace & HVG
 │   ├── run_external_bio_validation.py   # P1: Szabo2019, Haber2017, and Pancreas E12.5-E15.5 validations
 │   ├── run_ablations_audits.py / run_reviewer_audits.py / run_deep_fairness_audits.py / run_skill_driven_audits.py
 │   ├── run_case_studies.py / export_viz_cache.py # Biological case studies & UMAP/H visualization cache
 │   └── summarize_results.py     # Renders results/SUMMARY_TABLES.md (Unified Tables 1-23)
 ├── tests/
-│   └── test_invariants.py       # Unit tests for MM descent, KKT convergence, O(eps) bound, closed-form b*, CSR & AnnData
+│   └── test_invariants.py       # Unit tests for MM descent, KKT convergence, O(eps) bound, vMF-KL, Stiefel H, b*, AnnData
 ├── data/                        # Local dataset caches (only README.md tracked in Git)
-│   ├── README.md                # Dataset provenance, splits, and pathway libraries
+│   ├── README.md                # Dataset provenance, split protocols, and pathway libraries
 │   └── paul15 / pancreas / bonemarrow / kang2018_donor_strict / pbmc68k / szabo2019_tcell / haber2017_salmhelm / pancreas_e12_e15 / priors
 ├── results/                     # Benchmark CSV outputs and unified summary
 │   ├── SUMMARY_TABLES.md        # All 23 unified summary tables (Tables 1-23)
@@ -42,7 +45,7 @@ scManifold-NMF/
 ├── figures/                     # Publication-grade 178 mm vector figures (.py / .pdf / .png)
 │   ├── Fig1–Fig4_*              # Main figures (overview, OOS UMAPs, block-diagonal H & b*, bio waves)
 │   ├── FigS1–FigS5_*            # Supplementary figures (sensitivity, fairness, UMAPs, E3-E6 bounds, Pareto & P0/P1)
-│   └── README.md / tavotto_registry.json
+│   └── README.md
 ├── manuscript/                  # Submission drafts, official Bioinformatics LaTeX, and manifests
 │   ├── bioinformatics_zh/       # Oxford Bioinformatics template (main.tex/pdf <=9pp, supplement.tex/pdf, .bib, compile.ps1)
 │   ├── ISMB2027_paper_core.md   # Synchronized Chinese Markdown manuscript core
@@ -62,16 +65,14 @@ from scmanifold_nmf import ScManifoldNMF
 
 model = ScManifoldNMF(
     n_components=10,
-    lambda_man=1.0,
-    ortho_beta=0.25,
-    lambda_b=1.0,
-    basal_mode="closed_form",  # default exact 1-step ridge minimizer b*(C, H); or "mu" for damped MU
-    kkt_steps=4,
+    lambda_geo=0.15,
+    ortho_beta=0.05,
+    basal_mode="closed_form",  # exact 1-step ridge minimizer b*(C, H); or "mu" / "none"
     seed=42,
     device="cuda",
 ).fit(X_train)
 
-C_test = model.transform(X_test)  # single forward pass (dense or sparse CSR)
+C_test = model.transform(X_test)  # graph-free forward pass (dense or sparse CSR)
 H_programs = model.components_    # shape (K, G), row L1-normalized
 b_basal = model.basal_offset_     # shape (G,), log-space constitutive baseline
 ```
@@ -89,7 +90,7 @@ sc.pp.neighbors(adata_train, use_rep="X_scmanifold_nmf_unit", n_neighbors=15)
 sc.tl.umap(adata_train)
 sc.tl.leiden(adata_train, flavor="igraph")
 
-# Single-pass sparse projection on query cells with automatic var_names alignment
+# Graph-free projection on query cells with automatic var_names alignment
 adata_query = transform_anndata(model, adata_query)
 markers = get_program_markers(adata_train, n_genes=15)
 ```
@@ -100,24 +101,24 @@ Full tables across all 23 unified table groups (Tables 1–23) are compiled in [
 
 | Scope | Method (Protocol) | `hvg_geo` (Zero-PCA, 5s) ↑ | `knn_pres` ↑ | `geodesic_r` ↑ | `offdiag_cos` ↓ | `ora_theme` ↑ | `cos_stab` ↑ |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **3 Trajectories** | **scManifold-NMF** | 0.770 | 0.499 | 0.816 | 0.125 | 30.3 | **0.996** |
+| **3 Trajectories** | **scManifold-NMF** | 0.784 | 0.497 | **0.825** | 0.093 | 31.3 | **0.997** |
 | *(paul15, pancreas,* | cNMF *(Physical / Native)* | 0.673 | 0.378 | 0.719 | 0.355 / 0.290 | 16.7 / 28.7 | 0.972 |
 | *bonemarrow)* | scHPF *(Physical / Native)* | 0.683 | 0.364 | 0.728 | 0.327 / 0.218 | 21.3 / 19.7 | 0.841 |
 | | scPNMF *(Euclidean core)* | 0.756 | 0.415 | 0.807 | **0.040** | 29.3 | 0.994 |
-| | GNMF *(Matched $\beta=0.25$)* | 0.688 | 0.483 | 0.726 | 0.166 | **33.7** | 0.977 |
+| | GNMF *(Matched graph)* | 0.688 | 0.483 | 0.726 | 0.166 | **33.7** | 0.977 |
 | | NMF-CD | 0.704 | **0.524** | 0.745 | 0.491 | 32.3 | 0.976 |
 | | LDVAE *(Native / Spherical)* | 0.667 / **0.789** | 0.507 / **0.542** | 0.725 / **0.836** | 0.331 | 19.0 | 0.583 |
 | *(Reference)* | PCA *(Native / Spherical)* | *0.758 / 0.850* | *0.639 / 0.705* | *0.820 / 0.882* | *0.316* | *—* | *0.999* |
-| **All 5 Real** | **scManifold-NMF** | — | 0.426 | **0.790** | 0.097 | 39.4 | 0.960 |
+| **All 5 Real** | **scManifold-NMF** | — | 0.422 | **0.798** | 0.073 | **40.8** | 0.949 |
 | *(+ kang\_donor,* | cNMF *(Native h\_sc)* | — | 0.287 | 0.669 | 0.230 | 37.6 | **0.983** |
 | *pbmc68k)* | GNMF / NMF-CD | — | 0.411 / **0.440** | 0.729 / 0.744 | 0.133 / 0.365 | 40.0 / **40.8** | 0.941 / 0.950 |
 | | LDVAE *(Native)* | — | 0.399 | 0.637 | 0.350 | 21.8 | 0.617 |
 
-Key mechanistic and external biological findings (Tables 18–23 in `results/SUMMARY_TABLES.md`):
+Key empirical highlights (Tables 4–23 in `results/SUMMARY_TABLES.md`):
 
-- **8-donor cross-validation & 3 external raw-UMI cohorts**: On Kang2018 (8 held-out donors), scManifold-NMF achieves the lowest IFN lineage leakage $\eta^2 = 0.077 \pm 0.079$ (AUC `0.989`, zero-PCA HVG geodesic `0.743`; LDVAE leads macro-F1 `0.802` vs `0.744`). On **Pancreas E12.5–E15.5** real embryonic days (GSE132188, zero pseudotime circularity), scManifold-NMF leads all non-negative methods on every metric (`day R^2 = 0.914`, Spearman `0.948`, macro-F1 `0.877`, HVG geodesic `0.790`, crosstalk `0.110`; signed LDVAE reaches `0.940` at `0.352` crosstalk). On **Szabo2019** (GSE126030, 4 donors × 4 organs T-cell activation), scManifold-NMF attains `act_auc = 0.846`, 3-organ $\eta^2 = 0.057$ (4-organ `0.079`, 3.0× lower than LDVAE `0.241`), crosstalk `0.093`, and `62` CollecTRI TFs. On **Haber2017** (GSE92332, mouse-batch holdout intestinal infection), scManifold-NMF ranks #1 across all 7 methods on zero-PCA HVG geodesic (`0.798`) with `infect_auc = 0.884` (`salm_auc = 0.939`) and crosstalk `0.102`.
-- **Mechanism isolation & Pareto frontier (Tables 18–21)**: Four-way basal isolation shows `w/o Basal` and `Uniform Ridge` suffer 80% collapse on HK-Sim (and `Uniform Ridge` worsens Kang8 $\eta^2$ on 8/8 donors, $p=0.0078$), while `Free Intercept` over-absorbs 8.5× more real expression and degrades Kang8 HVG geodesic on 8/8 donors ($p=0.0078$). Matched-capacity inductive controls show `NN-MLP-AE` collapses (`J50 = 0.203`, HK-Sim `100%` collapse, Kang8 $\eta^2 = 0.348$) and `Inductive GNMF` still trails by `0.070` geodesic with `100%` HK-Sim collapse. On synthetics, scManifold-NMF achieves both non-negative identifiability (`0.950`) and rotation-invariant subspace recovery (`R^2 = 0.971`, matching PCA `0.973` and ahead of cNMF `0.771`).
-- **Scope boundaries (Remark 1 & E3–E6)**: Additive shift non-identifiability ($\widetilde{C} = C - \mathbf{1}_N a^\top$, $\widetilde{b} = b + H^\top a$) and stress tests show the global basal offset holds up to $\text{CV} \le 0.50$ (3× lineage skew) and tracks raw-UMI soup spike-in monotonically, while degrading under extreme cell-specific contamination ($\text{CV} \ge 0.75$) or uniformly constant biological activation (Kang2018 stim-only subset).
+- **8-donor cross-validation & 3 external raw-UMI cohorts**: On Kang2018 (8 held-out donors), scManifold-NMF achieves the lowest IFN lineage leakage $\eta^2 = 0.089 \pm 0.075$ (`AUC = 0.988`) and ranks #1 across all 7 methods on zero-PCA HVG geodesic (`0.762`) and PCA geodesic (`0.806`, significantly outperforming all baselines at $q \le 0.023$), with the highest non-negative macro-F1 (`0.769`; signed LDVAE `0.802`). On **Pancreas E12.5–E15.5** real embryonic days (GSE132188), scManifold-NMF leads all non-negative methods and PCA on embryonic day regression (`day R^2 = 0.928`, Spearman `0.953`, MAE `0.175`, macro-F1 `0.890`) and ranks #1 across all 8 methods on zero-PCA HVG geodesic (`0.842`, `offdiag = 0.098`; signed LDVAE reaches `day R^2 = 0.940` at `0.352` crosstalk). On **Haber2017** (GSE92332, mouse-batch holdout), scManifold-NMF ranks #1 across all 7 methods on both infection AUC (`0.908`, `salm_auc = 0.951`) and HVG geodesic (`0.794`, `offdiag = 0.088`). On **Szabo2019** (GSE126030, 4 donors × 4 organs T-cell activation), scManifold-NMF attains `act_auc = 0.834`, 3-organ $\eta^2 = 0.046$ (`4.0×` lower than LDVAE `0.184`), `offdiag = 0.080`, and the lowest CollecTRI TF redundancy (`39` TFs, redundancy `1.08`).
+- **Complete 10-seed ablation necessity & matched controls**: Dropping any single equation degrades its target dimension—removing vMF-KL drops geodesic by `0.077`, removing Prox-KKT (`T=0`) drops kNN by `0.049` with `30%` HK-Sim collapse and `2.35×` worse Kang8 $\eta^2$ ($p=0.0078$), removing proximal anchoring ($\gamma=0$) drops geodesic by `0.038`, removing Stiefel orthogonality increases crosstalk by `77%`, and removing basal $b^\star$ causes `70%` HK-Sim collapse and `1.85×` worse Kang8 $\eta^2$ ($p=0.0391$).
+- **Scope boundaries (Remark 1 & E3–E6)**: The global basal offset maintains `0%` collapse across uniform background up to $\alpha = 50\%$ and heterogeneous contamination up to $\text{CV} \le 0.50$, while degrading under extreme cell-specific contamination ($\text{CV} \ge 0.75$ or `10×` lineage skew) or uniformly constant biological activation (Kang2018 stim-only subset).
 
 ## Reproduction Commands
 
@@ -126,10 +127,10 @@ Key mechanistic and external biological findings (Tables 18–23 in `results/SUM
 python benchmarks/rebuild_kang2018_donor_strict.py
 python benchmarks/build_external_bio_datasets.py
 
-# 1. Run unit tests (MM descent, KKT convergence, O(eps) bound, closed-form b*, CSR & AnnData)
+# 1. Run unit tests (MM descent, KKT convergence, O(eps) bound, vMF-KL, Stiefel H, b*, AnnData)
 python tests/test_invariants.py
 
-# 2. Run core benchmarks, first-principles audits (E1-E8), P0 isolation, and P1 external validations
+# 2. Run core benchmarks, ablations (E1-E8), P0 isolation, and P1 external validations
 python benchmarks/run_benchmarks.py
 python benchmarks/run_mechanism_audits.py
 python benchmarks/run_rawcount_ambient_audit.py
@@ -138,7 +139,7 @@ python benchmarks/run_isolation_and_fairness_p0.py
 python benchmarks/run_external_bio_validation.py
 python benchmarks/run_ablations_audits.py
 python benchmarks/run_reviewer_audits.py
-python benchmarks/run_deep_fairness_audits.py --only-kang-and-twopass
+python benchmarks/run_deep_fairness_audits.py
 python benchmarks/run_skill_driven_audits.py
 python benchmarks/run_case_studies.py
 

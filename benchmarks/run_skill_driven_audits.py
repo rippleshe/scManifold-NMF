@@ -1,7 +1,7 @@
 """Skill-Driven Comprehensive Fairness, Hyperparameter & Enrichment Guardrail Audits.
 
 Addresses six rigorous computational-biology referee checks sequentially on a single GPU:
-  1. Secondary structural & schedule sensitivity (`gamma_prox`, `k_nbr`, `hb_stop_frac`,
+  1. Fixed structural constants sensitivity (`tau_vmf`, `gamma_prox`, `batch_size`, `steps`, `lr`)
      `steps`, `init_ortho`) across 3 developmental trajectories -> secondary_hyperparam_audit.csv
   2. Unified 5-dataset pass (all 8 methods, seed 42):
      - Full 2x2 reference-space x coordinate-protocol matrix (Cosine vs Euclidean PCA-30 x
@@ -43,7 +43,7 @@ import pandas as pd
 import torch
 from sklearn.neighbors import NearestNeighbors
 
-from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos
+from scmanifold_nmf import fit_scmanifold_nmf, infer_oos
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
@@ -80,7 +80,7 @@ DEV = "cuda" if torch.cuda.is_available() else "cpu"
 OUT_DIR = ROOT / "results"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-BASE_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4)
+BASE_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4)
 MODELS = ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD", "LDVAE", "PCA")
 
 AMBIENT_MARKERS: dict[str, tuple[str, ...]] = {
@@ -103,11 +103,11 @@ def _row_l2(mat: np.ndarray) -> np.ndarray:
 def run_secondary_hyperparam_audit() -> pd.DataFrame:
     print("\n=== [Audit 1/4] Secondary Structural & Schedule Sensitivity (3 Trajectories, seed=42) ===", flush=True)
     sweeps = [
+        ("tau_vmf", (10.0, 15.0, 20.0, 25.0, 30.0), 20.0),
         ("gamma_prox", (0.05, 0.10, 0.25, 0.50, 1.00), 0.25),
-        ("k_nbr", (10, 15, 25, 30), 15),
-        ("hb_stop_frac", (0.50, 0.65, 0.80, 1.00), 0.65),
-        ("steps", (200, 280, 400), 280),
-        ("init_ortho", (0.0, 0.08), 0.08),
+        ("batch_size", (256, 512, 1024, 2048), 1024),
+        ("steps", (150, 250, 350), 250),
+        ("lr", (1e-3, 2e-3, 4e-3), 2e-3),
     ]
     rows = []
     for rnm, k in (("paul15", 12), ("pancreas", 10), ("bonemarrow", 12)):
@@ -119,32 +119,22 @@ def run_secondary_hyperparam_audit() -> pd.DataFrame:
         t_tr, t_te = ds["dpt_pseudotime"][tr], ds["dpt_pseudotime"][te]
         y_tr, y_te = ds["y_all"][tr], ds["y_all"][te]
 
-        bnd_cache: dict[int, object] = {}
         run_cache: dict[tuple, dict] = {}
 
         for pname, vals, default_v in sweeps:
             for v in vals:
-                cfg = dict(
-                    gamma_prox=0.25,
-                    k_nbr=15,
-                    hb_stop_frac=0.65,
-                    steps=280,
-                    init_ortho=0.08,
-                )
+                cfg = dict(tau_vmf=20.0, gamma_prox=0.25, batch_size=1024, steps=250, lr=2e-3)
                 cfg[pname] = v
-                key = (cfg["gamma_prox"], cfg["k_nbr"], cfg["hb_stop_frac"], cfg["steps"], cfg["init_ortho"])
+                key = (cfg["tau_vmf"], cfg["gamma_prox"], cfg["batch_size"], cfg["steps"], cfg["lr"])
                 if key not in run_cache:
-                    kn = int(cfg["k_nbr"])
-                    if kn not in bnd_cache:
-                        bnd_cache[kn] = build_manifold_graph(x_tr, k_nbr=kn, two_pass=True, device=DEV)
                     fit = fit_scmanifold_nmf(
-                        x_tr, latent_dim=k, bundle=bnd_cache[kn], seed=42, device=DEV,
-                        **BASE_PARAMS,
+                        x_tr, latent_dim=k, seed=42, device=DEV,
+                        lambda_geo=0.15, ortho_beta=0.05, kkt_steps=4,
+                        tau_vmf=float(cfg["tau_vmf"]),
                         gamma_prox=float(cfg["gamma_prox"]),
-                        k_nbr=kn,
-                        hb_stop_frac=float(cfg["hb_stop_frac"]),
+                        batch_size=int(cfg["batch_size"]),
                         steps=int(cfg["steps"]),
-                        init_ortho=float(cfg["init_ortho"]),
+                        lr=float(cfg["lr"]),
                     )
                     inf = infer_oos(fit, x_te, device=DEV)
                     c_tr_r = _row_l2(fit["c_bar"])
@@ -175,7 +165,7 @@ def run_secondary_hyperparam_audit() -> pd.DataFrame:
                     **run_cache[key],
                 })
         print(f"  [SEC-HP] {rnm} done.", flush=True)
-        del ds, x_tr, x_te, bnd_cache
+        del ds, x_tr, x_te
         gc.collect()
         torch.cuda.empty_cache()
 
@@ -223,18 +213,9 @@ def run_unified_fairness_and_enrichment_audit() -> None:
         z_cos_tr, z_cos_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42, l2_normalize=True)
         z_euc_tr, z_euc_te = reference_pca_coords(x_tr, x_te, n_pcs=30, seed=42, l2_normalize=False)
 
-        if DEV == "cuda":
-            torch.cuda.synchronize()
-        tg0 = time.perf_counter()
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-        if DEV == "cuda":
-            torch.cuda.synchronize()
-        graph_s = time.perf_counter() - tg0
-
         for mname in MODELS:
             if mname == "scManifold-NMF":
-                fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=42, device=DEV, **BASE_PARAMS)
-                fit["elapsed_seconds"] = round(float(fit["elapsed_seconds"]) + float(graph_s), 3)
+                fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=42, device=DEV, **BASE_PARAMS)
                 inf = infer_oos(fit, x_te, device=DEV)
                 is_unc = False
             elif mname == "cNMF":
@@ -408,7 +389,7 @@ def run_unified_fairness_and_enrichment_audit() -> None:
                 del fit400, inf400
 
         print(f"  [UNIFIED] {rnm} done.", flush=True)
-        del ds, x_tr, x_te, cnt_tr, cnt_te, bnd
+        del ds, x_tr, x_te, cnt_tr, cnt_te
         gc.collect()
         torch.cuda.empty_cache()
 
@@ -436,23 +417,18 @@ def run_gnmf_isolation_audit() -> pd.DataFrame:
         t_tr, t_te = ds["dpt_pseudotime"][tr], ds["dpt_pseudotime"][te]
         y_tr, y_te = ds["y_all"][tr], ds["y_all"][te]
 
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-        custom_g = {"s_hat": bnd.s_hat, "d_hat": np.ones(x_tr.shape[0], dtype=np.float32)}
-
         configs = [
-            ("scManifold-NMF (2-Pass Graph)", "ours", None, None),
+            ("scManifold-NMF (Graph-Free v2.0)", "ours", None, None),
             ("GNMF (PCA-50, gamma=0.05)", "gnmf", 0.05, None),
             ("GNMF (PCA-50, gamma=0.10)", "gnmf", 0.10, None),
             ("GNMF (PCA-50, gamma=0.20, default)", "gnmf", 0.20, None),
             ("GNMF (PCA-50, gamma=0.50)", "gnmf", 0.50, None),
             ("GNMF (PCA-50, gamma=1.00)", "gnmf", 1.00, None),
             ("GNMF (PCA-50, gamma=2.00)", "gnmf", 2.00, None),
-            ("GNMF (Same 2-Pass Graph, gamma=0.20)", "gnmf", 0.20, custom_g),
-            ("GNMF (Same 2-Pass Graph, gamma=1.00)", "gnmf", 1.00, custom_g),
         ]
         for lbl, kind, gg, cg in configs:
             if kind == "ours":
-                fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=42, device=DEV, **BASE_PARAMS)
+                fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=42, device=DEV, **BASE_PARAMS)
                 inf = infer_oos(fit, x_te, device=DEV)
             else:
                 fit = fit_gnmf_baseline(
@@ -473,7 +449,7 @@ def run_gnmf_isolation_audit() -> pd.DataFrame:
                 "train_s": fit["elapsed_seconds"],
             })
         print(f"  [GNMF-ISO] {rnm} done.", flush=True)
-        del ds, x_tr, x_te, bnd
+        del ds, x_tr, x_te
         gc.collect()
         torch.cuda.empty_cache()
 
@@ -501,13 +477,12 @@ def run_multiseed_bio_paired_stats() -> pd.DataFrame:
         tr, te = ds["split"] == "train", ds["split"] == "test"
         x_tr, x_te = ds["x_log1p"][tr], ds["x_log1p"][te]
         cnt_tr, cnt_te = ds["counts"][tr], ds["counts"][te]
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
         for sd in (42, 43, 44):
             preds_by_target: dict[str, dict[str, np.ndarray]] = {tlbl: {} for tlbl, _ in target_cols}
             for mname in MODELS:
                 if mname == "scManifold-NMF":
-                    fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=sd, device=DEV, **BASE_PARAMS)
+                    fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=sd, device=DEV, **BASE_PARAMS)
                     inf = infer_oos(fit, x_te, device=DEV)
                     is_unc = False
                 elif mname == "cNMF":
@@ -560,7 +535,7 @@ def run_multiseed_bio_paired_stats() -> pd.DataFrame:
                 for r in bootstrap_r2_and_paired_wilcoxon(y_te_v, preds_by_target[tlbl], ref_model="scManifold-NMF", n_boot=1000, seed=sd):
                     stat_rows.append({"task": tlbl, "seed": sd, **r})
             print(f"  [BIO-3S] {rnm} seed={sd} done.", flush=True)
-        del ds, x_tr, x_te, cnt_tr, cnt_te, bnd
+        del ds, x_tr, x_te, cnt_tr, cnt_te
         gc.collect()
         torch.cuda.empty_cache()
 

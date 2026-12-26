@@ -1,5 +1,9 @@
 ﻿dataset,model,coord_protocol,oos_knn_acc,oos_macro_f1
-paul15,scManifold-NMF,Spherical_L2,0.6697,0.532
+paul15,scManifold-NMF,Spherical_L2,0.6515,0.5166
+pancreas,scManifold-NMF,Spherical_L2,0.8947,0.8623
+bonemarrow,scManifold-NMF,Spherical_L2,0.8547,0.8662
+kang2018_donor,scManifold-NMF,Spherical_L2,0.9152,0.7965
+pbmc68k,scManifold-NMF,Spherical_L2,0.6851,0.5438
 paul15,cNMF,Spherical_L2,0.6715,0.623
 paul15,scHPF,Spherical_L2,0.719,0.5851
 paul15,scPNMF,Spherical_L2,0.677,0.5229
@@ -9,7 +13,6 @@ paul15,LDVAE,Native_Raw,0.6661,0.5749
 paul15,LDVAE (Spherical_L2),Spherical_L2,0.646,0.5431
 paul15,PCA,Native_Raw,0.6679,0.6196
 paul15,PCA (Spherical_L2),Spherical_L2,0.6679,0.5859
-pancreas,scManifold-NMF,Spherical_L2,0.9015,0.864
 pancreas,cNMF,Spherical_L2,0.8853,0.8195
 pancreas,scHPF,Spherical_L2,0.857,0.8205
 pancreas,scPNMF,Spherical_L2,0.8489,0.7278
@@ -19,7 +22,6 @@ pancreas,LDVAE,Native_Raw,0.8988,0.8605
 pancreas,LDVAE (Spherical_L2),Spherical_L2,0.9069,0.8691
 pancreas,PCA,Native_Raw,0.9096,0.8788
 pancreas,PCA (Spherical_L2),Spherical_L2,0.9123,0.8828
-bonemarrow,scManifold-NMF,Spherical_L2,0.8599,0.8694
 bonemarrow,cNMF,Spherical_L2,0.8296,0.8382
 bonemarrow,scHPF,Spherical_L2,0.814,0.8246
 bonemarrow,scPNMF,Spherical_L2,0.8547,0.8144
@@ -29,7 +31,6 @@ bonemarrow,LDVAE,Native_Raw,0.8659,0.8729
 bonemarrow,LDVAE (Spherical_L2),Spherical_L2,0.8702,0.871
 bonemarrow,PCA,Native_Raw,0.8971,0.9017
 bonemarrow,PCA (Spherical_L2),Spherical_L2,0.8841,0.882
-kang2018_donor,scManifold-NMF,Spherical_L2,0.9067,0.7752
 kang2018_donor,cNMF,Spherical_L2,0.8819,0.7874
 kang2018_donor,scHPF,Spherical_L2,0.894,0.7289
 kang2018_donor,scPNMF,Spherical_L2,0.9074,0.7725
@@ -39,7 +40,6 @@ kang2018_donor,LDVAE,Native_Raw,0.922,0.8251
 kang2018_donor,LDVAE (Spherical_L2),Spherical_L2,0.9188,0.8319
 kang2018_donor,PCA,Native_Raw,0.9159,0.785
 kang2018_donor,PCA (Spherical_L2),Spherical_L2,0.9194,0.7901
-pbmc68k,scManifold-NMF,Spherical_L2,0.6812,0.5426
 pbmc68k,cNMF,Spherical_L2,0.6438,0.5324
 pbmc68k,scHPF,Spherical_L2,0.67,0.5333
 pbmc68k,scPNMF,Spherical_L2,0.6846,0.5395

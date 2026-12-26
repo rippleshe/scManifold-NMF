@@ -32,7 +32,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos
+from scmanifold_nmf import fit_scmanifold_nmf, infer_oos
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
@@ -63,7 +63,7 @@ from benchmarks.metrics import (
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 OUT_DIR = ROOT / "results" / "case_studies"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-MAIN_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4)
+MAIN_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4)
 
 
 def _extract_program_table(
@@ -128,9 +128,8 @@ def run_pancreas_case_study() -> dict:
     libs = load_pathway_libraries(ds["gene_names"])
     k = 10
 
-    bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
     fits = {
-        "scManifold-NMF": (fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=42, device=DEV, **MAIN_PARAMS), None),
+        "scManifold-NMF": (fit_scmanifold_nmf(x_tr, latent_dim=k, seed=42, device=DEV, **MAIN_PARAMS), None),
         "cNMF": (fit_cnmf_baseline(cnt_tr, latent_dim=k, n_restarts=20, seed=42, device=DEV), None),
         "scHPF": (fit_schpf_baseline(cnt_tr, latent_dim=k, seed=42, device=DEV), None),
         "scPNMF": (fit_scpnmf_baseline(x_tr, latent_dim=k, seed=42, device=DEV), None),
@@ -156,7 +155,7 @@ def run_pancreas_case_study() -> dict:
         "gene": [str(ds["gene_names"][i]) for i in top_b],
         "b_weight": np.round(b_vec[top_b], 4),
         "train_mean": np.round(x_tr[:, top_b].mean(axis=0), 4),
-        "r_disp": np.round(bnd.r_disp[top_b], 4),
+        "r_disp": np.round(fits["scManifold-NMF"][0]["r_disp"][top_b], 4),
     })
     b_df.to_csv(OUT_DIR / "pancreas_basal_top20.csv", index=False, encoding="utf-8-sig")
 
@@ -218,9 +217,8 @@ def run_kang_case_study() -> dict:
     libs = load_pathway_libraries(ds["gene_names"])
     k = 12
 
-    bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
     fits = {
-        "scManifold-NMF": fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=42, device=DEV, **MAIN_PARAMS),
+        "scManifold-NMF": fit_scmanifold_nmf(x_tr, latent_dim=k, seed=42, device=DEV, **MAIN_PARAMS),
         "cNMF": fit_cnmf_baseline(cnt_tr, latent_dim=k, n_restarts=20, seed=42, device=DEV),
         "scHPF": fit_schpf_baseline(cnt_tr, latent_dim=k, seed=42, device=DEV),
         "scPNMF": fit_scpnmf_baseline(x_tr, latent_dim=k, seed=42, device=DEV),

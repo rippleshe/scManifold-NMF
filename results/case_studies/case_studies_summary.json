@@ -2,15 +2,15 @@
   "pancreas": {
     "metrics": {
       "scManifold-NMF": {
-        "knn_pres": 0.5381,
-        "geodesic_r": 0.8754,
-        "c_dpt_rho": 0.9402,
-        "offdiag_cos": 0.1377,
+        "knn_pres": 0.57,
+        "geodesic_r": 0.8756,
+        "c_dpt_rho": 0.928,
+        "offdiag_cos": 0.1155,
         "hk_contam_ge4": 0,
-        "ora_uniq": 343,
-        "ora_fix_uniq": 201,
-        "ora_strict_uniq": 201,
-        "ora_theme_uniq": 39
+        "ora_uniq": 301,
+        "ora_fix_uniq": 200,
+        "ora_strict_uniq": 200,
+        "ora_theme_uniq": 37
       },
       "cNMF": {
         "knn_pres": 0.4332,
@@ -80,15 +80,15 @@
       }
     },
     "basal_top10": [
-      "Gnas",
       "Ctrb1",
-      "Ptma",
-      "Clps",
-      "Rps12",
+      "Gnas",
       "Ybx1",
+      "Clps",
+      "Ptma",
+      "Rps12",
       "Pnliprp1",
-      "Sec61b",
       "Npm1",
+      "Slc25a5",
       "Rpl12"
     ]
   },
@@ -96,27 +96,27 @@
     "metrics": {
       "scManifold-NMF": {
         "ifn_program": "P1",
-        "ifn_auc": 0.9985,
-        "ifn_ct_eta2": 0.0693,
-        "ifn_ct_eta2_raw": 0.0693,
+        "ifn_auc": 0.9987,
+        "ifn_ct_eta2": 0.074,
+        "ifn_ct_eta2_raw": 0.074,
         "per_donor": {
           "101": {
-            "ifn_auc": 0.9985,
-            "ifn_ct_eta2": 0.0837
+            "ifn_auc": 0.9987,
+            "ifn_ct_eta2": 0.0863
           },
           "107": {
             "ifn_auc": 0.9985,
-            "ifn_ct_eta2": 0.0542
+            "ifn_ct_eta2": 0.0685
           }
         },
-        "knn_pres": 0.3667,
-        "geodesic_r": 0.7828,
-        "offdiag_cos": 0.0726,
+        "knn_pres": 0.3542,
+        "geodesic_r": 0.8049,
+        "offdiag_cos": 0.0597,
         "hk_contam_ge4": 0,
-        "ora_uniq": 299,
-        "ora_fix_uniq": 141,
-        "ora_strict_uniq": 141,
-        "ora_theme_uniq": 55
+        "ora_uniq": 284,
+        "ora_fix_uniq": 126,
+        "ora_strict_uniq": 126,
+        "ora_theme_uniq": 56
       },
       "cNMF": {
         "ifn_program": "P1",

@@ -1,5 +1,29 @@
 ﻿dataset,model,seed,offdiag_cos,hk_contam_ge4,ora_uniq,ora_dup,ora_fix_uniq,ora_fix_dup,ora_theme_uniq
-paul15,scManifold-NMF (Physical H),42,0.1079,0,392,1.58,218,1.22,32.0
+paul15,scManifold-NMF (Physical H),42,0.0675,0,351,1.21,196,1.12,28.0
+paul15,scManifold-NMF (Physical H),43,0.067,0,352,1.21,202,1.11,29.0
+paul15,scManifold-NMF (Physical H),44,0.0665,0,338,1.21,200,1.11,29.0
+paul15,scManifold-NMF (Physical H),45,0.0667,0,347,1.21,202,1.12,29.0
+paul15,scManifold-NMF (Physical H),46,0.0684,0,350,1.21,217,1.1,28.0
+pancreas,scManifold-NMF (Physical H),42,0.1155,0,301,1.13,200,1.09,37.0
+pancreas,scManifold-NMF (Physical H),43,0.1156,0,303,1.14,201,1.09,38.0
+pancreas,scManifold-NMF (Physical H),44,0.1155,0,299,1.13,200,1.09,37.0
+pancreas,scManifold-NMF (Physical H),45,0.1155,0,296,1.12,200,1.09,37.0
+pancreas,scManifold-NMF (Physical H),46,0.1154,0,299,1.13,200,1.09,37.0
+bonemarrow,scManifold-NMF (Physical H),42,0.095,0,160,1.22,77,1.23,29.0
+bonemarrow,scManifold-NMF (Physical H),43,0.0955,0,163,1.2,77,1.16,29.0
+bonemarrow,scManifold-NMF (Physical H),44,0.0966,0,181,1.23,79,1.25,29.0
+bonemarrow,scManifold-NMF (Physical H),45,0.0956,0,163,1.19,76,1.24,28.0
+bonemarrow,scManifold-NMF (Physical H),46,0.0969,0,172,1.22,78,1.23,27.0
+kang2018_donor,scManifold-NMF (Physical H),42,0.0597,0,284,1.62,126,1.4,56.0
+kang2018_donor,scManifold-NMF (Physical H),43,0.0557,0,309,1.49,129,1.43,55.0
+kang2018_donor,scManifold-NMF (Physical H),44,0.0601,0,316,1.51,132,1.4,58.0
+kang2018_donor,scManifold-NMF (Physical H),45,0.0593,0,297,1.57,137,1.46,59.0
+kang2018_donor,scManifold-NMF (Physical H),46,0.0589,0,330,1.48,130,1.38,56.0
+pbmc68k,scManifold-NMF (Physical H),42,0.0291,0,323,1.9,137,1.58,54.0
+pbmc68k,scManifold-NMF (Physical H),43,0.0272,1,312,1.76,125,1.55,52.0
+pbmc68k,scManifold-NMF (Physical H),44,0.0305,2,302,1.83,110,1.62,45.0
+pbmc68k,scManifold-NMF (Physical H),45,0.0287,0,306,1.8,123,1.57,53.0
+pbmc68k,scManifold-NMF (Physical H),46,0.0275,1,286,1.8,113,1.56,53.0
 paul15,cNMF (Physical H),42,0.4028,1,123,2.11,39,1.92,
 paul15,cNMF (Native h_sc),42,0.3506,0,165,1.15,85,1.14,
 paul15,scHPF (Physical H),42,0.404,1,228,1.82,90,1.48,
@@ -9,7 +33,6 @@ paul15,GNMF (Physical H),42,0.1315,0,267,1.27,131,1.15,
 paul15,NMF-CD (Physical H),42,0.4365,0,274,1.34,135,1.24,
 paul15,LDVAE (Pos H),42,0.3063,0,115,1.19,57,1.05,
 paul15,LDVAE (Abs |W|),42,0.6457,0,64,1.17,39,1.1,
-paul15,scManifold-NMF (Physical H),43,0.1091,0,355,1.26,199,1.14,29.0
 paul15,cNMF (Physical H),43,0.4027,1,124,2.1,39,1.92,
 paul15,cNMF (Native h_sc),43,0.3505,0,165,1.15,85,1.14,
 paul15,scHPF (Physical H),43,0.3488,2,174,1.93,65,1.43,
@@ -19,7 +42,6 @@ paul15,GNMF (Physical H),43,0.1361,0,281,1.29,127,1.17,
 paul15,NMF-CD (Physical H),43,0.4443,0,246,1.33,138,1.27,
 paul15,LDVAE (Pos H),43,0.33,0,87,1.32,37,1.24,
 paul15,LDVAE (Abs |W|),43,0.6377,0,80,1.43,18,1.5,
-paul15,scManifold-NMF (Physical H),44,0.1081,0,388,1.34,228,1.22,35.0
 paul15,cNMF (Physical H),44,0.4031,1,120,2.14,39,1.92,
 paul15,cNMF (Native h_sc),44,0.3504,0,164,1.15,85,1.14,
 paul15,scHPF (Physical H),44,0.3833,1,199,1.77,98,1.62,
@@ -29,7 +51,6 @@ paul15,GNMF (Physical H),44,0.1361,0,270,1.26,131,1.15,
 paul15,NMF-CD (Physical H),44,0.4367,0,274,1.33,127,1.31,
 paul15,LDVAE (Pos H),44,0.2789,1,113,1.54,56,1.23,
 paul15,LDVAE (Abs |W|),44,0.6454,1,111,1.32,40,1.12,
-paul15,scManifold-NMF (Physical H),45,0.1079,0,395,1.3,230,1.16,39.0
 paul15,cNMF (Physical H),45,0.4033,1,123,2.11,39,1.95,12.0
 paul15,cNMF (Native h_sc),45,0.3505,0,165,1.15,85,1.14,23.0
 paul15,scHPF (Physical H),45,0.3984,1,183,1.57,85,1.34,24.0
@@ -39,7 +60,6 @@ paul15,GNMF (Physical H),45,0.1353,0,261,1.28,131,1.15,32.0
 paul15,NMF-CD (Physical H),45,0.4308,0,343,1.35,132,1.39,31.0
 paul15,LDVAE (Pos H),45,0.2809,0,131,1.16,51,1.12,16.0
 paul15,LDVAE (Abs |W|),45,0.6365,0,113,1.54,44,1.27,13.0
-paul15,scManifold-NMF (Physical H),46,0.107,0,399,1.3,211,1.18,35.0
 paul15,cNMF (Physical H),46,0.4032,1,123,2.11,39,1.95,12.0
 paul15,cNMF (Native h_sc),46,0.3503,0,165,1.15,85,1.14,23.0
 paul15,scHPF (Physical H),46,0.3425,0,223,1.6,89,1.25,21.0
@@ -49,7 +69,6 @@ paul15,GNMF (Physical H),46,0.1357,0,252,1.27,131,1.13,32.0
 paul15,NMF-CD (Physical H),46,0.4434,0,254,1.33,142,1.31,33.0
 paul15,LDVAE (Pos H),46,0.3469,0,166,1.43,65,1.35,21.0
 paul15,LDVAE (Abs |W|),46,0.6527,1,106,1.34,48,1.1,16.0
-pancreas,scManifold-NMF (Physical H),42,0.1377,0,343,1.16,201,1.13,39.0
 pancreas,cNMF (Physical H),42,0.2088,4,188,1.93,76,1.67,
 pancreas,cNMF (Native h_sc),42,0.2161,0,366,1.15,239,1.08,
 pancreas,scHPF (Physical H),42,0.1756,4,104,2.69,41,2.83,
@@ -59,7 +78,6 @@ pancreas,GNMF (Physical H),42,0.1833,0,350,1.18,228,1.14,
 pancreas,NMF-CD (Physical H),42,0.519,4,332,1.48,226,1.28,
 pancreas,LDVAE (Pos H),42,0.3807,0,207,1.6,97,1.52,
 pancreas,LDVAE (Abs |W|),42,0.6637,0,253,1.88,136,1.68,
-pancreas,scManifold-NMF (Physical H),43,0.1385,0,357,1.2,205,1.19,40.0
 pancreas,cNMF (Physical H),43,0.2088,4,190,1.92,76,1.67,
 pancreas,cNMF (Native h_sc),43,0.2162,0,366,1.14,240,1.08,
 pancreas,scHPF (Physical H),43,0.1306,4,125,2.37,45,2.31,
@@ -69,7 +87,6 @@ pancreas,GNMF (Physical H),43,0.1833,0,352,1.17,228,1.14,
 pancreas,NMF-CD (Physical H),43,0.519,4,332,1.48,226,1.28,
 pancreas,LDVAE (Pos H),43,0.2763,0,233,1.6,113,1.58,
 pancreas,LDVAE (Abs |W|),43,0.6501,0,188,1.72,108,1.65,
-pancreas,scManifold-NMF (Physical H),44,0.1389,0,361,1.22,206,1.18,41.0
 pancreas,cNMF (Physical H),44,0.2606,4,187,1.98,81,1.8,
 pancreas,cNMF (Native h_sc),44,0.2212,0,367,1.15,239,1.08,
 pancreas,scHPF (Physical H),44,0.1759,4,165,1.96,88,1.62,
@@ -79,7 +96,6 @@ pancreas,GNMF (Physical H),44,0.1833,0,351,1.17,229,1.14,
 pancreas,NMF-CD (Physical H),44,0.519,4,332,1.48,226,1.28,
 pancreas,LDVAE (Pos H),44,0.311,0,233,1.87,140,1.81,
 pancreas,LDVAE (Abs |W|),44,0.6287,0,201,1.56,130,1.41,
-pancreas,scManifold-NMF (Physical H),45,0.1382,0,343,1.17,202,1.13,40.0
 pancreas,cNMF (Physical H),45,0.2061,4,190,1.92,76,1.67,22.0
 pancreas,cNMF (Native h_sc),45,0.213,0,362,1.14,240,1.07,44.0
 pancreas,scHPF (Physical H),45,0.1665,4,218,1.85,112,1.48,28.0
@@ -89,7 +105,6 @@ pancreas,GNMF (Physical H),45,0.1833,0,351,1.17,227,1.14,47.0
 pancreas,NMF-CD (Physical H),45,0.519,4,332,1.48,226,1.28,45.0
 pancreas,LDVAE (Pos H),45,0.3409,0,208,1.31,129,1.18,25.0
 pancreas,LDVAE (Abs |W|),45,0.6499,0,158,1.72,103,1.57,16.0
-pancreas,scManifold-NMF (Physical H),46,0.1384,0,342,1.2,205,1.19,40.0
 pancreas,cNMF (Physical H),46,0.2061,4,190,1.92,76,1.67,22.0
 pancreas,cNMF (Native h_sc),46,0.213,0,362,1.14,240,1.07,44.0
 pancreas,scHPF (Physical H),46,0.1708,4,143,2.35,52,2.44,22.0
@@ -99,7 +114,6 @@ pancreas,GNMF (Physical H),46,0.1833,0,351,1.17,227,1.14,47.0
 pancreas,NMF-CD (Physical H),46,0.519,4,332,1.48,226,1.28,45.0
 pancreas,LDVAE (Pos H),46,0.3181,0,156,1.1,86,1.05,17.0
 pancreas,LDVAE (Abs |W|),46,0.6722,0,157,1.59,94,1.56,20.0
-bonemarrow,scManifold-NMF (Physical H),42,0.128,1,148,1.22,64,1.12,20.0
 bonemarrow,cNMF (Physical H),42,0.4435,2,128,1.83,38,2.05,
 bonemarrow,cNMF (Native h_sc),42,0.3037,1,148,1.24,60,1.27,
 bonemarrow,scHPF (Physical H),42,0.4593,2,122,1.78,41,1.73,
@@ -109,7 +123,6 @@ bonemarrow,GNMF (Physical H),42,0.18,2,164,1.13,81,1.07,
 bonemarrow,NMF-CD (Physical H),42,0.5149,2,139,1.46,67,1.28,
 bonemarrow,LDVAE (Pos H),42,0.3801,0,102,1.34,49,1.14,
 bonemarrow,LDVAE (Abs |W|),42,0.6656,1,93,1.29,20,1.2,
-bonemarrow,scManifold-NMF (Physical H),43,0.127,1,163,1.2,64,1.12,20.0
 bonemarrow,cNMF (Physical H),43,0.4437,2,128,1.82,39,2.03,
 bonemarrow,cNMF (Native h_sc),43,0.3037,1,148,1.24,60,1.27,
 bonemarrow,scHPF (Physical H),43,0.4143,2,116,2.1,35,1.89,
@@ -119,7 +132,6 @@ bonemarrow,GNMF (Physical H),43,0.1799,2,164,1.13,81,1.07,
 bonemarrow,NMF-CD (Physical H),43,0.5149,2,139,1.46,67,1.28,
 bonemarrow,LDVAE (Pos H),43,0.4066,0,104,1.31,36,1.19,
 bonemarrow,LDVAE (Abs |W|),43,0.6511,2,56,1.25,14,1.0,
-bonemarrow,scManifold-NMF (Physical H),44,0.1272,1,148,1.22,65,1.12,20.0
 bonemarrow,cNMF (Physical H),44,0.4444,2,114,2.01,41,2.32,
 bonemarrow,cNMF (Native h_sc),44,0.3045,1,178,1.3,85,1.29,
 bonemarrow,scHPF (Physical H),44,0.3956,2,118,1.68,48,1.62,
@@ -129,7 +141,6 @@ bonemarrow,GNMF (Physical H),44,0.1798,2,164,1.13,81,1.07,
 bonemarrow,NMF-CD (Physical H),44,0.5149,2,139,1.46,67,1.28,
 bonemarrow,LDVAE (Pos H),44,0.3224,0,82,1.21,13,1.08,
 bonemarrow,LDVAE (Abs |W|),44,0.6595,0,68,1.26,4,1.0,
-bonemarrow,scManifold-NMF (Physical H),45,0.1265,1,166,1.2,66,1.12,20.0
 bonemarrow,cNMF (Physical H),45,0.4444,2,114,2.01,41,2.32,17.0
 bonemarrow,cNMF (Native h_sc),45,0.3045,1,178,1.3,84,1.3,27.0
 bonemarrow,scHPF (Physical H),45,0.4725,2,119,1.87,43,1.7,16.0
@@ -139,7 +150,6 @@ bonemarrow,GNMF (Physical H),45,0.18,2,164,1.13,81,1.07,21.0
 bonemarrow,NMF-CD (Physical H),45,0.5149,2,139,1.46,67,1.28,22.0
 bonemarrow,LDVAE (Pos H),45,0.3537,0,101,1.38,19,1.47,8.0
 bonemarrow,LDVAE (Abs |W|),45,0.6572,1,96,1.3,12,1.17,5.0
-bonemarrow,scManifold-NMF (Physical H),46,0.1265,1,174,1.2,67,1.12,22.0
 bonemarrow,cNMF (Physical H),46,0.4444,2,114,2.01,41,2.32,17.0
 bonemarrow,cNMF (Native h_sc),46,0.3045,1,178,1.3,84,1.3,27.0
 bonemarrow,scHPF (Physical H),46,0.4611,2,117,1.99,47,1.74,18.0
@@ -149,7 +159,6 @@ bonemarrow,GNMF (Physical H),46,0.1799,2,164,1.13,81,1.07,21.0
 bonemarrow,NMF-CD (Physical H),46,0.5149,2,139,1.46,67,1.28,22.0
 bonemarrow,LDVAE (Pos H),46,0.3271,0,76,1.2,24,1.0,14.0
 bonemarrow,LDVAE (Abs |W|),46,0.648,1,40,1.32,13,1.08,4.0
-kang2018_donor,scManifold-NMF (Physical H),42,0.0726,0,299,1.68,141,1.56,55.0
 kang2018_donor,cNMF (Physical H),42,0.3625,0,327,2.5,197,2.14,
 kang2018_donor,cNMF (Native h_sc),42,0.1299,0,317,1.27,171,1.14,
 kang2018_donor,scHPF (Physical H),42,0.1632,0,287,2.4,136,2.22,
@@ -159,7 +168,6 @@ kang2018_donor,GNMF (Physical H),42,0.1129,0,297,1.77,136,1.52,
 kang2018_donor,NMF-CD (Physical H),42,0.2263,0,278,1.99,137,1.82,
 kang2018_donor,LDVAE (Pos H),42,0.2674,0,231,1.53,123,1.37,
 kang2018_donor,LDVAE (Abs |W|),42,0.6649,0,170,1.47,86,1.3,
-kang2018_donor,scManifold-NMF (Physical H),43,0.0721,0,301,1.67,139,1.56,53.0
 kang2018_donor,cNMF (Physical H),43,0.3623,0,323,2.49,195,2.16,
 kang2018_donor,cNMF (Native h_sc),43,0.1298,0,316,1.27,175,1.14,
 kang2018_donor,scHPF (Physical H),43,0.138,0,257,2.46,143,2.2,
@@ -169,7 +177,6 @@ kang2018_donor,GNMF (Physical H),43,0.1097,0,293,1.78,140,1.57,
 kang2018_donor,NMF-CD (Physical H),43,0.2186,0,283,2.18,132,2.02,
 kang2018_donor,LDVAE (Pos H),43,0.4707,0,221,1.43,111,1.2,
 kang2018_donor,LDVAE (Abs |W|),43,0.6446,0,228,1.45,110,1.14,
-kang2018_donor,scManifold-NMF (Physical H),44,0.0728,0,300,1.69,140,1.57,55.0
 kang2018_donor,cNMF (Physical H),44,0.369,0,320,2.45,184,2.17,
 kang2018_donor,cNMF (Native h_sc),44,0.1308,0,312,1.26,170,1.14,
 kang2018_donor,scHPF (Physical H),44,0.1944,0,291,2.22,162,1.94,
@@ -179,7 +186,6 @@ kang2018_donor,GNMF (Physical H),44,0.1128,0,291,1.73,137,1.52,
 kang2018_donor,NMF-CD (Physical H),44,0.2263,0,278,1.99,137,1.82,
 kang2018_donor,LDVAE (Pos H),44,0.3464,0,202,1.42,74,1.26,
 kang2018_donor,LDVAE (Abs |W|),44,0.6458,0,139,1.11,48,1.0,
-kang2018_donor,scManifold-NMF (Physical H),45,0.0724,0,301,1.68,139,1.58,54.0
 kang2018_donor,cNMF (Physical H),45,0.3702,0,325,2.5,193,2.21,64.0
 kang2018_donor,cNMF (Native h_sc),45,0.1313,0,304,1.24,170,1.14,52.0
 kang2018_donor,scHPF (Physical H),45,0.1549,0,306,2.44,156,2.18,58.0
@@ -189,7 +195,6 @@ kang2018_donor,GNMF (Physical H),45,0.1128,0,290,1.72,137,1.5,57.0
 kang2018_donor,NMF-CD (Physical H),45,0.2263,0,278,1.99,137,1.82,60.0
 kang2018_donor,LDVAE (Pos H),45,0.3174,0,166,1.29,70,1.03,23.0
 kang2018_donor,LDVAE (Abs |W|),45,0.6432,0,119,1.25,49,1.06,21.0
-kang2018_donor,scManifold-NMF (Physical H),46,0.0724,0,295,1.71,138,1.59,53.0
 kang2018_donor,cNMF (Physical H),46,0.3689,0,324,2.47,184,2.17,64.0
 kang2018_donor,cNMF (Native h_sc),46,0.1306,0,324,1.29,170,1.14,52.0
 kang2018_donor,scHPF (Physical H),46,0.1732,0,302,2.42,154,2.03,67.0
@@ -199,7 +204,6 @@ kang2018_donor,GNMF (Physical H),46,0.1129,0,297,1.77,136,1.52,56.0
 kang2018_donor,NMF-CD (Physical H),46,0.2263,0,278,1.99,137,1.82,60.0
 kang2018_donor,LDVAE (Pos H),46,0.3375,0,182,1.39,60,1.15,19.0
 kang2018_donor,LDVAE (Abs |W|),46,0.656,0,146,1.36,77,1.16,19.0
-pbmc68k,scManifold-NMF (Physical H),42,0.04,1,304,2.05,126,1.77,51.0
 pbmc68k,cNMF (Physical H),42,0.5047,6,323,3.6,169,3.73,
 pbmc68k,cNMF (Native h_sc),42,0.1462,2,461,1.89,266,1.78,
 pbmc68k,scHPF (Physical H),42,0.3884,6,304,3.34,147,3.71,
@@ -209,7 +213,6 @@ pbmc68k,GNMF (Physical H),42,0.0487,1,306,1.96,110,1.65,
 pbmc68k,NMF-CD (Physical H),42,0.1262,6,322,3.11,132,3.3,
 pbmc68k,LDVAE (Pos H),42,0.4153,0,170,1.29,83,1.25,
 pbmc68k,LDVAE (Abs |W|),42,0.6496,0,146,1.38,71,1.31,
-pbmc68k,scManifold-NMF (Physical H),43,0.04,1,301,1.84,106,1.61,47.0
 pbmc68k,cNMF (Physical H),43,0.5055,6,317,3.62,169,3.73,
 pbmc68k,cNMF (Native h_sc),43,0.146,2,461,1.89,266,1.78,
 pbmc68k,scHPF (Physical H),43,0.337,6,305,3.11,138,3.41,
@@ -219,7 +222,6 @@ pbmc68k,GNMF (Physical H),43,0.0551,1,342,1.96,113,1.77,
 pbmc68k,NMF-CD (Physical H),43,0.1303,6,340,3.02,164,2.78,
 pbmc68k,LDVAE (Pos H),43,0.4084,0,199,1.41,84,1.15,
 pbmc68k,LDVAE (Abs |W|),43,0.6665,0,134,1.19,52,1.04,
-pbmc68k,scManifold-NMF (Physical H),44,0.04,2,277,2.01,122,1.77,43.0
 pbmc68k,cNMF (Physical H),44,0.5056,6,320,3.57,170,3.73,
 pbmc68k,cNMF (Native h_sc),44,0.146,2,461,1.89,266,1.78,
 pbmc68k,scHPF (Physical H),44,0.2927,6,326,3.02,159,3.04,
@@ -229,7 +231,6 @@ pbmc68k,GNMF (Physical H),44,0.0617,1,331,2.04,137,1.84,
 pbmc68k,NMF-CD (Physical H),44,0.1261,6,322,3.09,132,3.3,
 pbmc68k,LDVAE (Pos H),44,0.4515,0,199,1.42,84,1.32,
 pbmc68k,LDVAE (Abs |W|),44,0.6579,0,178,1.3,76,1.24,
-pbmc68k,scManifold-NMF (Physical H),45,0.0426,1,301,1.99,110,1.58,49.0
 pbmc68k,cNMF (Physical H),45,0.5057,6,322,3.61,168,3.77,57.0
 pbmc68k,cNMF (Native h_sc),45,0.1462,2,456,1.87,261,1.79,48.0
 pbmc68k,scHPF (Physical H),45,0.2935,6,284,3.15,120,3.5,47.0
@@ -239,7 +240,6 @@ pbmc68k,GNMF (Physical H),45,0.053,1,333,1.94,124,1.77,50.0
 pbmc68k,NMF-CD (Physical H),45,0.126,6,290,3.16,129,3.31,45.0
 pbmc68k,LDVAE (Pos H),45,0.4557,0,177,1.47,86,1.22,31.0
 pbmc68k,LDVAE (Abs |W|),45,0.639,0,174,1.66,86,1.3,24.0
-pbmc68k,scManifold-NMF (Physical H),46,0.0401,2,275,2.08,109,1.82,42.0
 pbmc68k,cNMF (Physical H),46,0.5012,6,306,3.63,160,3.82,52.0
 pbmc68k,cNMF (Native h_sc),46,0.149,3,422,1.9,225,1.82,44.0
 pbmc68k,scHPF (Physical H),46,0.2761,6,345,2.65,168,2.7,54.0

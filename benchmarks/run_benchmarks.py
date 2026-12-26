@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos
+from scmanifold_nmf import fit_scmanifold_nmf, infer_oos
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
@@ -68,7 +68,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 SIM_SEEDS = (100, 101, 102)
 REAL_SEEDS = (42, 43, 44)
-MAIN_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4)
+MAIN_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4)
 MODELS = ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD", "LDVAE", "PCA")
 
 
@@ -89,9 +89,8 @@ def _fit_and_infer(
     construction (`graph_s`) for scManifold-NMF, matching GNMF's inclusive timing.
     """
     if model_name == "scManifold-NMF":
-        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bundle, seed=seed, device=DEV, **MAIN_PARAMS)
-        fit["graph_s"] = round(float(graph_s), 3)
-        fit["elapsed_seconds"] = round(float(fit["elapsed_seconds"]) + float(graph_s), 3)
+        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=seed, device=DEV, **MAIN_PARAMS)
+        fit["graph_s"] = 0.0
         inf = infer_oos(fit, x_te, device=DEV)
         return fit, inf, False
     if model_name == "cNMF":
@@ -175,17 +174,10 @@ def run_synthetic_suite() -> pd.DataFrame:
             else:
                 ref_tr, ref_te = ds["geom_tr"], ds["geom_te"]
 
-            if DEV == "cuda":
-                torch.cuda.synchronize()
-            tg0 = time.perf_counter()
-            bnd = build_manifold_graph(ds["x_tr"], k_nbr=15, two_pass=True, device=DEV)
-            if DEV == "cuda":
-                torch.cuda.synchronize()
-            graph_s = time.perf_counter() - tg0
             for mname in MODELS:
                 fit, inf, is_unc = _fit_and_infer(
                     mname, ds["x_tr"], ds["x_te"], ds["cnt_tr"], ds["cnt_te"],
-                    k=ds["k_true"], seed=sd, bundle=bnd, graph_s=graph_s,
+                    k=ds["k_true"], seed=sd,
                 )
                 ev = _eval_split(
                     fit, inf, is_unc, ref_tr, ref_te,
@@ -245,14 +237,6 @@ def run_real_suite() -> tuple[pd.DataFrame, pd.DataFrame]:
         t_te = ds["dpt_pseudotime"][te] if ds["dpt_pseudotime"] is not None else None
         y_tr, y_te = ds["y_all"][tr], ds["y_all"][te]
 
-        # Build zero-PCA training manifold graph once and time it explicitly for inclusive train_s
-        if DEV == "cuda":
-            torch.cuda.synchronize()
-        tg0 = time.perf_counter()
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
-        if DEV == "cuda":
-            torch.cuda.synchronize()
-        graph_s = time.perf_counter() - tg0
         donors_te = ds["batch_key"][te] if ds["batch_key"] is not None else None
         h_runs_by_model: dict[str, list[np.ndarray]] = {m: [] for m in MODELS}
         kang_donor_rows: list[dict] = []
@@ -260,7 +244,7 @@ def run_real_suite() -> tuple[pd.DataFrame, pd.DataFrame]:
         for sd in REAL_SEEDS:
             for mname in MODELS:
                 fit, inf, is_unc = _fit_and_infer(
-                    mname, x_tr, x_te, cnt_tr, cnt_te, k=k, seed=sd, bundle=bnd, graph_s=graph_s,
+                    mname, x_tr, x_te, cnt_tr, cnt_te, k=k, seed=sd,
                 )
                 h_runs_by_model[mname].append(fit["h_bar"].copy())
                 ev = _eval_split(
@@ -327,8 +311,8 @@ def run_real_suite() -> tuple[pd.DataFrame, pd.DataFrame]:
         for mname in MODELS:
             stab_records[(rnm, mname)] = stability_j50(h_runs_by_model[mname])
 
-        print(f"  [REAL] {rnm} (K={k}, n_tr={x_tr.shape[0]}, n_te={x_te.shape[0]}, graph_s={graph_s:.2f}s) done.", flush=True)
-        del ds, x_tr, x_te, cnt_tr, cnt_te, bnd
+        print(f"  [REAL] {rnm} (K={k}, n_tr={x_tr.shape[0]}, n_te={x_te.shape[0]}) done.", flush=True)
+        del ds, x_tr, x_te, cnt_tr, cnt_te
         gc.collect()
         torch.cuda.empty_cache()
 

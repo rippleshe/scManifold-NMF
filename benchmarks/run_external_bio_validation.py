@@ -40,7 +40,7 @@ from scipy.stats import spearmanr
 from sklearn.metrics import f1_score, roc_auc_score
 from sklearn.neighbors import KNeighborsClassifier, NearestNeighbors
 
-from scmanifold_nmf import build_manifold_graph, fit_scmanifold_nmf, infer_oos
+from scmanifold_nmf import fit_scmanifold_nmf, infer_oos
 from benchmarks.baselines import (
     fit_cnmf_baseline,
     fit_gnmf_baseline,
@@ -72,7 +72,7 @@ DATA_DIR = ROOT / "data"
 OUT_DIR = ROOT / "results"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-MAIN_PARAMS = dict(lambda_man=1.0, ortho_beta=0.25, lambda_b=1.0, kkt_steps=4, basal_mode="closed_form")
+MAIN_PARAMS = dict(lambda_geo=0.15, ortho_beta=0.05, tau_vmf=20.0, kkt_steps=4, basal_mode="closed_form")
 MODELS_7 = ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD", "LDVAE")
 MODELS_8 = ("scManifold-NMF", "cNMF", "scHPF", "scPNMF", "GNMF", "NMF-CD", "LDVAE", "PCA")
 
@@ -83,9 +83,9 @@ def _to_dense_f32(mat) -> np.ndarray:
     return np.asarray(mat, dtype=np.float32)
 
 
-def _fit_infer(mname: str, x_tr: np.ndarray, x_te: np.ndarray, cnt_tr: np.ndarray, cnt_te: np.ndarray, k: int, seed: int, bnd) -> tuple[dict, dict, bool]:
+def _fit_infer(mname: str, x_tr: np.ndarray, x_te: np.ndarray, cnt_tr: np.ndarray, cnt_te: np.ndarray, k: int, seed: int) -> tuple[dict, dict, bool]:
     if mname == "scManifold-NMF":
-        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, bundle=bnd, seed=seed, device=DEV, **MAIN_PARAMS)
+        fit = fit_scmanifold_nmf(x_tr, latent_dim=k, seed=seed, device=DEV, **MAIN_PARAMS)
         return fit, infer_oos(fit, x_te, device=DEV), False
     if mname == "cNMF":
         fit = fit_cnmf_baseline(cnt_tr, latent_dim=k, n_restarts=20, seed=seed, device=DEV)
@@ -153,12 +153,11 @@ def run_szabo2019_cross_donor() -> None:
         d_te = donors_all[te_mask]
 
         hvg_ref_te = _hvg_cosine_ref(x_tr, x_te)
-        bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
         tf_sets = load_collectri_regulons(genes_fold)
 
         for sd in (42, 43, 44):
             for mname in MODELS_7:
-                fit, inf, is_unc = _fit_infer(mname, x_tr, x_te, cnt_tr, cnt_te, k=12, seed=sd, bnd=bnd)
+                fit, inf, is_unc = _fit_infer(mname, x_tr, x_te, cnt_tr, cnt_te, k=12, seed=sd)
                 c_tr_raw = fit["c_manifold_tr"] if is_unc else fit["c_bar"]
                 c_te_raw = inf["c_manifold"] if is_unc else inf["c_bar"]
                 c_tr_r = prepare_manifold_repr(c_tr_raw, is_unc)
@@ -198,7 +197,7 @@ def run_szabo2019_cross_donor() -> None:
                     tf_r = run_collectri_tf_audit(fit["h_bar"], genes_fold, tf_sets, top_l=50, q_thresh=0.05)
                     tf_rows.append({"dataset": "szabo2019_tcell", "model": mname, **tf_r})
         print(f"  [Szabo2019] {fname} (3 seeds x 7 methods) done.", flush=True)
-        del ad_sub, cnt_all, x_all, bnd
+        del ad_sub, cnt_all, x_all
         gc.collect()
         torch.cuda.empty_cache()
 
@@ -244,12 +243,11 @@ def run_haber2017_infection() -> None:
     genes = np.asarray(adata.var_names.astype(str).tolist(), dtype=np.str_)
 
     hvg_ref_te = _hvg_cosine_ref(x_tr, x_te)
-    bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
 
     rows: list[dict] = []
     for sd in (42, 43, 44, 45, 46):
         for mname in MODELS_7:
-            fit, inf, is_unc = _fit_infer(mname, x_tr, x_te, cnt_tr, cnt_te, k=10, seed=sd, bnd=bnd)
+            fit, inf, is_unc = _fit_infer(mname, x_tr, x_te, cnt_tr, cnt_te, k=10, seed=sd)
             c_tr_raw = fit["c_manifold_tr"] if is_unc else fit["c_bar"]
             c_te_raw = inf["c_manifold"] if is_unc else inf["c_bar"]
             c_tr_r = prepare_manifold_repr(c_tr_raw, is_unc)
@@ -323,13 +321,12 @@ def run_pancreas_e12_e15_realtime() -> None:
     genes = np.asarray(adata.var_names.astype(str).tolist(), dtype=np.str_)
 
     hvg_ref_te = _hvg_cosine_ref(x_tr, x_te)
-    bnd = build_manifold_graph(x_tr, k_nbr=15, two_pass=True, device=DEV)
     var_day = max(float(np.var(day_te)), 1e-10)
 
     rows: list[dict] = []
     for sd in (42, 43, 44, 45, 46):
         for mname in MODELS_8:
-            fit, inf, is_unc = _fit_infer(mname, x_tr, x_te, cnt_tr, cnt_te, k=12, seed=sd, bnd=bnd)
+            fit, inf, is_unc = _fit_infer(mname, x_tr, x_te, cnt_tr, cnt_te, k=12, seed=sd)
             c_tr_raw = fit["c_manifold_tr"] if is_unc else fit["c_bar"]
             c_te_raw = inf["c_manifold"] if is_unc else inf["c_bar"]
 

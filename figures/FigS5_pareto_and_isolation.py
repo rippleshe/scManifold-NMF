@@ -110,7 +110,7 @@ def main() -> None:
     # ==================== Panel (a): 5-Seed Pareto Frontier ====================
     ax = axes[0, 0]
     sweep_cfg = [
-        ("beta_sweep", r"$\beta$ sweep (0 to 1)", "#0B3C5D", "o", "-", 1.5),
+        ("beta_sweep", r"$\beta$ sweep (0 to 0.2)", "#0B3C5D", "o", "-", 1.5),
         ("gamma_sweep", r"$\gamma$ sweep (0 to 1)", "#1B9E77", "s", "--", 1.1),
         ("T_sweep", r"$T$ sweep (0 to 16)", "#D95F02", "^", ":", 1.1),
     ]
@@ -121,7 +121,7 @@ def main() -> None:
         ax.plot(xs, ys, marker=mk, markersize=4.0, linestyle=ls, linewidth=lw, color=clr, label=lbl)
         if skey == "beta_sweep":
             for r in sweeps[skey]:
-                if r["label"] == "beta=0.25":
+                if r["label"] == "beta=0.05":
                     default_xy = (float(r["offdiag_cos"]), float(r["pca_geodesic_r"]))
     if default_xy is not None:
         ax.scatter(
@@ -158,7 +158,7 @@ def main() -> None:
     ax = axes[0, 1]
     b_order = [
         ("w/o Basal", "w/o\nBasal"),
-        ("Free Intercept (lambda_b=0)", "Free\nIntercept"),
+        ("Free Intercept (r_g=0)", "Free\nIntercept"),
         ("Uniform Ridge (r_g=1)", "Uniform\nRidge"),
         ("Dispersion Ridge (Ours, r_g^2)", "Disp.\nRidge"),
     ]
@@ -200,7 +200,7 @@ def main() -> None:
         ("scManifold-NMF (Ours)", "Ours"),
         ("NN-AE (Matched Linear, T=0)", "NN-AE\n(T=0)"),
         ("NN-MLP-AE (2-Layer 128h)", "MLP-AE"),
-        ("Unrolled-NMF (w/o Man & b)", "Unroll.\nNMF"),
+        ("Unrolled-NMF (w/o vMF-KL & b)", "Unroll.\nNMF"),
         ("Inductive GNMF (Train Ridge)", "Ind.\nGNMF"),
         ("GNMF (Transductive NNLS)", "GNMF"),
     ]

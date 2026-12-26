@@ -726,6 +726,72 @@
         "verified_by": "OpenAlex CLI primary record audit",
         "verified_on": "2026-12-25"
       }
+    },
+    {
+      "evidence_id": "E034",
+      "source_type": "conference_paper",
+      "title": "Orthogonal nonnegative matrix t-factorizations for clustering",
+      "authors": ["Chris H. Q. Ding", "Tao Li", "Wei Peng", "Haesun Park"],
+      "year": 2006,
+      "identifiers": {
+        "doi": "10.1145/1150402.1150420",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2043545458"
+      },
+      "locator": "ACM SIGKDD 2006, pp. 126-135; Stiefel orthogonal NMF multiplicative update (H H^T = I_K)",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-26"
+      }
+    },
+    {
+      "evidence_id": "E035",
+      "source_type": "journal_article",
+      "title": "Clustering on the Unit Hypersphere using von Mises-Fisher Distributions",
+      "authors": ["Arindam Banerjee", "Inderjit S. Dhillon", "Joydeep Ghosh", "Suvrit Sra"],
+      "year": 2005,
+      "identifiers": {
+        "doi": "",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2145001205"
+      },
+      "locator": "JMLR 2005, 6(46): 1345-1382; directional von Mises-Fisher kernel on the unit hypersphere",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-26"
+      }
+    },
+    {
+      "evidence_id": "E036",
+      "source_type": "conference_paper",
+      "title": "Stochastic Neighbor Embedding",
+      "authors": ["Geoffrey E. Hinton", "Sam T. Roweis"],
+      "year": 2002,
+      "identifiers": {
+        "doi": "",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2157444450"
+      },
+      "locator": "NeurIPS 2002, 15: 857-864; conditional probability KL divergence for neighbor preservation",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-26"
+      }
     }
   ]
 }
