@@ -1,12 +1,12 @@
-"""scManifold-NMF v2.0: Graph-Free Spherical vMF-KL Proximal-KKT NMF with Parameter-Free Closed-Form Basal Separation.
+"""scManifold-NMF v2.0: Mini-Batch Spherical vMF-KL Proximal-KKT NMF with Dispersion-Weighted Basal Separation.
 
-Four unified textbook equations on unit-RMS scaled expression X >= 0:
-  1. Decomposition:       X ~ C H + 1 b^T,  C >= 0, H >= 0, b >= 0
-  2. Prox-KKT Encoder:    C^(0) = max(X W, eps),
-                          C^(t) = C^(t-1) * (X H^T + gamma C^(0)) / (C^(t-1)(H H^T + gamma I) + 1 b^T H^T), t=1..T
-  3. Graph-Free vMF-KL:   L_geo = KL( softmax(tau * X_hat X_hat^T) || softmax(tau * U U^T) ),  u_i = c_i / ||c_i||_2
-  4. Stiefel H & Basal b: H <- H * (C^T X / N + (beta G / K) H) / (C^T C H / N + (beta G / K)(H H^T) H + c_bar^T b^T)
-                          b_g^* = max(x_bar_g - (c_bar H)_g, 0) / (1 + r_g^2),  r_g = CV_g / median_j(CV_j)
+Four core components on unit-RMS scaled expression X >= 0 (no pre-built global kNN graph):
+  1. Decomposition:        X ~ C H + 1 b^T,  C >= 0, H >= 0, b >= 0
+  2. Prox-KKT Encoder:     C^(0) = max(X W, eps),
+                           C^(t) = C^(t-1) * (X H^T + gamma C^(0)) / (C^(t-1)(H H^T + gamma I) + 1 b^T H^T), t=1..T
+  3. Mini-Batch vMF-KL:    L_geo = KL( softmax(tau * X_hat X_hat^T) || softmax(tau * U U^T) ),  u_i = c_i / ||c_i||_2
+  4. Soft-Ortho H & b*:    H <- H * (C^T X / N + (beta G / K) H) / (C^T C H / N + (beta G / K)(H H^T) H + c_bar^T b^T)
+                           b_g^* = max(x_bar_g - (c_bar H)_g, 0) / (1 + r_g^2),  r_g = CV_g / median_j(CV_j)
 """
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def compute_relative_cv(x_tr: np.ndarray) -> np.ndarray:
 
 
 def spherical_vmf_kl(ub: torch.Tensor, xub: torch.Tensor, tau: float, diag_mask: torch.Tensor) -> torch.Tensor:
-    """Graph-free symmetric spherical von Mises-Fisher KL divergence on a mini-batch."""
+    """Mini-batch spherical von Mises-Fisher KL divergence (dense batch similarity, no global kNN)."""
     gx = xub @ xub.T
     gu = ub @ ub.T
     lx = (-tau * (1.0 - gx).clamp_min(0.0)).masked_fill(diag_mask, -1e9)
@@ -134,9 +134,9 @@ def _stiefel_hb_step(
     beta_h: float,
     basal_mode: str = "closed_form",
 ) -> None:
-    """Self-normalizing Stiefel H multiplicative step + exact closed-form (or MU) ridge basal step.
+    """Soft-orthogonal H multiplicative step + auxiliary closed-form (or MU) ridge basal step.
 
-    For fixed (C, H), the exact constrained minimizer of
+    For fixed (C, H), the exact constrained minimizer of the auxiliary subproblem
       J_b(b) = (1 / 2N) ||C H + 1 b^T - X||_F^2 + (1 / 2) sum_g pen_b_g b_g^2,  b >= 0
     is b_g^*(C, H) = max(x_bar_g - (c_bar H)_g, 0) / (1 + pen_b_g).
     """
@@ -185,7 +185,7 @@ def fit_scmanifold_nmf(
     seed: int = 42,
     device: str | None = None,
 ) -> dict:
-    """Fit zero-patch, graph-free scManifold-NMF v2.0."""
+    """Fit scManifold-NMF v2.0 (mini-batch spherical vMF-KL, Prox-KKT encoder, soft-ortho H, auxiliary b*)."""
     torch.manual_seed(seed)
     np.random.seed(seed)
     if torch.cuda.is_available():
@@ -376,7 +376,7 @@ def infer_sparse_csr_cpu(fit_res: dict, x_csr: sparse.csr_matrix, n_repeats: int
 
 
 class ScManifoldNMF:
-    """Scikit-learn style interface for graph-free scManifold-NMF v2.0."""
+    """Scikit-learn style interface for scManifold-NMF v2.0."""
 
     def __init__(
         self,

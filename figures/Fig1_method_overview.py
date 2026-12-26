@@ -1,4 +1,4 @@
-"""Fig1: Pure-Dataflow Editable Vector Architecture Flowchart of Graph-Free scManifold-NMF v2.0.
+"""Fig1: Pure-Dataflow Editable Vector Architecture Flowchart of scManifold-NMF v2.0.
 
 Generates a cleanly layered, Illustrator/Inkscape-editable SVG (`Fig1_method_overview.svg`)
 following top-journal flat vector conventions (3:2 canvas, 178 mm double-column width;
@@ -211,12 +211,12 @@ def _x_colors_5x5(include_basal: bool = True, include_fg: bool = True) -> dict[t
 def build_panel_a() -> str:
     parts = ['<g id="panel-a-architecture">']
     parts.append(_rect(20, 26, 1460, 326, rx=20, fill="#FFFFFF", stroke=C_INK, sw=1.8, dash="10 6"))
-    parts.append(_badge(48, 8, 434, 36, "(a) Graph-Free scManifold-NMF Architecture"))
+    parts.append(_badge(48, 8, 424, 36, "(a) scManifold-NMF Inductive Architecture"))
 
     # Upper Lane: Training Pipeline
     parts.append('<g id="training-lane">')
     parts.append(_rect(38, 54, 1424, 184, rx=14, fill="#FAFBFD", stroke="#CBD5E1", sw=1.25))
-    parts.append(_t(54, 74, "Training (Zero Graph)", size=15.2, weight="700", anchor="start", fill=C_BLUE_DARK))
+    parts.append(_t(54, 74, "Training (No Global kNN)", size=15.0, weight="700", anchor="start", fill=C_BLUE_DARK))
 
     mx0, my0, mc = 70, 98, 14.4
     parts.append(_t(mx0 + 50.4, my0 - 7, "genes", size=14.2, fill=C_SUB))
@@ -236,11 +236,11 @@ def build_panel_a() -> str:
         f'stroke-width="1.7" marker-end="url(#arrow-dark)"/>'
     )
 
-    # 2a. Upper Branch: Graph-Free Spherical Target & Relative Dispersion (NO kNN graph!)
+    # 2a. Upper Branch: Mini-Batch Spherical Target & Relative Dispersion (No Global kNN)
     gx, gy, gw, gh = 246, 66, 226, 68
     parts.append('<g id="overview-sphere-box">')
     parts.append(_rect(gx, gy, gw, gh, rx=11, fill=C_BLUE_BG, stroke=C_BLUE_BD, sw=1.55))
-    parts.append(_t(gx + gw / 2, gy + 26, "Spherical Stats (No Graph)", size=16.0, weight="700"))
+    parts.append(_t(gx + gw / 2, gy + 26, "Spherical Stats (No kNN)", size=15.8, weight="700"))
     parts.append(_t(gx + gw / 2, gy + 51, f"Unit {_bi('X')}  &amp;  Rel. CV {_i('r')}{_sub('g', 3.0, '70%', True)}", size=15.6, fill=C_SUB))
     parts.append(_hat_over(gx + gw / 2 - 27.0, gy + 36.2, w=7.6, sw=1.2))
     parts.append("</g>")
@@ -282,7 +282,7 @@ def build_panel_a() -> str:
     for r in range(1, 4):
         parts.append(f'<line x1="{hx0}" y1="{hy0 + r * 11:.1f}" x2="{hx0 + hw}" y2="{hy0 + r * 11:.1f}" stroke="#5B6770" stroke-width="0.8"/>')
     parts.append(f'<rect x="{hx0}" y="{hy0}" width="{hw}" height="{hh}" fill="none" stroke="{C_INK}" stroke-width="1.25"/>')
-    parts.append(_t(hx0 + hw / 2, cy0 + ch + 16, "Stiefel Gene Programs", size=13.6, fill=C_SUB))
+    parts.append(_t(hx0 + hw / 2, cy0 + ch + 16, "Soft-Ortho. Programs", size=13.5, fill=C_SUB))
 
     parts.append(_t(874, 162, "+", size=22))
 
@@ -293,7 +293,7 @@ def build_panel_a() -> str:
     for i in range(1, 4):
         parts.append(f'<line x1="{bx0 + i * (bw / 4):.1f}" y1="{by0}" x2="{bx0 + i * (bw / 4):.1f}" y2="{by0 + bh}" stroke="#A47449" stroke-width="0.8"/>')
     parts.append(f'<rect x="{bx0}" y="{by0}" width="{bw}" height="{bh}" fill="none" stroke="{C_INK}" stroke-width="1.25"/>')
-    parts.append(_t(bx0 + bw / 2, by0 + bh + 16, f"Exact Basal ({_i('G')}&#215;1)", size=13.6, fill=C_SUB))
+    parts.append(_t(bx0 + bw / 2, by0 + bh + 16, f"Basal Offset ({_i('G')}&#215;1)", size=13.6, fill=C_SUB))
     parts.append("</g>")
 
     parts.append(_arrow(1056, 146, 1118, 146, sw=1.7))
@@ -305,7 +305,7 @@ def build_panel_a() -> str:
     parts.append(_t(px + pw / 2, py + 24, "Fitted Model Parameters", size=16.6, weight="700"))
     pills = [
         (py + 37, C_BLUE_BG, C_BLUE_BD, f"Inductive Encoder  {_bi('W')} ({_i('G')} &#215; {_i('K')})"),
-        (py + 77, C_MINT_BG, C_MINT_BD, f"Stiefel Dictionary  {_bi('H')} ({_i('K')} &#215; {_i('G')})"),
+        (py + 77, C_MINT_BG, C_MINT_BD, f"Soft-Ortho. Dict.  {_bi('H')} ({_i('K')} &#215; {_i('G')})"),
         (py + 117, C_AMBER_BG, C_AMBER_BD, f"Constitutive Basal  {_bi('b')}{_sup('&#8902;', -4.8, '70%')} ({_i('G')} &#215; 1)"),
     ]
     for p_y, p_fc, p_ec, p_lbl in pills:
@@ -329,7 +329,7 @@ def build_panel_a() -> str:
     ox, oy, ow, oh = 522, 275, 342, 56
     parts.append(_rect(ox, oy, ow, oh, rx=10, fill="#FFFFFF", stroke=C_INK, sw=1.55))
     parts.append(_t(ox + ow / 2, oy + 24, f"Frozen Prox-KKT Encoder ({_bi('W')}, {_bi('H')}, {_bi('b')}{_sup('&#8902;', -4.5, '70%')})", size=16.0, weight="700"))
-    parts.append(_t(ox + ow / 2, oy + 45, f"Linear proposal + {_i('T')}-step KKT refinement (zero graph)", size=14.4, fill=C_SUB))
+    parts.append(_t(ox + ow / 2, oy + 45, f"Linear proposal + {_i('T')}-step KKT refinement (no kNN)", size=14.3, fill=C_SUB))
 
     parts.append(
         f'<path d="M 1287,226 L 1287,252 L 788,252 L 788,269" '
@@ -395,14 +395,14 @@ def _draw_unit_sphere(
 def build_panel_b() -> str:
     parts = ['<g id="panel-b-vmf-and-basal">']
     parts.append(_rect(20, 384, 718, 594, rx=20, fill="#FFFFFF", stroke=C_INK, sw=1.8, dash="10 6"))
-    parts.append(_badge(48, 366, 566, 36, "(b) Graph-Free Spherical vMF-KL & Exact Basal Separation"))
+    parts.append(_badge(48, 366, 540, 36, "(b) Mini-Batch Spherical vMF-KL & Basal Separation"))
 
     # =========================================================================
-    # Top Half: Graph-Free Spherical vMF-KL Geometry (y = 420 .. 678)
+    # Top Half: Mini-Batch Spherical vMF-KL Geometry (y = 420 .. 678)
     # =========================================================================
     parts.append('<g id="b-top-vmf-kl">')
     parts.append(_rect(46, 420, 666, 258, rx=14, fill=C_BLUE_BG, stroke=C_BLUE_BD, sw=1.5))
-    parts.append(_t(379, 446, "1. Graph-Free Spherical Probability Alignment (Mini-Batch vMF-KL)", size=16.6, weight="700", fill=C_BLUE_DARK))
+    parts.append(_t(379, 446, "1. Mini-Batch Spherical Probability Alignment (vMF-KL)", size=16.6, weight="700", fill=C_BLUE_DARK))
 
     # Left sphere: Centered Expression Unit Sphere S^{G-1}
     pts_x = [(-38, 12, C_ROSE_NODE), (-18, 4, C_ROSE_NODE), (0, -2, C_AMBER_CELL), (22, -24, "#82AAD9"), (40, -34, "#82AAD9"), (24, 18, "#6EC2B5"), (42, 28, "#6EC2B5")]
@@ -425,8 +425,8 @@ def build_panel_b() -> str:
     parts.append(_arrow(504, 536, 458, 536, color=C_BLUE_DARK, sw=1.65, marker="arrow-blue"))
     parts.append(_rect(306, 496, 146, 80, rx=11, fill="#FFFFFF", stroke=C_BLUE_DARK, sw=1.6))
     parts.append(_t(379, 524, f"min  {_i('D')}{_sub('KL', 3.0, '68%')}({_i('P')} &#8214; {_i('Q')})", size=16.2, weight="700", fill=C_BLUE_DARK))
-    parts.append(_t(379, 548, "No kNN graph", size=13.8, fill=C_SUB))
-    parts.append(_t(379, 566, "No kernel bandwidth", size=13.8, fill=C_SUB))
+    parts.append(_t(379, 548, "No global kNN", size=13.8, fill=C_SUB))
+    parts.append(_t(379, 566, "Dense batch sim.", size=13.8, fill=C_SUB))
 
     parts.append(_t(379, 667, "Single-term probability alignment preserves local neighborhoods and global partition geometry", size=13.6, style="italic", fill=C_SUB))
     parts.append("</g>")
@@ -437,7 +437,7 @@ def build_panel_b() -> str:
     cw, ch = 294, 256
     xL, xR, yB = 46, 418, 702
 
-    # Bottom-Left: Direct Relative Dispersion r_g (NO graph smoothing!)
+    # Bottom-Left: Direct Relative Dispersion r_g (no kNN smoothing)
     parts.append('<g id="b-bottom-dispersion">')
     parts.append(_rect(xL, yB, cw, ch, rx=14, fill=C_AMBER_BG, stroke=C_AMBER_BD, sw=1.5))
     parts.append(_t(xL + cw / 2, yB + 27, f"2. Direct Relative Dispersion ({_i('r')}{_sub('g', 3.2, '70%', True)})", size=16.0, weight="700"))
@@ -456,7 +456,7 @@ def build_panel_b() -> str:
     for idx, fc in enumerate(mk_shades):
         parts.append(f'<rect x="{sx0 + idx * stw:.1f}" y="{sy2}" width="{stw:.1f}" height="{sth}" fill="{fc}" stroke="#5C857F" stroke-width="0.7"/>')
     parts.append(f'<rect x="{sx0:.1f}" y="{sy2}" width="{12 * stw:.1f}" height="{sth}" fill="none" stroke="{C_INK}" stroke-width="1.2"/>')
-    parts.append(_t(xL + cw / 2, sy2 + sth + 16, "computed directly on training X (zero graph)", size=13.0, style="italic", fill=C_SUB))
+    parts.append(_t(xL + cw / 2, sy2 + sth + 16, "computed directly on training X (no kNN)", size=13.0, style="italic", fill=C_SUB))
 
     fy3 = yB + ch - 30
     parts.append(_t(152, fy3 + 5, f"{_i('r')}{_sub('g', 3.2, '70%', True)} =", size=16.5, anchor="end"))
@@ -467,13 +467,13 @@ def build_panel_b() -> str:
 
     # Horizontal arrow Step 2 -> Step 3
     parts.append(_arrow(xL + cw + 4, yB + ch / 2, xR - 6, yB + ch / 2, sw=1.7))
-    parts.append(_t((xL + cw + xR) / 2, yB + ch / 2 - 22, "Exact", size=14.0))
+    parts.append(_t((xL + cw + xR) / 2, yB + ch / 2 - 22, "Aux.", size=14.0))
     parts.append(_t((xL + cw + xR) / 2, yB + ch / 2 - 6, "1-step", size=14.0))
 
-    # Bottom-Right: Parameter-Free Closed-Form Ridge Basal
+    # Bottom-Right: Dispersion-Weighted Closed-Form Basal (fixed C, H)
     parts.append('<g id="b-bottom-basal">')
     parts.append(_rect(xR, yB, cw, ch, rx=14, fill=C_MINT_BG, stroke=C_MINT_BD, sw=1.5))
-    parts.append(_t(xR + cw / 2, yB + 27, "3. Parameter-Free Closed Basal", size=16.0, weight="700"))
+    parts.append(_t(xR + cw / 2, yB + 27, "3. Dispersion-Weighted Basal", size=16.0, weight="700"))
 
     my4, cell4 = yB + 74, 13.0
     parts.append(_draw_matrix_grid(xR + 18, my4, cell4, 5, 5, _x_colors_5x5(True, True), "step4-mat-X"))
@@ -611,17 +611,17 @@ def build_panel_c() -> str:
     parts.append(_arrow(1096, c1y + c1h + 2, 1096, c1y + c1h + 20, sw=1.55))
     parts.append(_arrow(1148, c1y + c1h + 20, 1148, c1y + c1h + 2, sw=1.55))
 
-    # Card 2: Self-Normalizing Stiefel H & Exact Basal b*
+    # Card 2: Soft-Orthogonal H & Auxiliary Closed-Form Basal b*
     c2x, c2y, c2w, c2h = 824, c1y + c1h + 23, 596, 52
     parts.append(_rect(c2x, c2y, c2w, c2h, rx=9, fill="#FFFFFF", stroke=C_INK, sw=1.4))
-    parts.append(_t(c2x + 18, c2y + 32, f"Stiefel {_bi('H')} &amp; Basal {_bi('b')}{_sup('&#8902;', -5.0, '72%')}:", size=15.6, weight="700", anchor="start"))
+    parts.append(_t(c2x + 18, c2y + 32, f"Soft-Ortho {_bi('H')} &amp; Basal {_bi('b')}{_sup('&#8902;', -5.0, '72%')}:", size=15.0, weight="700", anchor="start"))
     norm_l2 = '|<tspan dx="-0.4">|</tspan>'
     parts.append(
         _t(
             1406,
             c2y + 32,
-            f"Self-norm {norm_l2}{_bi('HH')}{_sup('&#8868;', -4.8, '66%')} &#8722; {_bi('I')}{_sub('K', 2.6, '66%', True)}{norm_l2}{_sub('F', 3.0, '64%')}{_sup('2', -4.8, '64%')} (&#946;)  +  Exact {_bi('b')}{_sup('&#8902;', -4.8, '68%')} (1 + {_i('r')}{_sub('g', 2.6, '64%', True)}{_sup('2', -4.2, '64%')})",
-            size=14.4,
+            f"Penalty {norm_l2}{_bi('HH')}{_sup('&#8868;', -4.8, '66%')} &#8722; {_bi('I')}{_sub('K', 2.6, '66%', True)}{norm_l2}{_sub('F', 3.0, '64%')}{_sup('2', -4.8, '64%')} (&#946;)  +  Aux. {_bi('b')}{_sup('&#8902;', -4.8, '68%')} (1 + {_i('r')}{_sub('g', 2.6, '64%', True)}{_sup('2', -4.2, '64%')})",
+            size=14.0,
             fill=C_SUB,
             anchor="end",
         )

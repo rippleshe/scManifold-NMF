@@ -44,14 +44,14 @@
 \appnotes{Supplementary Material}
 \firstpage{1}
 
-\title[scManifold-NMF 补充材料]{补充材料：scManifold-NMF：无图球面概率对齐与本底分离的归纳式单细胞非负矩阵分解}
+\title[scManifold-NMF 补充材料]{补充材料：scManifold-NMF：球面概率对齐与本底分离的归纳式单细胞非负矩阵分解}
 
 \author[1,$\ast$]{[待作者填写]}
 \authormark{[待作者填写] 等}
 \address[1]{\orgdiv{[待填写院系]}, \orgname{[待填写单位]}}
 \corresp[$\ast$]{通信作者：\href{mailto:tbd@example.org}{[待填写通信作者邮箱]}}
 
-\abstract{本补充材料给出正文性质 1、注记 1 与性质 2 的完整逐步数学证明（含 $\epsilon$-截断近端迭代的显式 $O(\epsilon)$ 非渐近误差界）、无图球面概率散度与 Stiefel 字典更新推导、理论保证边界与全套实验随机种子口径，以及补充表 S1--S13 与补充图 S1--S5。}
+\abstract{本补充材料给出正文性质 1、注记 1 与性质 2 的完整逐步数学证明（含 $\epsilon$-截断近端迭代的显式 $O(\epsilon)$ 非渐近误差界）、批内球面概率散度与软正交非负字典更新推导、理论保证边界与全套实验随机种子口径，以及补充表 S1--S13 与补充图 S1--S5。}
 
 \maketitle
 
@@ -113,19 +113,19 @@ f_i\bigl(c^{(t)}\bigr) - f_i\bigl(c^{(t+1)}\bigr) \ge G\bigl(c^{(t)}, c^{(t)}\bi
 \end{equation}
 当 $\epsilon = 10^{-8}$ 时，数值截断引起的稳态误差受显式常数控制于 $O(10^{-8})$ 量级，已在单测 \texttt{tests/test\_invariants.py} 中对随机强凸实例逐一核验通过。
 
-\section{无图球面概率散度与自归一化 Stiefel 字典推导}
+\section{批内球面概率散度与软正交非负字典更新推导}
 
-对小批量细胞（$B=\min(1024,N)$），设高维单位球面坐标 $\hat{X}_B \in \mathbb{R}^{B \times G}$ 与低维非负程序球面坐标 $U_B \in \mathbb{R}_{>0}^{B \times K}$。排除自环 $j=i$ 后，von Mises--Fisher 条件近邻分布写作：
+对小批量细胞（$B=\min(1024,N)$），设高维单位球面坐标 $\hat{X}_B \in \mathbb{R}^{B \times G}$ 与低维非负程序球面坐标 $U_B \in \mathbb{R}_{>0}^{B \times K}$。排除自环 $j=i$ 后，批内稠密球面余弦相似度诱导的 von Mises--Fisher 条件近邻分布写作：
 \begin{equation}
 P_{j|i} = \frac{\exp(\tau\,\hat{x}_i^\top \hat{x}_j)}{\sum_{l\neq i}\exp(\tau\,\hat{x}_i^\top \hat{x}_l)}, \qquad
 Q_{j|i} = \frac{\exp(\tau\,u_i^\top u_j)}{\sum_{l\neq i}\exp(\tau\,u_i^\top u_l)}, \qquad
 D_{\mathrm{KL}}(P \,\|\, Q) = \frac{1}{B}\sum_{i=1}^{B}\sum_{j\neq i} P_{j|i}\log\frac{P_{j|i}}{Q_{j|i}}.
 \end{equation}
-因 $P$ 与 $Q$ 均以同一集中度 $\tau=20$ 在单位球面上定义，目标最小化时要求任意细胞 $i$ 在程序球面上的相对近邻概率分布与全基因去中心化球面一致，从而在不构建 kNN 图的条件下同步保持局部邻域与全局分支几何。对于 Stiefel 正交惩罚 $\Phi(H) = \frac{\beta}{4K}\lVert HH^\top - I_K \rVert_F^2$，其梯度拆为正负两部：
+因 $P$ 与 $Q$ 均以同一集中度 $\tau=20$ 在单位球面上定义，目标最小化时要求任意细胞 $i$ 在程序球面上的相对近邻概率分布与全基因去中心化球面一致，从而在无需预构建全局 kNN 图的条件下同步保持局部邻域与全局分支几何。对于二次软正交惩罚 $\Phi(H) = \frac{\beta}{4K}\lVert HH^\top - I_K \rVert_F^2$（软正交约束，而非严格 Stiefel 流形投影），其梯度拆为正负两部：
 \begin{equation}
 \nabla_H \Phi(H) = \underbrace{\frac{\beta}{K}(HH^\top)H}_{\nabla^+} - \underbrace{\frac{\beta}{K}H}_{\nabla^-}.
 \end{equation}
-联合重构损失关于 $H$ 的梯度 $\frac{1}{BG}\bigl((C_B^\top C_B)H + B\bar{c}_B^\top b^\top - C_B^\top X_B\bigr)$ 构造启发式乘性不动点步，即得正文式~(5) 的自归一化字典更新。该步自动维持 $\lVert H_{k,:}\rVert_2 \approx 1$ 并压低非对角余弦，无需手工行重归一化。表~\ref{tab:s1} 汇总了全部固定配置与理论保证边界。
+联合重构损失关于 $H$ 的梯度 $\frac{1}{NG}\bigl((C^\top C)H + N\bar{c}^\top b^\top - C^\top X\bigr)$ 构造启发式乘性不动点步，即得正文式~(5) 的软正交字典更新。该步自动将行范数软性地拉向 $\lVert H_{k,:}\rVert_2 \approx 1$ 并压低非对角余弦，无需训练期手工行重归一化。表~\ref{tab:s1} 汇总了全部固定参数与理论保证边界。
 
 \section{基线实现、外部队列构建与随机种子口径}
 
@@ -137,26 +137,26 @@ D_{\mathrm{KL}}(P \,\|\, Q) = \frac{1}{B}\sum_{i=1}^{B}\sum_{j\neq i} P_{j|i}\lo
 \begin{enumerate}
 \item 五组统一种子（真实 42--46、合成 100--104）：覆盖表 1 与表 2 主基准、五种子零主成分全基因测地、四向本底隔离、匹配容量归纳编码对照、五种子 Pareto 前沿、合成线性子空间恢复、Haber2017 与 Pancreas E12.5--E15.5 外部验证、背景与异质压力测试 E3/E4/E5a，以及补充表 S10 无监督选秩指南。
 \item 十组随机种子（三轨迹 42--51、高看家合成 100--109）：覆盖表 3 与补充表 S6 的固定解码器与端到端核心消融 E1a、E1b、E2；Kang2018 主切分本底对照采用五组种子 42--46。
-\item 八位独立人类供体重复（每折种子 42）：覆盖补充表 S5 的 Kang2018 四折留二交叉验证 E8，以及补充表 S11 的四向本底与编码对照跨供体统计检验。
+\item 八位留出人类供体（四折留二交叉验证，每折种子 42）：覆盖补充表 S5 的 Kang2018 交叉验证 E8，以及补充表 S11 的四向本底与编码对照跨供体统计（因同折测试供体共享训练模型且折间训练集重叠，配对检验与块自助区间仅作描述性折汇总参考）。
 \item 三组种子（42--44 或 100--102）：覆盖 Szabo2019 两折跨供体交叉验证（共 6 组运行）、补充表 S8 的原始 UMI 汤注入 E6a、表 1 跨种子一致性基准，以及 $K+1$ 额外秩对照（PBMC68k 种子 42）。
-\item 单一种子 42：覆盖表 1 去冗余主题、补充表 S9 的 CollecTRI 调控子与经典标志专一性、零注入本底拆解 E5b/E5c/E6b、测试集 UMAP 与字典可视化，以及双超参数与固定常数敏感性扫描。
+\item 单一种子 42：覆盖表 1 去冗余主题、补充表 S9 的 CollecTRI 调控子与经典标志专一性、零注入本底拆解 E5b/E5c/E6b、测试集 UMAP 与字典可视化，以及正则权重与固定设计参数敏感性扫描。
 \end{enumerate}
 
 \begin{table}[!htbp]
 \centering
-\caption{无图版 scManifold-NMF 全量固定配置与各模块理论保证边界汇总\label{tab:s1}}
+\caption{scManifold-NMF 正则权重、固定设计参数与各模块理论保证边界汇总\label{tab:s1}}
 \scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{@{}lllX@{}}
 \toprule
 参数层级 / 模块 & 名称与默认设定 & 理论保证属性 & 工程作用与敏感性说明 \\
 \midrule
-核心结构权重（仅 2 项） & $\lambda=0.15,\;\beta=0.05$ & 跨全基准锁定 & 宽区间扫描三条轨迹测地稳定于 0.806--0.828 \\
-无图球面与展开常数 & $\tau=20,\;T=4,\;\gamma=0.25$ & 内层严格单调收敛与 $O(\epsilon)$ 界 & 零 kNN 图与核带宽，位于 Pareto 权衡拐点 \\
-本底更新模式 & 无参精确一步闭式解 $b^\star$（默认） & 固定 $(C,H)$ 辅助块最优与包络 & 与乘性本底字典余弦 0.970--1.000，80\%--93\% 精确归零 \\
-字典 Stiefel 更新 & $\beta>0$ Ding 正交乘性步 & 经验性自归一化不动点步 & $\beta=0$ 严格单调；天然锚定单位行范数，零手工归一化 \\
-优化循环 & 250 步纯 Adam（$B=1024,\;\text{lr}=2\times 10^{-3}$） & 经验性块交替优化 & 零热身、零冻结切换、零余弦调度、零梯度裁剪 \\
-计算复杂度 & 训练 $O(S_{\text{it}}(B^2G+BGK))$；外推 $O(\text{nnz}K + MTK^2)$ & 零 $O(N^2)$ 构图，内存 $O(NG)$ & 适合数万细胞训练集，外推稀疏单次前向 \\
+正则权重（2 项） & $\lambda=0.15,\;\beta=0.05$ & 跨全基准固定 & 宽区间扫描三条轨迹测地稳定于 0.806--0.828 \\
+固定设计参数 & $K$（无监督选取）；$\tau=20,\;T=4,\;\gamma=0.25$ & 内层严格单调收敛与 $O(\epsilon)$ 界 & 批内稠密球面相似性免预构全局 kNN 图，位于 Pareto 权衡拐点 \\
+本底更新模式 & 辅助一步闭式岭本底 $b^\star$（默认） & 固定 $(C,H)$ 辅助块最优与包络 & 非端到端联合目标严格块极小；与乘性本底字典余弦 0.970--1.000 \\
+软正交字典更新 & $\beta>0$ 非负软正交乘性步 & 经验性不动点步 & $\beta=0$ 严格单调；二次软正交惩罚拉向单位行范数，免手工归一化 \\
+优化循环 & 250 步纯 Adam（$B=1024,\;\text{lr}=2\times 10^{-3}$） & 经验性块交替优化 & 无热身、无冻结切换、无学习率调度、无梯度裁剪 \\
+计算复杂度 & 训练 $O(S_{\text{it}}(B^2G+NGK))$；外推 $O(\text{nnz}K + MTK^2)$ & 免 $O(N^2)$ 全局构图，内存 $O(NG)$ & 批内计算稠密余弦相似性、全训练集更新 $(H,b)$，外推为稀疏单次前向 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -271,7 +271,7 @@ D_{\mathrm{KL}}(P \,\|\, Q) = \frac{1}{B}\sum_{i=1}^{B}\sum_{j\neq i} P_{j|i}\lo
 
 \begin{table}[!htbp]
 \centering
-\caption{Kang2018 全部八位独立供体四折交叉验证供体级统计检验（E8，$n=8$ 供体，每折种子 42；10,000 次供体块自助区间与配对 Wilcoxon 检验）\label{tab:s5}}
+\caption{Kang2018 全部八位留出供体四折交叉验证的供体级描述性统计（E8，$n=8$ 留出供体，每折种子 42；因同折测试供体共享训练模型且折间训练集重叠，配对 Wilcoxon 检验与 10,000 次供体块自助区间存在折内及跨折相关性，应谨慎解读）\label{tab:s5}}
 \scriptsize
 \setlength{\tabcolsep}{3.2pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llccccc@{}}
@@ -517,7 +517,7 @@ LDVAE（原生 / 球面） & \textbf{0.9398} / 0.9393 & \textbf{0.9582} / 0.9581
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.95\textwidth]{FigS1_sensitivity_and_fairness.pdf}
-\caption{双结构权重（$\lambda$ 与 $\beta$）敏感性、四数据集五种子无监督选秩指南、高看家合成数据 $K+1$ 额外秩对照及四数据集双坐标口径对比。}
+\caption{两项正则权重（$\lambda$ 与 $\beta$）敏感性、四数据集五种子无监督选秩指南、高看家合成数据 $K+1$ 额外秩对照及四数据集双坐标口径对比。}
 \label{fig:s1}
 \end{figure}
 \clearpage
@@ -525,7 +525,7 @@ LDVAE（原生 / 球面） & \textbf{0.9398} / 0.9393 & \textbf{0.9582} / 0.9581
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.95\textwidth]{FigS2_fairness_and_guardrails.pdf}
-\caption{五个固定结构常数（$\tau,\;\gamma$、批量、步数与学习率）平坦度、无图球面概率对齐与 GNMF 40 倍图权重扫描对比、GO-DAG 去冗余主题与无截断秩富集对比，以及标准未归一化欧氏主成分参考空间原生坐标对照。}
+\caption{固定设计参数（$\tau,\;\gamma$、批量、步数与学习率）敏感性、批内球面概率对齐与 GNMF 40 倍图权重扫描对比、GO-DAG 去冗余主题与无截断秩富集对比，以及标准未归一化欧氏主成分参考空间原生坐标对照。}
 \label{fig:s2}
 \end{figure}
 \clearpage

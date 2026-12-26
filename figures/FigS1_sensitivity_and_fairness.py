@@ -38,7 +38,7 @@ DEFAULTS = {"lambda_geo": 0.15, "ortho_beta": 0.05}
 
 
 def main() -> None:
-    # 1. Load 2-hyperparameter sensitivity (3-trajectory mean: geodesic_r & knn_pres)
+    # 1. Load regularization-weight sensitivity (3-trajectory mean: geodesic_r & knn_pres)
     hp_geo: dict[tuple[str, float], list[float]] = defaultdict(list)
     hp_knn: dict[tuple[str, float], list[float]] = defaultdict(list)
     with (RESULTS / "hyperparam_sensitivity.csv").open(encoding="utf-8-sig", newline="") as f:
@@ -78,11 +78,11 @@ def main() -> None:
 
     fig, axes = plt.subplots(2, 2, figsize=(COL_2, COL_2 * 0.76))
 
-    # Panel (a): 2-Hyperparameter Sensitivity on Geodesic & kNN (0x ablation to 4x plateau)
+    # Panel (a): Regularization-Weight Sensitivity on Geodesic & kNN (0x ablation to 4x plateau)
     ax = axes[0, 0]
     param_specs = [
         ("lambda_geo", r"$\lambda$ (vMF-KL, def. 0.15)", "#0B3C5D", "o"),
-        ("ortho_beta", r"$\beta$ (Stiefel, def. 0.05)", "#1B9E77", "^"),
+        ("ortho_beta", r"$\beta$ (Soft-Ortho., def. 0.05)", "#1B9E77", "^"),
     ]
     for p, lbl, clr, mk in param_specs:
         mults = sorted({m for (pp, m) in hp_geo if pp == p})
@@ -97,7 +97,7 @@ def main() -> None:
     ax.set_xlim(-0.15, 4.20)
     ax.set_xlabel("Multiplier Relative to Default")
     ax.set_ylabel("3-Trajectory Mean Score")
-    ax.set_title("2-Hyperparameter Sensitivity (Zero-Graph v2.0)")
+    ax.set_title(r"Regularization Weight Sensitivity ($\lambda$, $\beta$)")
     ax.text(-0.14, 1.06, "(a)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_ylim(0.42, 0.94)
     ax.legend(loc="center right", ncol=1, handletextpad=0.3, fontsize=7.6)

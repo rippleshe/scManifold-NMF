@@ -16,8 +16,8 @@
 | E012 | Spectra（Kunes 等） | 2023/2024，*Nat Biotechnol* | https://doi.org/10.1038/s41587-023-01940-3 | 结合细胞类型注释与先验基因集的半监督因子分解 | 依赖已有细胞注释与先验通路知识库；scManifold-NMF 全程无监督从头发现程序 |
 | E013 | starCAT（Kotliar 等） | 2025，*Nat Methods* | https://doi.org/10.1038/s41592-025-02793-1 | 通过固定字典非负回归将查询细胞映射至参考程序 | 侧重将新细胞注释到既有参考字典，测试端仍使用迭代非负最小二乘 |
 | E014 | scArches（Lotfollahi 等） | 2021/2022，*Nat Biotechnol* | https://doi.org/10.1038/s41587-021-01001-7 | 基于适配层微调的深度非线性参考图谱迁移 | 面向跨队列批次整合与细胞映射，不以无监督加性基因字典分解为目标 |
-| E010 / E011 | LISTA（Gregor & LeCun）；算法展开综述（Monga 等） | 2010，*ICML*；2021，*IEEE SPM* | https://openalex.org/W2118103795 ；https://doi.org/10.1109/msp.2020.3016905 | 将迭代优化步骤展开为可微前向计算层 | 通用稀疏编码框架；本文将其引入单细胞非负分解，构造四步近端 KKT 展开层并结合无图球面概率散度与无参闭式岭本底 |
-| E034–E036 | ONMF（Ding 等）；vMF 球面聚类（Banerjee 等）；SNE（Hinton & Roweis） | 2006，*KDD*；2005，*JMLR*；2002，*NeurIPS* | https://doi.org/10.1145/1150402.1150420 ；https://openalex.org/W2145001205 ；https://openalex.org/W2157444450 | Stiefel 正交非负乘性步与球面条件概率 KL 对齐 | 本文直接将上述经典组件与近端 KKT 展开、相对离散度闭式本底统一为四条无图方程 |
+| E010 / E011 | LISTA（Gregor & LeCun）；算法展开综述（Monga 等） | 2010，*ICML*；2021，*IEEE SPM* | https://openalex.org/W2118103795 ；https://doi.org/10.1109/msp.2020.3016905 | 将迭代优化步骤展开为可微前向计算层 | 通用稀疏编码框架；本文将其引入单细胞非负分解，构造四步近端 KKT 展开层并结合批内球面概率散度与相对离散度加权闭式本底 |
+| E034–E036 | ONMF（Ding 等）；vMF 球面聚类（Banerjee 等）；SNE（Hinton & Roweis） | 2006，*KDD*；2005，*JMLR*；2002，*NeurIPS* | https://doi.org/10.1145/1150402.1150420 ；https://openalex.org/W2145001205 ；https://openalex.org/W2157444450 | 非负软正交乘性步与球面条件概率 KL 对齐 | 本文直接将上述经典组件与近端 KKT 展开、相对离散度加权本底统一于免预构全局 kNN 图的归纳分解框架 |
 
 ---
 

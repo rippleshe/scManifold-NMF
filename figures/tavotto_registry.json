@@ -72,6 +72,15 @@
     "FigS4_mechanism_and_boundaries"
    ],
    "sha256": "c4990fb814e344b019d60a5fccd8abb9851d0f2660ed7e0c789682daf0a33017"
+  },
+  "FigS5_pareto_and_isolation.py": {
+   "entry": "main",
+   "cost": "medium",
+   "notes": "",
+   "stems": [
+    "FigS5_pareto_and_isolation"
+   ],
+   "sha256": "f51564bd2f301be8e4e252ea2af3a057ce1ddc6197e0e8a85ca4521bed2c5061"
   }
  }
 }

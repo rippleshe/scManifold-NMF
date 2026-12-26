@@ -10,7 +10,7 @@
     },
     {
       "method_id": "M002",
-      "name": "Kang2018 4-fold Leave-Two-Donors-Out CV covering all 8 real independent human donors (zero HVG leakage per fold)",
+      "name": "Kang2018 4-fold Leave-Two-Donors-Out CV covering all 8 held-out human donors (zero HVG leakage per fold; descriptive fold-aggregated cross-donor statistics)",
       "analysis_intent": "confirmatory",
       "protocol_status": "prespecified",
       "outcome_ids": ["O005", "O006", "O007"]
@@ -244,7 +244,7 @@
     {
       "fact_id": "N001",
       "concept": "3_traj_hvg_zero_pca_geodesic_r_ours_5seed",
-      "section": "Abstract",
+      "section": "Results 3.1",
       "value": 0.7842,
       "unit": "pearson_r",
       "numerator": null,
@@ -316,7 +316,7 @@
     {
       "fact_id": "N007",
       "concept": "kang_8donor_ifn_auc_ours",
-      "section": "Abstract",
+      "section": "Results 3.2",
       "value": 0.9880,
       "unit": "auroc",
       "numerator": null,
@@ -484,7 +484,7 @@
     {
       "fact_id": "N021",
       "concept": "synth_subspace_r2_c_ours_5seed",
-      "section": "Abstract",
+      "section": "Results 3.1",
       "value": 0.9700,
       "unit": "r2",
       "numerator": null,
@@ -571,6 +571,30 @@
       "section": "Supp Table S13b",
       "value": 0.7939,
       "unit": "pearson_r",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "haber2017_gse92332_mouse_batch_holdout_5seeds",
+      "evidence_ids": ["E033"]
+    },
+    {
+      "fact_id": "N029",
+      "concept": "haber2017_infect_auc_ours",
+      "section": "Abstract",
+      "value": 0.9081,
+      "unit": "auroc",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "haber2017_gse92332_mouse_batch_holdout_5seeds",
+      "evidence_ids": ["E033"]
+    },
+    {
+      "fact_id": "N030",
+      "concept": "haber2017_infect_auc_ours",
+      "section": "Supp Table S13b",
+      "value": 0.9081,
+      "unit": "auroc",
       "numerator": null,
       "denominator": null,
       "sample_size": 5,

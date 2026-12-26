@@ -1,4 +1,4 @@
-"""FigS2 (Supplementary): Fixed Structural Constant Flatness, Graph-Free vMF-KL vs GNMF Sweep,
+"""FigS2 (Supplementary): Fixed Design Parameter Sensitivity, Batch vMF-KL vs GNMF Sweep,
 GO-DAG Collapsed / Rank-Free Enrichment Guardrails & Standard Euclidean PCA-30 Fairness."""
 from __future__ import annotations
 
@@ -106,13 +106,13 @@ def main() -> None:
     ax.set_ylim(4.55, -0.55)
     ax.set_xlim(0.44, 0.88)
     ax.set_xlabel("3-Trajectory Mean Score (Full Sweep)")
-    ax.set_title("Fixed Structural Constant Flatness")
+    ax.set_title("Fixed Design Parameter Sensitivity")
     ax.text(-0.26, 1.06, "(a)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.legend(loc="center", bbox_to_anchor=(0.50, 0.50), ncol=1, handletextpad=0.35,
               frameon=True, facecolor="white", edgecolor="#DDDDDD", framealpha=0.95)
     ax.grid(True, axis="x", linestyle="--", linewidth=0.5, alpha=0.35)
 
-    # Panel (b): Graph-Free vMF-KL (Ours) vs GNMF 40x Graph-Weight Sweep
+    # Panel (b): Mini-Batch Spherical vMF-KL (Ours) vs GNMF 40x Graph-Weight Sweep
     ax = axes[0, 1]
     gammas = [0.05, 0.10, 0.20, 0.50, 1.00, 2.00]
     xg = np.arange(len(gammas), dtype=np.float64)
@@ -121,16 +121,16 @@ def main() -> None:
     ours_geo = float(np.mean(gnmf_geo["scManifold-NMF (Graph-Free v2.0)"]))
     ours_knn = float(np.mean(gnmf_knn["scManifold-NMF (Graph-Free v2.0)"]))
 
-    ax.axhline(ours_geo, color="#0B3C5D", linestyle="-", linewidth=1.45, label=rf"Ours (Zero-Graph) $r_{{\mathrm{{geo}}}}$ ({ours_geo:.3f})")
+    ax.axhline(ours_geo, color="#0B3C5D", linestyle="-", linewidth=1.45, label=rf"Ours (vMF-KL) $r_{{\mathrm{{geo}}}}$ ({ours_geo:.3f})")
     ax.plot(xg, g_pca_geo, marker="o", markersize=4.5, linewidth=1.05, color="#1B9E77", label=r"GNMF (PCA-50) $r_{\mathrm{geo}}$")
-    ax.axhline(ours_knn, color="#0B3C5D", linestyle="--", linewidth=1.0, alpha=0.82, label=rf"Ours (Zero-Graph) $k$NN ({ours_knn:.3f})")
+    ax.axhline(ours_knn, color="#0B3C5D", linestyle="--", linewidth=1.0, alpha=0.82, label=rf"Ours (vMF-KL) $k$NN ({ours_knn:.3f})")
     ax.plot(xg, g_pca_knn, marker="s", markersize=4.0, linewidth=0.95, linestyle="--", color="#1B9E77", alpha=0.85,
             label=r"GNMF (PCA-50) $k$NN")
     ax.set_xticks(xg)
     ax.set_xticklabels(["0.05", "0.10", "0.20", "0.50", "1.00", "2.00"])
     ax.set_xlabel(r"GNMF Graph Weight ($\gamma_{\mathrm{graph}}$)")
     ax.set_ylabel("3-Trajectory Mean Score")
-    ax.set_title("Graph-Free vMF-KL vs GNMF 40× Sweep")
+    ax.set_title("Batch vMF-KL vs GNMF 40× Sweep")
     ax.text(-0.16, 1.06, "(b)", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom", ha="left")
     ax.set_ylim(0.43, 0.88)
     ax.legend(loc="center", bbox_to_anchor=(0.50, 0.42), ncol=1, handletextpad=0.35,
