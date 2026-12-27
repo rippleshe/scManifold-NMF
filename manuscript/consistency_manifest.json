@@ -17,7 +17,7 @@
     },
     {
       "method_id": "M003",
-      "name": "PCA-free 5-seed biological OOS regression with stage/cluster block bootstrap (Pancreas S/G2M & BoneMarrow Palantir)",
+      "name": "PCA-free 5-seed biological OOS regression with stratified test-cell bootstrap 95% CIs (Pancreas S/G2M & BoneMarrow Palantir; finite-sample uncertainty only)",
       "analysis_intent": "confirmatory",
       "protocol_status": "prespecified",
       "outcome_ids": ["O008", "O009"]
@@ -38,7 +38,7 @@
     },
     {
       "method_id": "M006",
-      "name": "5-seed zero-PCA full-2000-HVG cosine geometry, canonical marker 1-to-1 specificity, all-human CollecTRI TF & 5-seed rank-K guide",
+      "name": "Unified 5-seed zero-PCA HVG geodesic/Trustworthiness/multi-scale kNN, pooled fixed-denominator BH-FDR ORA (OR>=2.0 & Enrichment Map collapse), 5-seed J20/J50/J100 stability, 5-seed continuous canonical marker Yanai Tau, CollecTRI TF & rank-K guide",
       "analysis_intent": "confirmatory",
       "protocol_status": "amended_before_analysis",
       "outcome_ids": ["O014", "O015"]
@@ -363,27 +363,27 @@
     },
     {
       "fact_id": "N011",
-      "concept": "pancreas_canonical_marker_1to1_ours",
+      "concept": "pancreas_canonical_marker_tau_ours_5seed",
       "section": "Results 3.1",
-      "value": 8,
-      "unit": "markers",
-      "numerator": 8,
-      "denominator": 10,
-      "sample_size": 10,
-      "analysis_set": "pancreas_10_canonical_markers_seed42",
-      "evidence_ids": ["E017", "E018"]
+      "value": 0.9731,
+      "unit": "yanai_tau",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "pancreas_10_canonical_markers_5seeds",
+      "evidence_ids": ["E017", "E043"]
     },
     {
       "fact_id": "N012",
-      "concept": "pancreas_canonical_marker_1to1_ours",
-      "section": "Supp Table S9",
-      "value": 8,
-      "unit": "markers",
-      "numerator": 8,
-      "denominator": 10,
-      "sample_size": 10,
-      "analysis_set": "pancreas_10_canonical_markers_seed42",
-      "evidence_ids": ["E017", "E018"]
+      "concept": "pancreas_canonical_marker_tau_ours_5seed",
+      "section": "Supp Table S9b",
+      "value": 0.9731,
+      "unit": "yanai_tau",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "pancreas_10_canonical_markers_5seeds",
+      "evidence_ids": ["E017", "E043"]
     },
     {
       "fact_id": "N013",
@@ -600,6 +600,78 @@
       "sample_size": 5,
       "analysis_set": "haber2017_gse92332_mouse_batch_holdout_5seeds",
       "evidence_ids": ["E033"]
+    },
+    {
+      "fact_id": "N031",
+      "concept": "5_real_5seed_hvg_geodesic_r_ours",
+      "section": "Results 3.1",
+      "value": 0.7608,
+      "unit": "pearson_r",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "5_core_real_benchmarks_5seeds",
+      "evidence_ids": ["E016", "E017", "E019", "E020", "E021"]
+    },
+    {
+      "fact_id": "N032",
+      "concept": "5_real_5seed_hvg_geodesic_r_ours",
+      "section": "Table 1",
+      "value": 0.7608,
+      "unit": "pearson_r",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "5_core_real_benchmarks_5seeds",
+      "evidence_ids": ["E016", "E017", "E019", "E020", "E021"]
+    },
+    {
+      "fact_id": "N033",
+      "concept": "5_real_5seed_ora_theme_uniq_ours",
+      "section": "Results 3.1",
+      "value": 39.16,
+      "unit": "themes",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "5_core_real_benchmarks_5seeds_pooled_ora",
+      "evidence_ids": ["E023", "E024", "E038", "E039"]
+    },
+    {
+      "fact_id": "N034",
+      "concept": "5_real_5seed_ora_theme_uniq_ours",
+      "section": "Table 1",
+      "value": 39.16,
+      "unit": "themes",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "5_core_real_benchmarks_5seeds_pooled_ora",
+      "evidence_ids": ["E023", "E024", "E038", "E039"]
+    },
+    {
+      "fact_id": "N035",
+      "concept": "pancreas_e12_e15_ridge_r2_ours",
+      "section": "Results 3.2",
+      "value": 0.8546,
+      "unit": "r2",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "pancreas_e12_e15_gse132188_5seeds",
+      "evidence_ids": ["E017"]
+    },
+    {
+      "fact_id": "N036",
+      "concept": "pancreas_e12_e15_ridge_r2_ours",
+      "section": "Supp Table S13c",
+      "value": 0.8546,
+      "unit": "r2",
+      "numerator": null,
+      "denominator": null,
+      "sample_size": 5,
+      "analysis_set": "pancreas_e12_e15_gse132188_5seeds",
+      "evidence_ids": ["E017"]
     }
   ]
 }

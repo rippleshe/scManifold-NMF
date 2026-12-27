@@ -792,6 +792,160 @@
         "verified_by": "OpenAlex CLI primary record audit",
         "verified_on": "2026-12-26"
       }
+    },
+    {
+      "evidence_id": "E037",
+      "source_type": "journal_article",
+      "title": "Local multidimensional scaling",
+      "authors": ["Jarkko Venna", "Samuel Kaski"],
+      "year": 2006,
+      "identifiers": {
+        "doi": "10.1016/j.neunet.2006.05.014",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2043508111"
+      },
+      "locator": "Neural Networks 2006, 19(6-7): 889-899; Trustworthiness & Continuity local manifold metrics",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-27"
+      }
+    },
+    {
+      "evidence_id": "E038",
+      "source_type": "journal_article",
+      "title": "Enrichment Map: A Network-Based Method for Gene-Set Enrichment Visualization and Interpretation",
+      "authors": ["Daniele Merico", "Ruth Isserlin", "Oliver Stueker", "Andrew Emili", "Gary D. Bader"],
+      "year": 2010,
+      "identifiers": {
+        "doi": "10.1371/journal.pone.0013984",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2097948046"
+      },
+      "locator": "PLoS ONE 2010, 5(11): e13984; overlap-coefficient redundancy collapse for enriched pathways",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-27"
+      }
+    },
+    {
+      "evidence_id": "E039",
+      "source_type": "journal_article",
+      "title": "Urgent need for consistent standards in functional enrichment analysis",
+      "authors": ["Kaumadi Wijesooriya", "Sameer A. Jadaan", "Kaushalya L. Perera", "Tanuveer Kaur", "Mark Ziemann"],
+      "year": 2022,
+      "identifiers": {
+        "doi": "10.1371/journal.pcbi.1009935",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W4220684489"
+      },
+      "locator": "PLoS Computational Biology 2022, 18(3): e1009935; ORA background universe and FDR reporting standards",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-27"
+      }
+    },
+    {
+      "evidence_id": "E040",
+      "source_type": "journal_article",
+      "title": "Confronting false discoveries in single-cell differential expression",
+      "authors": ["Jordan W. Squair", "Matthieu Gautier", "Claudia Kathe", "Mark A. Anderson", "Nicholas D. James", "Thomas H. Hutson"],
+      "year": 2021,
+      "identifiers": {
+        "doi": "10.1038/s41467-021-25960-2",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W3202649987"
+      },
+      "locator": "Nature Communications 2021, 12: 5692; single-cell pseudoreplication and biological replicate boundaries",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-27"
+      }
+    },
+    {
+      "evidence_id": "E041",
+      "source_type": "journal_article",
+      "title": "Numerical Methods for Computing Angles Between Linear Subspaces",
+      "authors": ["Åke Björck", "Gene H. Golub"],
+      "year": 1973,
+      "identifiers": {
+        "doi": "10.1090/s0025-5718-1973-0348991-3",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2087399108"
+      },
+      "locator": "Mathematics of Computation 1973, 27(123): 579-594; exact SVD principal angles / canonical correlations",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-27"
+      }
+    },
+    {
+      "evidence_id": "E042",
+      "source_type": "journal_article",
+      "title": "Stability-driven nonnegative matrix factorization to interpret spatial gene expression and build local gene networks",
+      "authors": ["Siqi Wu", "Antony Joseph", "Ann S. Hammonds", "Susan E. Celniker", "Bin Yu", "Erwin Frise"],
+      "year": 2016,
+      "identifiers": {
+        "doi": "10.1073/pnas.1521171113",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2315452447"
+      },
+      "locator": "PNAS 2016, 113(16): 4290-4295; cross-seed Hungarian-matched NMF program stability",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-27"
+      }
+    },
+    {
+      "evidence_id": "E043",
+      "source_type": "journal_article",
+      "title": "Genome-wide midrange transcription profiles reveal expression level relationships in human tissue specification",
+      "authors": ["Itai Yanai", "Hila Benjamin", "Michael Shmoish", "Vered Chalifa-Caspi", "Maxim Shklar", "Ron Ophir"],
+      "year": 2005,
+      "identifiers": {
+        "doi": "10.1093/bioinformatics/bti042",
+        "pmid": "",
+        "pmcid": "",
+        "isbn": "",
+        "url": "https://openalex.org/W2130925862"
+      },
+      "locator": "Bioinformatics 2005, 21(5): 650-659; continuous Tau gene expression specificity index",
+      "confidentiality": "public",
+      "verification": {
+        "status": "verified",
+        "source_opened": true,
+        "verified_by": "OpenAlex CLI primary record audit",
+        "verified_on": "2026-12-27"
+      }
     }
   ]
 }

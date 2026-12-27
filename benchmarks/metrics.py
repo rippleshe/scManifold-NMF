@@ -3,20 +3,40 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import torch
 from scipy import sparse
 from scipy.optimize import linear_sum_assignment
 from scipy.sparse.csgraph import shortest_path
 from scipy.stats import hypergeom, norm, rankdata, spearmanr, wilcoxon
 from sklearn.decomposition import PCA
-from sklearn.linear_model import Ridge
+from sklearn.linear_model import Ridge, RidgeCV
 from sklearn.manifold import trustworthiness
-from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
+from sklearn.metrics import accuracy_score, f1_score, r2_score, roc_auc_score
 from sklearn.neighbors import KNeighborsClassifier, NearestNeighbors
 from statsmodels.stats.multitest import multipletests
 
 from scmanifold_nmf import l1_normalize_ch
 
 from .data import PRIORS_DIR
+
+DEV = "cuda" if torch.cuda.is_available() else "cpu"
+
+CANONICAL_MARKERS: dict[str, tuple[str, ...]] = {
+    "pancreas": ("Neurog3", "Pdx1", "Ins1", "Ins2", "Gcg", "Sst", "Ghrl", "Top2a", "Mki67", "Sox9"),
+    "paul15": ("Gata1", "Klf1", "Car2", "Cebpa", "Mpo", "Elane", "Irf8", "Prss34", "Gata2", "Pf4"),
+}
+
+
+def row_l2(mat: np.ndarray) -> np.ndarray:
+    arr = np.asarray(mat, dtype=np.float32)
+    return arr / np.maximum(np.linalg.norm(arr, axis=1, keepdims=True), 1e-12)
+
+
+def hvg_cosine_ref(x_train: np.ndarray, x_test: np.ndarray) -> np.ndarray:
+    """PCA-free full-2000-HVG gene-centered unit-sphere cosine reference (train mean only)."""
+    mu = x_train.mean(axis=0, keepdims=True)
+    xc = x_test - mu
+    return (xc / np.maximum(np.linalg.norm(xc, axis=1, keepdims=True), 1e-12)).astype(np.float32)
 
 
 def prepare_manifold_repr(c_mat: np.ndarray, is_unconstrained: bool = False) -> np.ndarray:
@@ -774,3 +794,383 @@ def bootstrap_r2_and_paired_wilcoxon(
         for idx, q in zip(p_indices, qvals):
             rows[idx]["wilcoxon_q_vs_ours"] = float(q)
     return rows
+
+
+# =============================================================================
+# v2.1 Audited Evaluation Primitives (Unified 5-Seed Statistical Rigor)
+# =============================================================================
+class CachedManifoldEvaluator:
+    """Pre-caches reference kNN + Dijkstra geodesic matrix once per dataset/seed for exact fast scoring.
+
+    Provides local k-NN recall (overlap), local precision (Venna & Kaski 2006 Trustworthiness),
+    multi-scale k-NN (k in {5, 15, 30, 50}; Lee & Verleysen 2009), and global Dijkstra geodesic
+    Pearson r + Spearman rho (Tenenbaum et al. 2000), recording exact n_eval_cells & connected_frac.
+    """
+
+    def __init__(
+        self,
+        ref_coords: np.ndarray,
+        t_ref: np.ndarray | None = None,
+        labels_ref: np.ndarray | None = None,
+        theta_ref: np.ndarray | None = None,
+        k_nbr: int = 15,
+        max_sub: int = 1500,
+        seed: int = 42,
+        multi_ks: tuple[int, ...] = (5, 15, 30, 50),
+    ) -> None:
+        n = len(ref_coords)
+        if n > max_sub:
+            self.idx = np.random.default_rng(seed).choice(n, size=max_sub, replace=False)
+            self.r_sub = ref_coords[self.idx]
+            self.t_sub = t_ref[self.idx] if t_ref is not None else None
+            self.lbl_sub = labels_ref[self.idx] if labels_ref is not None else None
+            self.th_sub = theta_ref[self.idx] if theta_ref is not None else None
+        else:
+            self.idx = None
+            self.r_sub = ref_coords
+            self.t_sub = t_ref
+            self.lbl_sub = labels_ref
+            self.th_sub = theta_ref
+
+        self.m = len(self.r_sub)
+        self.k_eff = min(k_nbr, max(2, self.m - 2))
+        self.multi_ks = tuple(k for k in multi_ks if k < self.m - 1)
+        k_max = max(self.k_eff, max(self.multi_ks) if self.multi_ks else self.k_eff)
+
+        d_ref_all, i_ref_all = NearestNeighbors(
+            n_neighbors=k_max + 1, metric="euclidean", n_jobs=1
+        ).fit(self.r_sub).kneighbors(self.r_sub)
+        self.ref_sets = [set(row.tolist()) for row in i_ref_all[:, 1 : self.k_eff + 1]]
+        self.ref_sets_multi = {
+            k: [set(row.tolist()) for row in i_ref_all[:, 1 : k + 1]] for k in self.multi_ks
+        }
+
+        d_ref = d_ref_all[:, 1 : self.k_eff + 1]
+        i_ref = i_ref_all[:, 1 : self.k_eff + 1]
+        rows = np.repeat(np.arange(self.m), self.k_eff)
+        g_sp = sparse.csr_matrix((np.maximum(d_ref.ravel(), 1e-6), (rows, i_ref.ravel())), shape=(self.m, self.m))
+        g_sp = 0.5 * (g_sp + g_sp.T)
+        geo_d = shortest_path(g_sp, directed=False)
+        self.iu = np.triu_indices(self.m, k=1)
+        gd_vec = geo_d[self.iu]
+        self.fin = np.isfinite(gd_vec)
+        self.connected_frac = float(self.fin.mean()) if len(gd_vec) else 1.0
+        self.gd_fin = gd_vec[self.fin].astype(np.float32)
+        self.gd_c = self.gd_fin - (float(self.gd_fin.mean()) if len(self.gd_fin) else 0.0)
+        self.gd_norm = float(np.linalg.norm(self.gd_c))
+
+        if len(self.gd_fin) > 10:
+            order = np.argsort(self.gd_fin, kind="mergesort")
+            ranks = np.empty_like(order, dtype=np.float32)
+            ranks[order] = np.arange(len(self.gd_fin), dtype=np.float32)
+            self.gd_rank_c = ranks - ranks.mean()
+            self.gd_rank_norm = float(np.linalg.norm(self.gd_rank_c))
+        else:
+            self.gd_rank_c = np.array([], dtype=np.float32)
+            self.gd_rank_norm = 0.0
+
+    @torch.no_grad()
+    def evaluate(
+        self,
+        c_repr: np.ndarray,
+        compute_trust: bool = True,
+        compute_spearman: bool = True,
+        compute_multi_k: bool = False,
+    ) -> dict:
+        c_sub = c_repr[self.idx] if self.idx is not None else c_repr
+        ct = torch.as_tensor(c_sub, dtype=torch.float32, device=DEV)
+        dmat = torch.cdist(ct, ct, p=2.0)
+        k_max = max(self.k_eff, max(self.multi_ks) if (compute_multi_k and self.multi_ks) else self.k_eff)
+        d_c_t, i_c_t = torch.topk(dmat, k=k_max + 1, dim=1, largest=False)
+        i_c_all = i_c_t[:, 1:].cpu().numpy()
+        i_c = i_c_all[:, : self.k_eff]
+        d_c = d_c_t[:, 1 : self.k_eff + 1].cpu().numpy()
+
+        knn_pres = float(
+            np.mean([len(rs & set(row.tolist())) / float(self.k_eff) for rs, row in zip(self.ref_sets, i_c)])
+        )
+        trust = float(trustworthiness(self.r_sub, c_sub, n_neighbors=self.k_eff)) if compute_trust else float("nan")
+
+        dmat_np = dmat.cpu().numpy()
+        cd_fin = dmat_np[self.iu][self.fin]
+        geodesic_r = 0.0
+        geodesic_spearman = float("nan")
+        if len(cd_fin) > 10 and self.gd_norm > 1e-9:
+            cd_c = cd_fin - cd_fin.mean()
+            cd_norm = float(np.linalg.norm(cd_c))
+            geodesic_r = float(np.dot(self.gd_c, cd_c) / (self.gd_norm * cd_norm)) if cd_norm > 1e-9 else 0.0
+            if compute_spearman and self.gd_rank_norm > 1e-9:
+                c_ord = np.argsort(cd_fin, kind="mergesort")
+                c_rk = np.empty_like(c_ord, dtype=np.float32)
+                c_rk[c_ord] = np.arange(len(cd_fin), dtype=np.float32)
+                c_rk_c = c_rk - c_rk.mean()
+                c_rk_norm = float(np.linalg.norm(c_rk_c))
+                geodesic_spearman = (
+                    float(np.dot(self.gd_rank_c, c_rk_c) / (self.gd_rank_norm * c_rk_norm))
+                    if c_rk_norm > 1e-9
+                    else 0.0
+                )
+
+        knn_t_r2, c_dpt_rho = float("nan"), float("nan")
+        if self.t_sub is not None and np.var(self.t_sub) > 1e-10:
+            t_nbr_pred = self.t_sub[i_c].mean(axis=1)
+            knn_t_r2 = float(1.0 - np.mean((self.t_sub - t_nbr_pred) ** 2) / np.var(self.t_sub))
+            rows = np.repeat(np.arange(self.m), self.k_eff)
+            gc_sp = sparse.csr_matrix((np.maximum(d_c.ravel(), 1e-6), (rows, i_c.ravel())), shape=(self.m, self.m))
+            gc_sp = 0.5 * (gc_sp + gc_sp.T)
+            roots = np.argsort(self.t_sub)[: min(5, self.m)]
+            d_mat = shortest_path(gc_sp, directed=False, indices=roots)
+            rhos = []
+            for r_row in np.atleast_2d(d_mat):
+                fin_d = np.isfinite(r_row)
+                if fin_d.sum() > 20 and np.std(r_row[fin_d]) > 1e-9:
+                    rhos.append(float(abs(spearmanr(self.t_sub[fin_d], r_row[fin_d]).statistic)))
+            if rhos:
+                c_dpt_rho = float(np.median(rhos))
+
+        out = {
+            "n_eval_cells": self.m,
+            "connected_frac": round(self.connected_frac, 4),
+            "knn_pres": round(knn_pres, 4),
+            "trust": round(trust, 4) if np.isfinite(trust) else float("nan"),
+            "geodesic_r": round(geodesic_r, 4),
+            "geodesic_spearman": round(geodesic_spearman, 4) if np.isfinite(geodesic_spearman) else float("nan"),
+            "knn_t_r2": round(knn_t_r2, 4) if np.isfinite(knn_t_r2) else float("nan"),
+            "c_dpt_rho": round(c_dpt_rho, 4) if np.isfinite(c_dpt_rho) else float("nan"),
+        }
+        if compute_multi_k:
+            for k in self.multi_ks:
+                ov_k = float(
+                    np.mean(
+                        [len(rs & set(row.tolist())) / float(k) for rs, row in zip(self.ref_sets_multi[k], i_c_all[:, :k])]
+                    )
+                )
+                out[f"knn_{k}"] = round(ov_k, 4)
+        return out
+
+
+def stratified_bootstrap_r2(
+    c_tr_repr: np.ndarray,
+    c_te_repr: np.ndarray,
+    y_tr: np.ndarray,
+    y_te: np.ndarray,
+    strata_te: np.ndarray,
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> dict:
+    """Held-out 15-NN extrapolation with stratified test-cell bootstrap 95% CI.
+
+    Resamples test cells with replacement within each stage/cell-type stratum so the response
+    support is preserved. Quantifies finite-test-cell sampling uncertainty only, NOT cross-donor
+    or cross-embryo biological replicate variance (Squair et al., Nature Communications 2021).
+    """
+    nn = NearestNeighbors(n_neighbors=15, n_jobs=1).fit(c_tr_repr)
+    _, idx = nn.kneighbors(c_te_repr)
+    pred = y_tr[idx].mean(axis=1)
+    y = np.asarray(y_te, dtype=np.float64)
+    se = (y - pred) ** 2
+    r2_pt = 1.0 - float(np.mean(se) / max(float(np.var(y)), 1e-10))
+    rho_pt = float(spearmanr(y, pred).statistic)
+    mae_pt = float(np.mean(np.abs(y - pred)))
+
+    uniq_s = np.unique(strata_te)
+    s_groups = [np.where(strata_te == s)[0] for s in uniq_s]
+    rng = np.random.default_rng(seed)
+    boot_r2 = []
+    for _ in range(n_boot):
+        b_idx = np.concatenate([g[rng.integers(0, len(g), size=len(g))] for g in s_groups])
+        v_b = float(np.var(y[b_idx]))
+        if v_b > 1e-10:
+            boot_r2.append(1.0 - float(np.mean(se[b_idx]) / v_b))
+    ci_lo, ci_hi = (
+        (float(np.quantile(boot_r2, 0.025)), float(np.quantile(boot_r2, 0.975))) if boot_r2 else (r2_pt, r2_pt)
+    )
+    return {
+        "r2": round(r2_pt, 4),
+        "spearman_rho": round(rho_pt, 4),
+        "mae": round(mae_pt, 4),
+        "strat_ci_lo": round(ci_lo, 4),
+        "strat_ci_hi": round(ci_hi, 4),
+    }
+
+
+def linear_ridge_probe_r2(
+    c_tr_repr: np.ndarray,
+    c_te_repr: np.ndarray,
+    y_tr: np.ndarray,
+    y_te: np.ndarray,
+) -> dict:
+    """Strict train-fitted RidgeCV linear probe for unseen-cell continuous target extrapolation."""
+    reg = RidgeCV(alphas=np.logspace(-3, 2, 11), fit_intercept=True)
+    reg.fit(np.asarray(c_tr_repr, dtype=np.float64), np.asarray(y_tr, dtype=np.float64))
+    pred = reg.predict(np.asarray(c_te_repr, dtype=np.float64))
+    y = np.asarray(y_te, dtype=np.float64)
+    r2_pt = float(r2_score(y, pred))
+    mae_pt = float(np.mean(np.abs(y - pred)))
+    rho_pt = float(spearmanr(y, pred).statistic)
+    return {
+        "ridge_r2": round(r2_pt, 4),
+        "ridge_mae": round(mae_pt, 4),
+        "ridge_spearman": round(rho_pt, 4),
+    }
+
+
+def marker_specificity_continuous(h_bar: np.ndarray, gene_names: np.ndarray, dataset_name: str) -> dict:
+    """Threshold-free continuous canonical marker specificity across K programs.
+
+    Computes:
+      - mean_max_share: mean across curated markers of max_k H_{kg} / sum_l H_{lg}
+      - mean_tau: Yanai et al. (2005, Bioinformatics) Tau specificity index in [0, 1]
+      - median_rank_pct: median within-dominant-program gene-rank percentile in [0, 1]
+    """
+    markers = CANONICAL_MARKERS.get(dataset_name, ())
+    if not markers:
+        return {}
+    g_map = {str(g).upper(): i for i, g in enumerate(gene_names)}
+    k_prog, _ = h_bar.shape
+    present = [g_map[m.upper()] for m in markers if m.upper() in g_map]
+    if not present:
+        return {}
+
+    shares, taus, rank_pcts = [], [], []
+    for gi in present:
+        col = np.maximum(h_bar[:, gi].astype(np.float64), 0.0)
+        c_max = float(col.max())
+        c_sum = float(col.sum())
+        shares.append(c_max / max(c_sum, 1e-12))
+        if k_prog > 1 and c_max > 1e-12:
+            taus.append(float(np.sum(1.0 - col / c_max) / float(k_prog - 1)))
+        else:
+            taus.append(0.0)
+        p_dom = int(np.argmax(col))
+        row_p = h_bar[p_dom]
+        rank_pcts.append(float(np.mean(row_p <= row_p[gi])))
+
+    return {
+        "markers_found": len(present),
+        "mean_max_share": round(float(np.mean(shares)), 4),
+        "mean_tau": round(float(np.mean(taus)), 4),
+        "median_rank_pct": round(float(np.median(rank_pcts)), 4),
+    }
+
+
+def stability_multik(h_runs: list[np.ndarray], ks: tuple[int, ...] = (20, 50, 100)) -> dict:
+    """Pairwise cross-seed Hungarian-matched cosine stability and Top-K Jaccard across K in ks."""
+    if len(h_runs) < 2:
+        out = {"cos_stab": float("nan")}
+        for k in ks:
+            out[f"j{k}"] = float("nan")
+        return out
+    h_norms = [l1_normalize_ch(np.ones((1, h.shape[0]), dtype=np.float32), h)[1] for h in h_runs]
+    k_prog, n_genes = h_norms[0].shape
+    cos_vals: list[float] = []
+    j_map: dict[int, list[float]] = {k: [] for k in ks}
+    for i in range(len(h_norms)):
+        for j in range(i + 1, len(h_norms)):
+            sim = cosine_matrix(h_norms[i], h_norms[j])
+            ri, ci = linear_sum_assignment(-sim)
+            order = ci[np.argsort(ri)]
+            cos_vals.append(float(np.mean(np.diag(sim[:, order]))))
+            for k in ks:
+                k_eff = min(int(k), n_genes)
+                for p in range(k_prog):
+                    sa = set(np.argsort(h_norms[i][p])[-k_eff:].tolist())
+                    sb = set(np.argsort(h_norms[j][order[p]])[-k_eff:].tolist())
+                    j_map[k].append(len(sa & sb) / max(len(sa | sb), 1))
+    out = {"cos_stab": round(float(np.mean(cos_vals)), 4)}
+    for k in ks:
+        out[f"j{k}"] = round(float(np.mean(j_map[k])), 4)
+    return out
+
+
+def run_unified_ora(
+    h_bar: np.ndarray,
+    libs: dict[str, dict[str, set[int]]],
+    top_l: int = 50,
+    q_thresh: float = 0.05,
+    min_or: float = 2.0,
+    overlap_collapse_thresh: float = 0.50,
+) -> dict:
+    """Pooled-family fixed-denominator BH-FDR ORA with OR >= 2.0 & Enrichment-Map redundancy collapse.
+
+    Statistical guardrails:
+      1. Fixed background universe = all G=2,000 modeled HVGs (Wijesooriya et al. 2022).
+      2. Single pooled multiple-testing family across all K programs and all three libraries
+         (M_total = K * sum_d |DB_d|), preventing cross-library multiplicity inflation.
+      3. Effect-size filter (Odds Ratio >= min_or, default 2.0) + overlap >= 2.
+      4. Greedy GO-DAG / cross-DB redundancy collapse via Szymkiewicz-Simpson overlap >= 0.50
+         (Merico et al. 2010), yielding independent non-redundant functional themes (ora_theme_uniq).
+      5. Program coverage fraction (ora_prog_cov): fraction of K programs with >= 1 significant
+         effect-size-passing enriched pathway.
+    """
+    k_prog, n_bg = h_bar.shape
+    p_mat = np.zeros((k_prog, n_bg), dtype=np.int32)
+    for p_idx in range(k_prog):
+        p_mat[p_idx, np.argsort(h_bar[p_idx])[-top_l:]] = 1
+    p_sp = sparse.csr_matrix(p_mat)
+
+    all_keys: list[tuple[str, str]] = []
+    all_sets: list[set[int]] = []
+    indptr, indices, sizes_list = [0], [], []
+    for db, terms in libs.items():
+        for tn, tset in terms.items():
+            all_keys.append((db, tn))
+            all_sets.append(tset)
+            sizes_list.append(len(tset))
+            indices.extend(tset)
+            indptr.append(len(indices))
+
+    n_terms_total = len(all_keys)
+    if n_terms_total == 0:
+        return {"ora_theme_uniq": 0, "ora_prog_cov": 0.0, "ora_or_uniq": 0}
+
+    sizes = np.asarray(sizes_list, dtype=np.int32)
+    t_sp = sparse.csr_matrix(
+        (np.ones(len(indices), dtype=np.int32), np.asarray(indices, dtype=np.int32), np.asarray(indptr, dtype=np.int32)),
+        shape=(n_terms_total, n_bg),
+    )
+    ov_mat = (p_sp @ t_sp.T).toarray()
+    p_hits, t_hits = np.where(ov_mat >= 2)
+    if not len(p_hits):
+        return {"ora_theme_uniq": 0, "ora_prog_cov": 0.0, "ora_or_uniq": 0}
+
+    ovs = ov_mat[p_hits, t_hits].astype(np.int32)
+    t_sz = sizes[t_hits]
+    pvals = hypergeom.sf(ovs - 1, n_bg, t_sz, top_l)
+
+    m_total = k_prog * n_terms_total
+    full_p = np.ones(m_total, dtype=np.float64)
+    full_p[: len(pvals)] = pvals
+    qvals = multipletests(full_p, method="fdr_bh")[1][: len(pvals)]
+
+    a = ovs.astype(np.float64)
+    b = float(top_l) - a
+    c = t_sz.astype(np.float64) - a
+    d = float(n_bg) - a - b - c
+    denom = b * c
+    ors = np.where(denom > 0.0, (a * np.maximum(d, 0.0)) / np.maximum(denom, 1e-12), np.inf)
+
+    keep = np.where((qvals < q_thresh) & (ors >= min_or))[0]
+    if not len(keep):
+        return {"ora_theme_uniq": 0, "ora_prog_cov": 0.0, "ora_or_uniq": 0}
+
+    enriched_progs = {int(p_hits[idx]) for idx in keep}
+    best_by_term: dict[int, float] = {}
+    for idx in keep:
+        ti = int(t_hits[idx])
+        qv = float(qvals[idx])
+        if ti not in best_by_term or qv < best_by_term[ti]:
+            best_by_term[ti] = qv
+
+    ordered_ti = sorted(best_by_term.keys(), key=lambda ti: (best_by_term[ti], all_keys[ti][0], all_keys[ti][1]))
+    rep_sets: list[set[int]] = []
+    for ti in ordered_ti:
+        gset = all_sets[ti]
+        if not any(len(gset & rset) / float(min(len(gset), len(rset))) >= overlap_collapse_thresh for rset in rep_sets):
+            rep_sets.append(gset)
+
+    return {
+        "ora_theme_uniq": len(rep_sets),
+        "ora_prog_cov": round(len(enriched_progs) / float(max(k_prog, 1)), 4),
+        "ora_or_uniq": len({all_keys[ti][1] for ti in best_by_term}),
+    }

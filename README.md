@@ -30,17 +30,18 @@ scManifold-NMF/
 │   ├── run_stats_and_donor_audit.py  # E7-E8: 5-seed extension, 8-donor CV, and 5-seed rank-K guide
 │   ├── run_isolation_and_fairness_p0.py # P0: 4-way basal, NN-AE/MLP-AE/Ind. GNMF, 5-seed Pareto, subspace & HVG
 │   ├── run_external_bio_validation.py   # P1: Szabo2019, Haber2017, and Pancreas E12.5-E15.5 validations
+│   ├── run_v21_eval_audit.py            # v2.1 unified 5-seed HVG/Trust/pooled-ORA/J20-50-100/stratified-CI/marker-Tau audit
 │   ├── run_ablations_audits.py / run_reviewer_audits.py / run_deep_fairness_audits.py / run_skill_driven_audits.py
 │   ├── run_case_studies.py / export_viz_cache.py # Biological case studies & UMAP/H visualization cache
-│   └── summarize_results.py     # Renders results/SUMMARY_TABLES.md (Unified Tables 1-23)
+│   └── summarize_results.py     # Renders docs/05_全量实验结果汇总.md (Unified Tables 1-23)
 ├── tests/
 │   └── test_invariants.py       # Unit tests for MM descent, KKT convergence, O(eps) bound, vMF-KL, soft-ortho H, b*, AnnData
 ├── data/                        # Local dataset caches (only README.md tracked in Git)
 │   ├── README.md                # Dataset provenance, split protocols, and pathway libraries
 │   └── paul15 / pancreas / bonemarrow / kang2018_donor_strict / pbmc68k / szabo2019_tcell / haber2017_salmhelm / pancreas_e12_e15 / priors
-├── results/                     # Benchmark CSV outputs and unified summary
-│   ├── SUMMARY_TABLES.md        # All 23 unified summary tables (Tables 1-23)
-│   ├── *.csv                    # 5-seed benchmarks, 10-seed ablations, E1-E8, P0 isolation, and P1 external cohorts
+├── results/                     # Machine-readable benchmark CSV / JSON / NPZ outputs only
+│   ├── v21_*.csv                # Unified 5-seed real/synth/bio/marker/e12 & 10-seed ablation pooled-ORA CSVs
+│   ├── *.csv                    # E1-E8 mechanism/donor audits, P0 isolation, and P1 external cohorts
 │   └── case_studies/            # Program marker tables, CollecTRI TFs, and UMAP/H viz cache (.npz)
 ├── figures/                     # Publication-grade 178 mm vector figures (.py / .pdf / .png)
 │   ├── Fig1–Fig4_*              # Main figures (overview, OOS UMAPs, block-diagonal H & b*, bio waves)
@@ -51,7 +52,7 @@ scManifold-NMF/
 │   ├── ISMB2027_paper_core.md   # Synchronized Chinese Markdown manuscript core
 │   ├── frontier_nmf.md          # Related-work comparison notes
 │   └── source_manifest.json / consistency_manifest.json
-├── docs/                        # Chinese technical notes (01 data/metrics, 02 math/proofs, 03 baselines/audits)
+├── docs/                        # Chinese technical docs (01 data/splits, 02 math, 03 baselines, 04 metrics/lit, 05 tables 1-23)
 ├── 核心叙事.md                   # Concise Chinese thesis outline and key result summary
 └── pyproject.toml / LICENSE
 ```
@@ -95,29 +96,31 @@ adata_query = transform_anndata(model, adata_query)
 markers = get_program_markers(adata_train, n_genes=15)
 ```
 
-## Benchmark Summary (5 Seeds, 4-Fold 8-Donor CV & 3 External GEO Cohorts)
+## Benchmark Summary (Uniform 5 Seeds, 4-Fold 8-Donor CV & 3 External GEO Cohorts)
 
-Full tables across all 23 unified table groups (Tables 1–23) are compiled in [SUMMARY\_TABLES.md](results/SUMMARY_TABLES.md). Because `scManifold-NMF` optimizes mini-batch spherical cosine similarity directly in the 2,000-HVG space, full-HVG and cosine-PCA geodesic correlations benefit from objective-metric alignment; independent biological tasks (real embryonic days, mouse-batch infection, cross-donor perturbation decoupling, and marker/regulon specificity) provide stronger validation.
+Full tables across all 23 unified table groups (Tables 1–23) are compiled in [05\_全量实验结果汇总.md](docs/05_全量实验结果汇总.md), with formal metric definitions and primary literature traceability in [04\_双轴评估指标体系与文献溯源.md](docs/04_双轴评估指标体系与文献溯源.md). All columns below are uniform 5-seed means (seeds `42–46`; ORA themes use pooled fixed-denominator BH-FDR across GO-BP, Reactome, and Hallmark with `OR >= 2.0` and Enrichment Map overlap collapse `>= 0.50`). Because `scManifold-NMF` optimizes mini-batch spherical cosine similarity directly in the 2,000-HVG space, full-HVG and cosine-PCA geodesic correlations benefit from objective-metric alignment; independent biological tasks (real embryonic days, mouse-batch infection, cross-donor perturbation decoupling, and continuous marker/regulon specificity) provide stronger validation.
 
-| Scope | Method (Protocol) | `hvg_geo` (Zero-PCA, 5s) ↑ | `knn_pres` ↑ | `geodesic_r` ↑ | `offdiag_cos` ↓ | `ora_theme` ↑ | `cos_stab` ↑ |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **3 Trajectories** | **scManifold-NMF** | 0.784 | 0.497 | **0.825** | 0.093 | 31.3 | **0.997** |
-| *(paul15, pancreas,* | cNMF *(Physical / Native)* | 0.673 | 0.378 | 0.719 | 0.355 / 0.290 | 16.7 / 28.7 | 0.972 |
-| *bonemarrow)* | scHPF *(Physical / Native)* | 0.683 | 0.364 | 0.728 | 0.327 / 0.218 | 21.3 / 19.7 | 0.841 |
-| | scPNMF *(Euclidean core)* | 0.756 | 0.415 | 0.807 | **0.040** | 29.3 | 0.994 |
-| | GNMF *(Matched graph)* | 0.688 | 0.483 | 0.726 | 0.166 | **33.7** | 0.977 |
-| | NMF-CD | 0.704 | **0.524** | 0.745 | 0.491 | 32.3 | 0.976 |
-| | LDVAE *(Native / Spherical)* | 0.667 / **0.789** | 0.507 / **0.542** | 0.725 / **0.836** | 0.331 | 19.0 | 0.583 |
-| *(Reference)* | PCA *(Native / Spherical)* | *0.758 / 0.850* | *0.639 / 0.705* | *0.820 / 0.882* | *0.316* | *—* | *0.999* |
-| **All 5 Real** | **scManifold-NMF** | — | 0.422 | **0.798** | 0.073 | **40.8** | 0.949 |
-| *(+ kang\_donor,* | cNMF *(Native h\_sc)* | — | 0.287 | 0.669 | 0.230 | 37.6 | **0.983** |
-| *pbmc68k)* | GNMF / NMF-CD | — | 0.411 / **0.440** | 0.729 / 0.744 | 0.133 / 0.365 | 40.0 / **40.8** | 0.941 / 0.950 |
-| | LDVAE *(Native)* | — | 0.399 | 0.637 | 0.350 | 21.8 | 0.617 |
+| Scope | Method (Protocol) | `hvg_geo` (Zero-PCA) ↑ | `hvg_trust` ↑ | `knn_pres` ↑ | `geodesic_r` ↑ | `offdiag_cos` ↓ | `ora_theme` (`cov`) ↑ | `5s J50 / cos` ↑ |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **3 Trajectories** | **scManifold-NMF** | 0.784 | 0.940 | 0.497 | 0.825 | 0.093 | 29.7 (90.2%) | 0.942 / 0.990 |
+| *(paul15, pancreas,* | cNMF *(Physical / Native)* | 0.673 | 0.922 | 0.378 | 0.719 | 0.355 / 0.290 | 15.9 (91.7%) / 28.9 | 0.954 / 0.981 |
+| *bonemarrow)* | scHPF *(Physical / Native)* | 0.683 | 0.921 | 0.361 | 0.728 | 0.323 / 0.211 | 20.4 (93.2%) / 19.1 | 0.655 / 0.866 |
+| | scPNMF *(Euclidean core)* | 0.756 | 0.928 | 0.415 | 0.807 | **0.040** | 27.1 (85.6%) | 0.954 / **0.993** |
+| | GNMF *(Matched graph)* | 0.688 | 0.937 | 0.483 | 0.726 | 0.166 | 31.1 (94.5%) | **0.956** / 0.986 |
+| | NMF-CD | 0.704 | 0.942 | 0.524 | 0.745 | 0.491 | **34.1 (97.2%)** | 0.906 / 0.981 |
+| | LDVAE *(Native / Spherical)* | 0.667 / **0.789** | 0.942 / **0.949** | 0.507 / **0.538** | 0.725 / **0.833** | 0.331 | 17.1 (69.9%) | 0.167 / 0.587 |
+| *(Reference)* | PCA *(Native / Spherical)* | *0.758 / 0.850* | *0.949 / 0.959* | *0.639 / 0.706* | *0.820 / 0.882* | *0.316* | *—* | *0.972 / 0.998* |
+| **All 5 Real** | **scManifold-NMF** | **0.761** | 0.939 | 0.422 | **0.798** | 0.073 | 39.2 (93.1%) | 0.871 / 0.947 |
+| *(+ kang\_donor,* | cNMF *(Physical / Native)* | 0.645 | 0.902 | 0.287 | 0.669 | 0.387 / 0.230 | 36.9 (95.0%) / 38.4 | **0.964 / 0.986** |
+| *pbmc68k)* | scPNMF *(Euclidean core)* | 0.734 | 0.930 | 0.367 | 0.779 | **0.030** | 35.6 (83.7%) | 0.871 / 0.945 |
+| | GNMF / NMF-CD | 0.698 / 0.714 | 0.936 / 0.940 | 0.411 / **0.440** | 0.729 / 0.744 | 0.133 / 0.365 | 40.0 / **43.4 (98.3%)** | 0.887 / 0.885 |
+| | LDVAE *(Native / Spherical)* | 0.609 / 0.711 | 0.933 / **0.941** | 0.399 / 0.425 | 0.637 / 0.754 | 0.350 | 20.8 (69.0%) | 0.181 / 0.616 |
 
-Key empirical highlights (Tables 4–23 in `results/SUMMARY_TABLES.md`):
+Key empirical highlights (Tables 1–23 in `docs/05_全量实验结果汇总.md`):
 
-- **External raw-UMI cohorts & 4-fold 8-donor CV**: On **Pancreas E12.5–E15.5** real embryonic days (GSE132188), scManifold-NMF leads all non-negative methods and PCA on embryonic-day regression (`day R^2 = 0.928`, Spearman `0.953`, MAE `0.175`, macro-F1 `0.890`) with low crosstalk (`0.098`; signed LDVAE reaches `day R^2 = 0.940` at `0.352` crosstalk). On **Haber2017** (GSE92332, mouse-batch holdout), scManifold-NMF achieves the highest infection AUC (`0.908`, `salm_auc = 0.951`) and HVG geodesic (`0.794`, `offdiag = 0.088`). On **Szabo2019** (GSE126030, 4 donors × 4 organs T-cell activation), scManifold-NMF attains `act_auc = 0.834`, 3-organ $\eta^2 = 0.046$ (`4.0×` lower than LDVAE `0.184`), `offdiag = 0.080`, and the lowest CollecTRI TF redundancy (`39` TFs, redundancy `1.08`). On **Kang2018** 4-fold leave-two-donors-out CV (8 held-out donors; note within-fold model sharing and cross-fold training overlap make donor-level $p$/$q$ values descriptive fold-aggregated statistics), scManifold-NMF attains the lowest IFN lineage variance $\eta^2 = 0.089 \pm 0.075$ (`AUC = 0.988`) and highest non-negative macro-F1 (`0.769`; signed LDVAE `0.802`).
-- **10-seed ablation necessity & matched controls**: Dropping any component degrades its target dimension—removing vMF-KL drops geodesic by `0.077`, removing Prox-KKT (`T=0`) drops kNN by `0.049` with `30%` HK-Sim collapse and `2.35×` higher Kang8 $\eta^2$, removing proximal anchoring ($\gamma=0$) drops geodesic by `0.038`, removing soft-orthogonality increases crosstalk by `77%`, and removing basal $b^\star$ causes `70%` HK-Sim collapse and raises Kang8 $\eta^2$ to `0.165`.
+- **External raw-UMI cohorts & 4-fold 8-donor CV**: On **Pancreas E12.5–E15.5** real embryonic days (GSE132188), scManifold-NMF leads all non-negative methods on both 15-NN (`day R^2 = 0.928`, stratified 95% CI `[0.920, 0.934]`, Spearman `0.953`, MAE `0.175`, macro-F1 `0.890`) and train-fitted linear RidgeCV probes (`ridge R^2 = 0.855`), with top HVG geodesic (`0.842`, Spearman `0.792`), top non-negative HVG Trustworthiness (`0.978`), and low crosstalk (`0.098`; signed LDVAE reaches `15-NN R^2 = 0.940` / `RidgeCV 0.891` at `0.352` crosstalk). On **Haber2017** (GSE92332, mouse-batch holdout), scManifold-NMF achieves the highest infection AUC (`0.908`, `salm_auc = 0.951`) and HVG geodesic (`0.794`, `offdiag = 0.088`). On **Szabo2019** (GSE126030, 4 donors × 4 organs T-cell activation), scManifold-NMF attains `act_auc = 0.834`, 3-organ $\eta^2 = 0.046$ (`4.0×` lower than LDVAE `0.184`), `offdiag = 0.080`, and the lowest CollecTRI TF redundancy (`39` TFs, redundancy `1.08`). On **Kang2018** 4-fold leave-two-donors-out CV (8 held-out donors; note within-fold model sharing and cross-fold training overlap make donor-level $p$/$q$ values descriptive fold-aggregated statistics), scManifold-NMF attains the lowest IFN lineage variance $\eta^2 = 0.089 \pm 0.075$ (`AUC = 0.988`) and highest non-negative macro-F1 (`0.769`; signed LDVAE `0.802`).
+- **Continuous synthetic & marker specificity**: Across 4 NB synthetic manifolds (5 seeds, zero dead factors across all methods), scManifold-NMF achieves `Cos_mean = 0.948`, `Cos_min = 0.852`, zero-leakage `Subspace R^2 = 0.970`, and the highest strict-threshold recovery rate at $\tau \ge 0.90$ (`90%` vs NMF-CD `75%`, scHPF `55%`, cNMF `50%`). Across 5 seeds on Pancreas canonical markers, scManifold-NMF leads all methods in dominant program share (`0.870`) and Yanai $\tau$ (`0.973`, vs LDVAE `0.471 / 0.842`).
+- **10-seed ablation necessity & matched controls**: Dropping any component degrades its target dimension—removing vMF-KL drops PCA geodesic by `0.077` (`HVG geo` by `0.080`), removing Prox-KKT (`T=0`) drops kNN by `0.049`, pooled ORA themes from `29.5` to `23.7`, high-HK `Cos_min` to `0.667`, and raises Kang8 $\eta^2$ `2.35×`; removing proximal anchoring ($\gamma=0$) drops geodesic by `0.038` and program coverage to `85.0%`; removing soft-orthogonality increases crosstalk by `77%`; and removing basal $b^\star$ drops high-HK `Cos_min` from `0.932` to `0.331` and raises Kang8 $\eta^2$ to `0.165`.
 - **Scope boundaries (Remark 1 & E3–E6)**: The shared basal offset shows `0%` collapse across uniform background up to $\alpha = 50\%$ and heterogeneous contamination up to $\text{CV} \le 0.50$, while degrading under strong cell-specific contamination ($\text{CV} \ge 0.75$ or `10×` lineage skew) or uniformly constant biological activation (Kang2018 stim-only subset).
 
 ## Reproduction Commands
@@ -130,19 +133,15 @@ python benchmarks/build_external_bio_datasets.py
 # 1. Run unit tests (MM descent, KKT convergence, O(eps) bound, vMF-KL, soft-ortho H, b*, AnnData)
 python tests/test_invariants.py
 
-# 2. Run core benchmarks, ablations (E1-E8), P0 isolation, and P1 external validations
+# 2. Run core benchmarks, ablations (E1-E8), P0 isolation, P1 external validations, and v2.1 unified 5-seed audit
 python benchmarks/run_benchmarks.py
 python benchmarks/run_mechanism_audits.py
 python benchmarks/run_rawcount_ambient_audit.py
 python benchmarks/run_stats_and_donor_audit.py
 python benchmarks/run_isolation_and_fairness_p0.py
 python benchmarks/run_external_bio_validation.py
-python benchmarks/run_ablations_audits.py
-python benchmarks/run_reviewer_audits.py
-python benchmarks/run_deep_fairness_audits.py
-python benchmarks/run_skill_driven_audits.py
-python benchmarks/run_case_studies.py
+python benchmarks/run_v21_eval_audit.py --stage all
 
-# 3. Render unified conflict-free summary tables (Tables 1-23)
+# 3. Render unified conflict-free summary tables (docs/05_全量实验结果汇总.md, Tables 1-23)
 python benchmarks/summarize_results.py
 ```
