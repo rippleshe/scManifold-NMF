@@ -1,0 +1,21 @@
+dataset,model,cos_stab,j20,j50,j100
+pancreas,Projective,0.996,0.9538,0.9089,0.9078
+pancreas,Projective without alignment,0.9808,0.8883,0.8857,0.8873
+pancreas,Projective fixed mean,0.9864,0.8348,0.8529,0.8568
+pancreas,Projective fixed mean without alignment,0.9828,0.8763,0.8706,0.8773
+pancreas_e12_e15,Projective,0.9697,0.8697,0.8742,0.8613
+pancreas_e12_e15,Projective without alignment,0.9528,0.7475,0.7644,0.8017
+pancreas_e12_e15,Projective fixed mean,0.8728,0.6806,0.6718,0.682
+pancreas_e12_e15,Projective fixed mean without alignment,0.9522,0.8037,0.8257,0.8444
+bonemarrow,Projective,0.7529,0.4307,0.4299,0.4627
+bonemarrow,Projective without alignment,0.9942,0.9241,0.9116,0.8846
+bonemarrow,Projective fixed mean,0.7371,0.32,0.3801,0.437
+bonemarrow,Projective fixed mean without alignment,0.9949,0.9212,0.9115,0.8959
+paul15,Projective,0.8556,0.5355,0.6004,0.6214
+paul15,Projective without alignment,0.9809,0.8713,0.8775,0.8646
+paul15,Projective fixed mean,0.7903,0.4083,0.449,0.5047
+paul15,Projective fixed mean without alignment,0.9954,0.9366,0.9157,0.8704
+embryoid_body,Projective,0.884,0.6518,0.62,0.5507
+embryoid_body,Projective without alignment,0.9603,0.828,0.8347,0.767
+embryoid_body,Projective fixed mean,0.8801,0.5738,0.5744,0.5581
+embryoid_body,Projective fixed mean without alignment,0.9765,0.8267,0.8487,0.7933

@@ -1,5 +1,24 @@
 # scManifold-NMF
 
+## IEEE J-BHI experiments
+
+The [current comparison](manuscript/ieee_jbhi/README.md) uses seven frozen baseline families and evaluates scManifold-NMF on the same training and test cells. [Figures](figures/jbhi) and [paired ablations](results/jbhi/paired_ablation.csv) use this protocol. The [reproduction guide](benchmarks/jbhi/README.md) gives the data locations, control provenance and commands.
+
+The projective candidate learns one nonnegative program matrix and a nonnegative expression background. Both projection and reconstruction use the same matrix. See [the method](manuscript/ieee_jbhi/projective.md) and [the paired comparison](figures/jbhi/FigS3_projective.pdf).
+
+```python
+from scmanifold_nmf import ProjectiveNMF
+
+model = ProjectiveNMF(n_components=10, seed=42).fit(x_train)
+activity = model.transform(x_test)
+reconstruction = model.inverse_transform(activity)
+```
+
+## Original v2.0 model and earlier evaluation protocol
+
+The following results use the original v2.0 datasets and metrics. Cite the experiment suite alongside each table.
+
+
 Inductive non-negative matrix factorization with mini-batch spherical probability alignment and basal separation for single-cell transcriptomics.
 
 Manifold-preserving single-cell NMF does not require pre-building a global cell kNN graph. By separating the unit-RMS expression matrix $X \in \mathbb{R}_{\ge 0}^{N \times G}$ into a constitutive basal offset and a spherical foreground program direction, `scManifold-NMF` v2.0 combines four core components under two globally fixed regularization weights ($\lambda = 0.15,\;\beta = 0.05$) alongside fixed design parameters ($T = 4,\;\gamma = 0.25,\;\tau = 20,\;B = 1024$, and unsupervised rank $K$), without pre-built kNN graphs, warmup schedules, or manual row renormalization:

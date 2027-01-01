@@ -320,6 +320,15 @@ def test_sklearn_api_and_boundary_validation() -> None:
             raised = True
         assert raised, "Expected ValueError on invalid matrix"
 
+    for query in (x_neg, x_neg[:, :-1], np.full_like(x_neg, np.nan)):
+        for matrix in (query, sparse.csr_matrix(query)):
+            with np.testing.assert_raises(ValueError):
+                model.transform(matrix)
+    if torch.cuda.is_available():
+        on_gpu = infer_oos(model._fit_res, x_np[45:], device="cuda")
+        np.testing.assert_allclose(on_gpu["c_bar"], c_dense, atol=1e-4, rtol=1e-4)
+        assert model._fit_res["encoder"].W_enc.device.type == "cpu"
+
     # Tiny matrix boundary
     x_tiny = rng.uniform(0.05, 2.0, size=(18, 12)).astype(np.float32)
     res_tiny = fit_scmanifold_nmf(x_tiny, latent_dim=4, steps=10, seed=31, device="cpu")
@@ -394,7 +403,22 @@ def test_anndata_roundtrip_and_gene_alignment() -> None:
         assert any("raw un-normalized integer counts" in str(wi.message) for wi in w_raw)
 
 
+def test_projective_dictionary():
+    from scmanifold_nmf.projective import ProjectiveNMF
+
+    x = np.random.default_rng(42).uniform(0, 2, (48, 24)).astype(np.float32)
+    model = ProjectiveNMF(n_components=4, steps=8, batch_size=16, device="cpu").fit(x[:36])
+    h = model.components_
+    assert np.all(h >= 0) and np.all(model.basal_offset_ >= 0)
+    np.testing.assert_allclose(np.linalg.norm(h, axis=1), 1, atol=1e-6)
+    c = model.transform(x[36:])
+    np.testing.assert_allclose(model.transform(x[36:38]), c[:2], atol=1e-6)
+    np.testing.assert_allclose(model.transform(sparse.csr_matrix(x[36:])), c, atol=1e-6)
+    np.testing.assert_allclose(model.inverse_transform(c), c @ h + model.basal_offset_)
+
+
 if __name__ == "__main__":
+    test_projective_dictionary()
     test_prox_kkt_monotone_descent()
     test_clamped_prox_kkt_error_bound()
     test_basal_envelope_and_exact_monotone_blocks()

@@ -1,3 +1,9 @@
+## IEEE J-BHI
+
+[Current figures](jbhi) use the [paired evaluation](../benchmarks/jbhi/README.md). SCM denotes the full v2.0 model. The tied-dictionary comparison is in [Fig. S3](jbhi/FigS3_projective.pdf).
+
+## Earlier figure set
+
 # Publication Figures (*Bioinformatics*, 178 mm Double-Column)
 
 The four main figures (`Fig1`–`Fig4`) and five supplementary figures (`FigS1`–`FigS5`) are generated at 178 mm double-column width (`Times New Roman`, $\ge 8\text{ pt}$, vector PDF and 600 dpi PNG). Main figures focus on structural visualizations that tables cannot convey—computational architecture, out-of-sample cell manifolds ($C$), block-diagonal gene-program dictionaries ($H$ and $b^\star$), and continuous program activity waves—while quantitative benchmarks, 8-donor cross-validation, and mechanistic ablations are reported in Main Tables 1–3 and Supplementary Tables S1–S13.

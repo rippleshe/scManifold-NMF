@@ -326,8 +326,13 @@ def infer_oos(fit_res: dict, x_test: np.ndarray | sparse.spmatrix, device: str |
     """Out-of-sample inductive forward projection on GPU or CPU."""
     enc: ProxKKTEncoder = fit_res["encoder"]
     dev = torch.device(device) if device is not None else fit_res["device"]
+    if dev != enc.W_enc.device and not (dev.type == "cuda" and dev.index is None and enc.W_enc.is_cuda):
+        from copy import deepcopy
+        enc = deepcopy(enc).to(dev)
     enc.eval()
     x_te = as_nonneg_dense_f32(x_test)
+    if x_te.shape[1] != enc.W_enc.shape[0]:
+        raise ValueError("Query gene count must match the fitted dictionary.")
     xt = torch.as_tensor(x_te, dtype=torch.float32, device=dev)
     if dev.type == "cuda":
         torch.cuda.synchronize(dev)
@@ -345,6 +350,12 @@ def infer_oos(fit_res: dict, x_test: np.ndarray | sparse.spmatrix, device: str |
 def infer_sparse_csr_cpu(fit_res: dict, x_csr: sparse.csr_matrix, n_repeats: int = 1) -> dict:
     """Single-pass sparse CSR CPU inductive projection."""
     enc: ProxKKTEncoder = fit_res["encoder"]
+    if x_csr.shape[1] != enc.W_enc.shape[0]:
+        raise ValueError("Query gene count must match the fitted dictionary.")
+    if not np.isfinite(x_csr.data).all() or np.any(x_csr.data < -1e-6):
+        raise ValueError("Sparse expression must be finite and non-negative.")
+    if np.any(x_csr.data < 0):
+        x_csr = x_csr.maximum(0)
     w_np = enc.W_enc.detach().cpu().numpy().astype(np.float32)
     h_np = enc.H_raw.detach().cpu().numpy().astype(np.float32)
     b_np = enc.b_basal.detach().cpu().numpy().astype(np.float32)
