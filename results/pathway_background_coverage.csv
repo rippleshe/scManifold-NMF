@@ -1,6 +1,0 @@
-﻿dataset,n_hvg,GO_BP_terms,GO_BP_mapped_genes,GO_BP_cov_frac,Reactome_terms,Reactome_mapped_genes,Reactome_cov_frac,Hallmark_terms,Hallmark_mapped_genes,Hallmark_cov_frac,union_pw_mapped_genes,union_pw_cov_frac,union_pw_unmapped_frac,CollecTRI_regulons,CollecTRI_mapped_genes,CollecTRI_cov_frac
-paul15,2000,764,1394,0.697,495,1164,0.582,49,781,0.3905,1573,0.7865,0.2135,243,844,0.422
-pancreas,2000,753,1342,0.671,379,1078,0.539,50,780,0.39,1532,0.766,0.234,308,963,0.4815
-bonemarrow,2000,645,1295,0.6475,292,1067,0.5335,46,687,0.3435,1516,0.758,0.242,275,842,0.421
-kang2018_donor,2000,760,1291,0.6455,301,1070,0.535,47,689,0.3445,1500,0.75,0.25,285,845,0.4225
-pbmc68k,2000,620,1117,0.5585,265,944,0.472,46,538,0.269,1343,0.6715,0.3285,242,673,0.3365

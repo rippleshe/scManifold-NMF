@@ -21,6 +21,7 @@ import torch.nn.functional as F
 from scipy import sparse
 from torch import nn
 
+from .manifold import spherical_vmf_kl
 from .init import EPS_H, EPS_PARAM, as_nonneg_dense_f32, nndsvd_a_init
 
 
@@ -54,18 +55,6 @@ def compute_relative_cv(x_tr: np.ndarray) -> np.ndarray:
     cv = x_std / np.maximum(x_mean, 1e-6)
     med = max(float(np.median(cv)), 1e-4)
     return (cv / med).astype(np.float32)
-
-
-def spherical_vmf_kl(ub: torch.Tensor, xub: torch.Tensor, tau: float, diag_mask: torch.Tensor) -> torch.Tensor:
-    """Mini-batch spherical von Mises-Fisher KL divergence (dense batch similarity, no global kNN)."""
-    gx = xub @ xub.T
-    gu = ub @ ub.T
-    lx = (-tau * (1.0 - gx).clamp_min(0.0)).masked_fill(diag_mask, -1e9)
-    lu = (-tau * (1.0 - gu).clamp_min(0.0)).masked_fill(diag_mask, -1e9)
-    p = F.softmax(lx, dim=1).detach()
-    log_p = F.log_softmax(lx, dim=1).detach()
-    log_q = F.log_softmax(lu, dim=1)
-    return (p * (log_p - log_q)).sum(dim=1).mean()
 
 
 class ProxKKTEncoder(nn.Module):

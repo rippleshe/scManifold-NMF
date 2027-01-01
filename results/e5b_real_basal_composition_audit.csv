@@ -1,5 +1,0 @@
-﻿dataset,top50_b_hk_or_oxphos_cnt,top50_b_ectopic_ambient_cnt,top50_b_other_broad_bio_cnt,top50_b_median_r_disp,top50_b_median_absorb_ratio,top50_other_fg_dyn_r2_median,top50_all_fg_dyn_r2_median,top_other_broad_examples
-paul15,12,0,38,0.377,0.0334,0.2211,0.2089,"Mpo(r=0.17,b/x=0.52); Calr(r=0.15,b/x=0.48); P4hb(r=0.22,b/x=0.27); Prtn3(r=0.28,b/x=0.19); Tmem14c(r=0.30,b/x=0.12); Fam132a(r=0.47,b/x=0.12); Ctsg(r=0.36,b/x=0.07); Cct7(r=0.20,b/x=0.06)"
-pancreas,11,4,35,0.1198,0.4569,0.2543,0.279,"Ybx1(r=0.05,b/x=0.88); Npm1(r=0.06,b/x=0.68); Slc25a5(r=0.07,b/x=0.65); Krt8(r=0.08,b/x=0.59); Sec61b(r=0.07,b/x=0.63); H2afv(r=0.12,b/x=0.60); Ran(r=0.10,b/x=0.53); Hspe1(r=0.11,b/x=0.49)"
-bonemarrow,11,0,39,0.2086,0.1111,0.211,0.1953,"CHCHD2(r=0.06,b/x=0.70); HIST1H4C(r=0.12,b/x=0.38); NUCKS1(r=0.13,b/x=0.47); H2AFV(r=0.13,b/x=0.46); TCEB2(r=0.11,b/x=0.39); HNRNPA2B1(r=0.09,b/x=0.33); DEK(r=0.14,b/x=0.32); SERBP1(r=0.10,b/x=0.24)"
-kang2018_donor,3,0,47,0.148,0.0513,0.138,0.1382,"ISG20(r=0.07,b/x=0.22); CD74(r=0.08,b/x=0.25); JUNB(r=0.10,b/x=0.19); IFITM2(r=0.12,b/x=0.14); ANXA5(r=0.12,b/x=0.15); BIRC3(r=0.14,b/x=0.16); GLRX(r=0.16,b/x=0.23); PSAP(r=0.12,b/x=0.15)"

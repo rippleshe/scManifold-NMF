@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 OUT = Path(__file__).resolve().parent
-RES_DIR = OUT.parents[1] / "results" / "jbhi"
+RES_DIR = OUT.parents[1] / "results" / "study"
 DIST_CACHE = RES_DIR / "viz_cache" / "fig3_real_dist_cache.npz"
 PCA_CACHE = RES_DIR / "viz_cache" / "fig3_real_pca_cache.npz"
 REAL5_CSV = RES_DIR / "real5_full_5s.csv"
@@ -62,7 +62,7 @@ def main() -> None:
         ("scPNMF", "scPNMF", "#D97706", "--", 1.15, 4),
         ("GNMF", "GNMF", "#0F766E", "-.", 1.15, 4),
         ("NMF-CD", "NMF-CD", "#475569", ":", 1.35, 3),
-        ("cNMF", "cNMF", "#DC2626", "--", 1.15, 3),
+        ("scCavNMF", "scCavNMF", "#DC2626", "--", 1.15, 3),
     ]
     axes_top = []
     for ci, (ttl, dsn) in enumerate(ds_specs):
@@ -105,7 +105,7 @@ def main() -> None:
         r"(e) Pancreas E15.5 Unseen Cells (2D PCA of Unit-Sphere $\tilde{C}$)",
         ha="left", va="center", fontsize=8.2, fontweight="bold", color="#0F172A",
     )
-    mid_methods = ("scManifold-NMF", "GNMF", "scPNMF", "cNMF", "NMF-CD")
+    mid_methods = ("scManifold-NMF", "GNMF", "scPNMF", "scCavNMF", "NMF-CD")
     tv_p = pca_d["pancreas__t_te"].astype(np.float32)
     sc_last = None
     for ci, mname in enumerate(mid_methods):
@@ -139,9 +139,9 @@ def main() -> None:
         "scPNMF": "#E9A93B",
         "GNMF": "#0F766E",
         "NMF-CD": "#64748B",
-        "cNMF": "#B91C1C",
+        "scCavNMF": "#B91C1C",
     }
-    f_methods = ("scManifold-NMF", "scPNMF", "GNMF", "NMF-CD", "cNMF")
+    f_methods = ("scManifold-NMF", "scPNMF", "GNMF", "NMF-CD", "scCavNMF")
 
     # (f) Geodesic DEMaP (with genuine 5-seed SD error bars)
     ax_f = fig.add_subplot(gs_bot[0, 0])
@@ -175,15 +175,15 @@ def main() -> None:
     ax_f.grid(True, axis="y", ls="--", lw=0.5, color="#CBD5E1", alpha=0.8)
     ax_f.set_axisbelow(True)
 
-    # Local neighborhoods on the same held-out cells
+    # Four cohorts with cell-type labels.
     ax_g = fig.add_subplot(gs_bot[0, 1])
-    g_tasks = f_cohorts
+    g_tasks = [f_cohorts[0], ("paul15", "Paul15"), *f_cohorts[2:]]
     xg = np.arange(len(g_tasks), dtype=float)
     wg = 0.155
     for mi, mn in enumerate(f_methods):
         vals, errs = [], []
         for dk, _ in g_tasks:
-            sub = real_df[(real_df["dataset"] == dk) & (real_df["model"] == mn)]["knn_15"]
+            sub = real_df[(real_df["dataset"] == dk) & (real_df["model"] == mn)]["rare_recall"]
             vals.append(float(sub.mean()))
             errs.append(float(sub.std()))
         pos = xg + (mi - (len(f_methods) - 1) / 2.0) * wg
@@ -195,10 +195,10 @@ def main() -> None:
     ax_g.set_xticks(xg)
     ax_g.set_xticklabels([lbl for _, lbl in g_tasks])
     ax_g.set_xlim(-0.56, 3.56)
-    ax_g.set_ylim(0, 0.6)
-    ax_g.set_yticks([0, 0.2, 0.4, 0.6])
+    ax_g.set_ylim(0, 1.04)
+    ax_g.set_yticks([0, .25, .50, .75, 1.00])
     ax_g.tick_params(axis="y", labelsize=7)
-    ax_g.set_title("(g) 15-NN Preservation", loc="left", fontweight="bold", pad=4.5)
+    ax_g.set_title("(g) Rare Cell Type Recall", loc="left", fontweight="bold", pad=4.5)
     ax_g.grid(True, axis="y", ls="--", lw=0.5, color="#CBD5E1", alpha=0.8)
     ax_g.set_axisbelow(True)
 

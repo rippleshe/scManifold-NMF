@@ -1,0 +1,3 @@
+
+# Byte-exact paired controls.
+results/frozen/** -text whitespace=cr-at-eol

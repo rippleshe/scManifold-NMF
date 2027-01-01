@@ -1,21 +1,11 @@
-## IEEE J-BHI
+# Figure index
 
-[Current figures](jbhi) use the [paired evaluation](../benchmarks/jbhi/README.md). SCM denotes the full v2.0 model. The tied-dictionary comparison is in [Fig. S3](jbhi/FigS3_projective.pdf).
+Each figure has a Matplotlib script, a vector PDF and a 300 dpi PNG in [jbhi](jbhi). The [reproduction guide](../benchmarks/jbhi/README.md) lists the commands and the [supplement](../manuscript/ieee_jbhi/supplement.pdf) defines the score conventions.
 
-## Earlier figure set
-
-# Publication Figures (*Bioinformatics*, 178 mm Double-Column)
-
-The four main figures (`Fig1`–`Fig4`) and five supplementary figures (`FigS1`–`FigS5`) are generated at 178 mm double-column width (`Times New Roman`, $\ge 8\text{ pt}$, vector PDF and 600 dpi PNG). Main figures focus on structural visualizations that tables cannot convey—computational architecture, out-of-sample cell manifolds ($C$), block-diagonal gene-program dictionaries ($H$ and $b^\star$), and continuous program activity waves—while quantitative benchmarks, 8-donor cross-validation, and mechanistic ablations are reported in Main Tables 1–3 and Supplementary Tables S1–S13.
-
-| Figure | Files | Summary |
-| :--- | :--- | :--- |
-| **Fig. 1** | [Fig1\_method\_overview.svg](Fig1_method_overview.svg) / [.pdf](Fig1_method_overview.pdf) ([.py](Fig1_method_overview.py)) | `scManifold-NMF v2.0` inductive architecture schematic: (a) additive foreground + basal factorization and out-of-sample inference without global kNN graphs, (b) mini-batch spherical vMF-KL probability alignment and dispersion-weighted auxiliary closed-form basal separation, and (c) 4-step Prox-KKT inductive coding and unified alternating loop with soft-orthogonal $H$. |
-| **Fig. 2** | [Fig2\_manifold\_umap\_comparison.pdf](Fig2_manifold_umap_comparison.pdf) ([.py](Fig2_manifold_umap_comparison.py)) | Out-of-sample cell manifold ($C$) UMAP comparison across five representative methods (scManifold-NMF, GNMF, scPNMF, cNMF, LDVAE) on Pancreas E15.5 developmental stages, BoneMarrow CD34+ Palantir pseudotime, and Kang2018 unseen donors. |
-| **Fig. 3** | [Fig3\_program\_dictionary\_H.pdf](Fig3_program_dictionary_H.pdf) ([.py](Fig3_program_dictionary_H.py)) | Block-diagonal gene-program dictionary ($\hat{H}$), exact closed-form basal offset ($b^\star$), and orthogonality ($|\hat{H}\hat{H}^\top|$): (a) Pancreas E15.5 $\hat{H}$ and basal strip (25.0× diagonal contrast), (b) self-sorted baseline contrast (cNMF, NMF-CD, LDVAE), (c) Kang2018 $\hat{H}$ and basal strip (46.6× contrast), and (d) Kang2018 $12\times 12$ program cosine matrices. |
-| **Fig. 4** | [Fig4\_biological\_case\_studies.pdf](Fig4_biological_case_studies.pdf) ([.py](Fig4_biological_case_studies.py)) | Continuous gene-program waves mapped onto the learned OOS manifold $C$ and stage/condition decoupling matrices for Pancreas E15.5 (cell cycle and endocrinogenesis) and Kang2018 unseen donors (pan-lineage IFN vs invariant immune lineages). |
-| **Fig. S1** | [FigS1\_sensitivity\_and\_fairness.pdf](FigS1_sensitivity_and_fairness.pdf) ([.py](FigS1_sensitivity_and_fairness.py)) | Regularization-weight sensitivity ($\lambda$ and $\beta$), 5-seed unsupervised rank selection guide across 4 datasets, extra-rank ($K+1$) comparison on HK-Sim, and dual-protocol coordinate comparison. |
-| **Fig. S2** | [FigS2\_fairness\_and\_guardrails.pdf](FigS2_fairness_and_guardrails.pdf) ([.py](FigS2_fairness_and_guardrails.py)) | Fixed design parameter sensitivity ($\tau, \gamma$, batch size, steps, learning rate), mini-batch spherical vMF-KL vs GNMF 40× graph-weight sweep, GO-DAG collapsed vs rank-free MWU biological themes, and un-normalized Euclidean PCA-30 comparison. |
-| **Fig. S3** | [FigS3\_full\_manifold\_gallery.pdf](FigS3_full_manifold_gallery.pdf) ([.py](FigS3_full_manifold_gallery.py)) | Remaining baseline OOS UMAP embeddings (scHPF, NMF-CD, PCA) alongside scManifold-NMF across all three datasets, completing the full eight-method visual comparison. |
-| **Fig. S4** | [FigS4\_mechanism\_and\_boundaries.pdf](FigS4_mechanism_and_boundaries.pdf) ([.py](FigS4_mechanism_and_boundaries.py)) | Basal mechanism stress tests and empirical applicability boundaries (E3 background strength sweep, E4 heterogeneous contamination & lineage-skew boundary, E5c Kang2018 dynamic vs constant IFN boundary, and E6a raw-UMI ambient soup spike-in). |
-| **Fig. S5** | [FigS5\_pareto\_and\_isolation.pdf](FigS5_pareto_and_isolation.pdf) ([.py](FigS5_pareto_and_isolation.py)) | 5-seed Pareto trade-off frontier ($\beta, \gamma, T$), 4-way basal necessity isolation, matched-capacity inductive encoder controls (NN-AE, MLP-AE, Unrolled-NMF, Inductive GNMF), and three external raw-UMI biological validations (Pancreas E12.5–E15.5, Haber2017, Szabo2019). |
+| Question | Figure |
+|---|---|
+| Do unseen cells retain the four synthetic trajectories? | [1](jbhi/Fig1_synthetic_manifolds.pdf) and [S1](jbhi/FigS1_noise_gradient.pdf) |
+| What happens across a missing stage? | [2](jbhi/Fig2_gap_generalization.pdf), [S2](jbhi/FigS2_three_regime_holdout.pdf) and [S6](jbhi/FigS6_stage_transfer.pdf) |
+| Which cells benefit from geometry alignment? | [3](jbhi/Fig3_real_manifolds.pdf) and [S5](jbhi/FigS5_model_ablations.pdf) |
+| What do the expression dictionaries recover? | [4](jbhi/Fig4_dictionary_H.pdf), [S3](jbhi/FigS3_program_recovery.pdf) and [S4](jbhi/FigS4_gap_dictionary_H.pdf) |
+| Does transfer to a new person preserve rare types? | [5](jbhi/Fig5_donor_transfer.pdf) |

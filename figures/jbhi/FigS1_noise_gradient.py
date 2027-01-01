@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 OUT = Path(__file__).resolve().parent
-RES_DIR = OUT.parents[1] / "results" / "jbhi"
+RES_DIR = OUT.parents[1] / "results" / "study"
 CACHE_NPZ = RES_DIR / "viz_cache" / "fig1_synth_mds_cache.npz"
 METRICS_CSV = RES_DIR / "sim4_clean_and_noise_5s.csv"
 COL_2 = 15.0 / 2.54
@@ -70,7 +70,7 @@ def main() -> None:
     mod_5s = df[df["noise"] == "L1_ModNB"].groupby(["dataset", "model"])["demap"].mean()
 
     datasets = ("sim_trifurcation", "sim_hier_tree", "sim_cycle_exit", "sim_swiss_roll")
-    cols = ("GT", "scManifold-NMF", "cNMF", "scPNMF", "GNMF", "NMF-CD")
+    cols = ("GT", "scManifold-NMF", "scCavNMF", "scPNMF", "GNMF", "NMF-CD")
     row_labels = {
         "sim_trifurcation": "Trifurcation\n(Moderate NB)",
         "sim_hier_tree": "Hierarchical Tree\n(Moderate NB)",

@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 OUT = Path(__file__).resolve().parent
-RES_DIR = OUT.parents[1] / "results" / "jbhi"
+RES_DIR = OUT.parents[1] / "results" / "study"
 SYN_CACHE = RES_DIR / "viz_cache" / "fig2_sandwich_gap_cache.npz"
 HOLD_CSV = RES_DIR / "holdout_3regimes_5s.csv"
 COL_2 = 15.0 / 2.54
@@ -70,7 +70,7 @@ def main() -> None:
     df = pd.read_csv(HOLD_CSV)
     m_mean = df.groupby(["dataset", "regime", "model"]).mean(numeric_only=True)
 
-    vis_methods = ("scManifold-NMF", "cNMF", "scPNMF", "GNMF", "NMF-CD")
+    vis_methods = ("scManifold-NMF", "scCavNMF", "scPNMF", "GNMF", "NMF-CD")
     cols = ("GT",) + vis_methods
 
     fig = plt.figure(figsize=(COL_2, 9.0 / 2.54), dpi=300, facecolor="white")

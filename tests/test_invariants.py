@@ -403,22 +403,31 @@ def test_anndata_roundtrip_and_gene_alignment() -> None:
         assert any("raw un-normalized integer counts" in str(wi.message) for wi in w_raw)
 
 
-def test_projective_dictionary():
-    from scmanifold_nmf.projective import ProjectiveNMF
+def test_manifold_barycenters() -> None:
+    from scmanifold_nmf import ManifoldNMF
 
-    x = np.random.default_rng(42).uniform(0, 2, (48, 24)).astype(np.float32)
-    model = ProjectiveNMF(n_components=4, steps=8, batch_size=16, device="cpu").fit(x[:36])
-    h = model.components_
-    assert np.all(h >= 0) and np.all(model.basal_offset_ >= 0)
-    np.testing.assert_allclose(np.linalg.norm(h, axis=1), 1, atol=1e-6)
-    c = model.transform(x[36:])
-    np.testing.assert_allclose(model.transform(x[36:38]), c[:2], atol=1e-6)
-    np.testing.assert_allclose(model.transform(sparse.csr_matrix(x[36:])), c, atol=1e-6)
-    np.testing.assert_allclose(model.inverse_transform(c), c @ h + model.basal_offset_)
+    x = np.random.default_rng(23).uniform(0, 3, (64, 35)).astype("float32")
+    model = ManifoldNMF(4, steps=12, batch_size=16, device="cpu").fit(x[:50])
+    c = model.transform(x[:50])
+    np.testing.assert_allclose(c.sum(1), 1, atol=1e-6)
+    expected = (c.T @ x[:50]) / c.sum(0)[:, None]
+    np.testing.assert_allclose(model.components_, expected, rtol=1e-5)
+    smooth = (c / c.sum(0)) @ c.T
+    np.testing.assert_allclose(smooth.sum(1), 1, atol=1e-6)
+    np.testing.assert_allclose(smooth, smooth.T, atol=1e-6)
+    np.testing.assert_allclose(model.inverse_transform(c).mean(0), x[:50].mean(0), atol=1e-6)
+    query = model.transform(x[50:])
+    np.testing.assert_allclose(model.transform(x[50:51]), query[:1], atol=1e-6)
+    np.testing.assert_allclose(model.transform(sparse.csr_matrix(x[50:])), query, atol=1e-6)
+    np.testing.assert_allclose(model.transform(3*x[50:]), query, atol=1e-6)
+    with np.testing.assert_raises(ValueError):
+        model.transform(sparse.csr_matrix(-x[50:]))
+    with np.testing.assert_raises(ValueError):
+        model.transform(x[50:,:-1])
 
 
 if __name__ == "__main__":
-    test_projective_dictionary()
+    test_manifold_barycenters()
     test_prox_kkt_monotone_descent()
     test_clamped_prox_kkt_error_bound()
     test_basal_envelope_and_exact_monotone_blocks()

@@ -6,7 +6,7 @@ from matplotlib.lines import Line2D
 import pandas as pd
 
 OUT = Path(__file__).resolve().parent
-ROOT = OUT.parents[1] / "results" / "jbhi"
+ROOT = OUT.parents[1] / "results" / "study"
 NAME = "holdout_3regimes_5s.csv"
 LABELS = {
     "sim_hier_tree": "Tree",
@@ -17,8 +17,8 @@ LABELS = {
     "embryoid_body": "Embryoid",
 }
 METHODS = {
-    "scManifold-NMF": ("Original", "#475569", "s"),
-    "Projective": ("Tied dictionary", "#1D4ED8", "o"),
+    "scManifold-NMF": ("SCM", "#1D4ED8", "o"),
+    "scCavNMF": ("scCavNMF", "#B91C1C", "s"),
     "scPNMF": ("scPNMF", "#D97706", "^"),
     "PCA": ("PCA", "#0F766E", "D"),
 }
@@ -26,11 +26,7 @@ METHODS = {
 
 def main():
     base = pd.read_csv(ROOT / NAME)
-    tied = pd.read_csv(ROOT / "projective" / NAME)
-    df = pd.concat(
-        [base[base.model.isin(METHODS)], tied[tied.model == "Projective"]],
-        ignore_index=True,
-    )
+    df = base[base.model.isin(METHODS)]
     stats = df.groupby(["dataset", "regime", "model"], sort=False).gap_train_demap.agg(
         ["mean", "std"]
     )

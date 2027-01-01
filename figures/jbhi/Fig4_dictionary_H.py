@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 OUT = Path(__file__).resolve().parent
-RES_DIR = OUT.parents[1] / "results" / "jbhi"
+RES_DIR = OUT.parents[1] / "results" / "study"
 H_CACHE = RES_DIR / "viz_cache" / "fig4_dictionary_H_cache.npz"
 REAL5_CSV = RES_DIR / "real5_full_5s.csv"
 STAB_CSV = RES_DIR / "real5_stability_5s.csv"
@@ -48,6 +48,8 @@ def _cos_mat(h: np.ndarray) -> np.ndarray:
 
 def _cascade_matrix(h: np.ndarray, c_te: np.ndarray, t_te: np.ndarray, genes: np.ndarray, per_prog: int = 5):
     k_prog = h.shape[0]
+    # Full profiles contain common genes. Rank relative excess for every method.
+    h = np.maximum(h - h.mean(axis=0, keepdims=True), 0)
     col_norm = h / np.maximum(h.max(axis=0, keepdims=True), 1e-12)
     order_p = np.argsort((c_te.T @ t_te) / np.maximum(c_te.sum(axis=0), 1e-8))
     h_ord = h[order_p]
@@ -153,7 +155,7 @@ def main() -> None:
     cax_top = fig.add_axes([0.922, 0.495, 0.014, 0.450])
     cb_top = fig.colorbar(im_top, cax=cax_top, orientation="vertical")
     cb_top.set_ticks([0.0, 0.5, 1.0])
-    cb_top.set_label("Normalized Weight", fontsize=8.0, fontweight="bold", labelpad=3.0)
+    cb_top.set_label("Relative Excess", fontsize=8.0, fontweight="bold", labelpad=3.0)
 
     # Bottom-Left & Middle (d-e): Human Embryoid Body Program Crosstalk |cos(H_i, H_j)|
     im_bot = None
@@ -197,10 +199,11 @@ def main() -> None:
 
     # (marker, size, facecolor, edgecolor, lw, zorder, (dx, dy), label, ha, use_arrow)
     m_styles = {
-        "scManifold-NMF": ("*", 115, "#1D4ED8", "#0F172A", 0.55, 5, (2, 12), "SCM", "center", False),
+        "scManifold-NMF": ("*", 115, "#1D4ED8", "#0F172A", 0.55, 5, (1, 9), "SCM", "center", False),
+        "scCavNMF": ("D", 32, "#B91C1C", "#0F172A", .55, 5, (-6, -15), "scCavNMF", "right", True),
         "scPNMF": ("^", 38, "#D97706", "#0F172A", 0.50, 4, (9, -15), "scPNMF", "left", True),
-        "NMF-CD": ("+", 50, "#475569", "#475569", 1.10, 4, (-10, 11), "NMF-CD", "right", True),
-        "GNMF": ("o", 34, "#64748B", "#0F172A", 0.50, 4, (-14, 1), "GNMF", "right", True),
+        "NMF-CD": ("+", 50, "#475569", "#475569", 1.10, 4, (9, 14), "NMF-CD", "left", True),
+        "GNMF": ("o", 34, "#64748B", "#0F172A", 0.50, 4, (-10, 1), "GNMF", "right", True),
         "cNMF": ("s", 34, "#94A3B8", "#0F172A", 0.50, 4, (-6, -14), "cNMF", "right", False),
         "scHPF": ("v", 36, "#94A3B8", "#0F172A", 0.50, 4, (7, -3), "scHPF", "left", False),
         "LDVAE": ("h", 40, "#7C3AED", "#0F172A", 0.50, 4, (7, -3), "LDVAE", "left", False),
@@ -219,18 +222,18 @@ def main() -> None:
         arrow_kw = dict(arrowstyle="-", color="#64748B", lw=0.55, shrinkA=0, shrinkB=2) if use_arr else None
         ax_f.annotate(
             lbl, (xv, yv), xytext=(dx, dy), textcoords="offset points", ha=ha_mode, va="center",
-            fontsize=8.0, fontweight="bold" if is_o else "normal",
+            fontsize=7.3, fontweight="bold" if is_o else "normal",
             color="#0F172A" if is_o else "#334155",
             linespacing=1.02, arrowprops=arrow_kw,
         )
 
-    ax_f.set_xlim(r4_dm[list(m_styles)].min() - 0.065, r4_dm[list(m_styles)].max() + 0.065)
-    ax_f.set_ylim(-0.04, 1.15)
+    ax_f.set_xlim(r4_dm[list(m_styles)].min() - 0.09, r4_dm[list(m_styles)].max() + 0.06)
+    ax_f.set_ylim(-0.04, 1.22)
     ax_f.set_xticks([0.60, 0.70, 0.80])
     ax_f.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
     ax_f.set_xlabel(r"Mean DEMaP ($\tilde{C}$, 4 Cohorts)")
     ax_f.set_ylabel(r"Cross-Seed $J_{50}$ ($\bar{H}$)")
-    ax_f.set_title("(f) Manifold–Dictionary Frontier", loc="left", fontweight="bold", pad=4.5)
+    ax_f.set_title("(f) Geometry and Stability", loc="left", fontweight="bold", pad=4.5)
 
     fig.savefig(OUT / "Fig4_dictionary_H.pdf")
     fig.savefig(OUT / "Fig4_dictionary_H.png", dpi=300)

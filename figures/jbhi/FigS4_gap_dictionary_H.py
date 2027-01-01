@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 OUT = Path(__file__).resolve().parent
-RES_DIR = OUT.parents[1] / "results" / "jbhi"
+RES_DIR = OUT.parents[1] / "results" / "study"
 H_CACHE = RES_DIR / "viz_cache" / "fig4_dictionary_H_cache.npz"
 HGAP_CACHE = RES_DIR / "viz_cache" / "figS3_h_gap_cache.npz"
 HGAP_CSV = RES_DIR / "dictionary_gap_fidelity_5s.csv"
@@ -42,6 +42,8 @@ mpl.rcParams.update({
 
 def _cascade_eb(h: np.ndarray, c_te: np.ndarray, t_te: np.ndarray, genes: np.ndarray, per_prog: int = 4):
     k_prog = h.shape[0]
+    # Full profiles contain common genes. Rank relative excess for every method.
+    h = np.maximum(h - h.mean(axis=0, keepdims=True), 0)
     col_norm = h / np.maximum(h.max(axis=0, keepdims=True), 1e-12)
     order_p = np.argsort((c_te.T @ t_te) / np.maximum(c_te.sum(axis=0), 1e-8))
     h_ord = h[order_p]; col_ord = col_norm[order_p]
@@ -127,7 +129,7 @@ def main() -> None:
     cax_top = fig.add_axes([0.922, 0.475, 0.014, 0.470])
     cb_top = fig.colorbar(im_top, cax=cax_top, orientation="vertical")
     cb_top.set_ticks([0.0, 0.5, 1.0])
-    cb_top.set_label("Normalized Weight", fontsize=8.0, fontweight="bold", labelpad=3.0)
+    cb_top.set_label("Relative Excess", fontsize=8.0, fontweight="bold", labelpad=3.0)
 
     e13_s = df_hg[df_hg["scenario"] == "GSE132188_HideE13.5"].groupby("model").mean(numeric_only=True)
     im_bot = None
@@ -169,7 +171,7 @@ def main() -> None:
             h = r.get_height()
             ax_f.text(r.get_x() + r.get_width() / 2, h + er + 0.30, rf"{h:.1f}$\times$", ha="center", va="bottom", fontsize=8.0)
     ax_f.set_xticks(xp); ax_f.set_xticklabels([lbl for _, lbl in scens])
-    ax_f.set_ylim(0.0, 11.0)
+    ax_f.set_ylim(0, max(11., 1.5*df_hg.diag_offdiag_ratio.max()))
     ax_f.set_yticks([0, 2, 4, 6, 8, 10])
     ax_f.set_ylabel("Block-Diagonal Contrast")
     ax_f.set_title("(f) Missing-Stage Contrast", loc="left", fontweight="bold", pad=4.5)

@@ -1,0 +1,51 @@
+dataset,model,cos_stab,j20,j50,j100,j50_pos_only,j50_signed_pos
+pancreas,scManifold-NMF,0.9853,0.9068,0.9285,0.9421,,
+pancreas,No alignment,1.0,1.0,1.0,0.9968,,
+pancreas_e12_e15,scManifold-NMF,1.0,0.9921,0.9905,0.9928,,
+pancreas_e12_e15,No alignment,0.9968,0.9569,0.9519,0.9627,,
+bonemarrow,scManifold-NMF,0.9997,0.962,0.9769,0.9819,,
+bonemarrow,No alignment,0.9984,0.9602,0.9674,0.971,,
+paul15,scManifold-NMF,0.9998,0.9868,0.9769,0.9869,,
+paul15,No alignment,1.0,1.0,0.9967,0.9957,,
+embryoid_body,scManifold-NMF,1.0,0.9973,0.9989,0.9924,,
+embryoid_body,No alignment,0.9999,0.9946,0.9933,0.9891,,
+pancreas_e12_e15,GNMF,1.0,1.0,0.998,0.9983,,
+pancreas_e12_e15,scPNMF,1.0,0.9968,1.0,1.0,,
+pancreas_e12_e15,cNMF,0.9713,0.8823,0.8939,0.9053,,
+pancreas_e12_e15,scHPF,0.8066,0.4369,0.5166,0.573,,
+pancreas_e12_e15,NMF-CD,1.0,1.0,1.0,1.0,,
+pancreas_e12_e15,PCA,1.0,1.0,1.0,1.0,,
+pancreas_e12_e15,scCavNMF,0.9986,0.9515,0.9514,0.9592,,
+pancreas,scCavNMF,0.9988,0.9569,0.9593,0.9554,0.9593,
+pancreas,GNMF,1.0,0.9943,0.9937,0.9972,0.9937,
+pancreas,scPNMF,1.0,1.0,0.9953,0.9941,0.9953,
+pancreas,cNMF,0.9999,1.0,0.9954,0.9969,0.9954,
+pancreas,scHPF,0.8457,0.4423,0.5122,0.5642,0.5122,
+pancreas,NMF-CD,1.0,1.0,0.9976,0.9972,0.9976,
+pancreas,LDVAE,0.5112,0.126,0.1443,0.1645,0.146,0.1726
+pancreas,PCA,1.0,1.0,0.9953,1.0,0.9984,0.9984
+bonemarrow,scCavNMF,0.9935,0.8739,0.8944,0.9117,0.8944,
+bonemarrow,GNMF,1.0,0.9968,0.9987,0.9904,0.9987,
+bonemarrow,scPNMF,0.9999,0.9861,0.9857,0.9877,0.9857,
+bonemarrow,cNMF,1.0,0.9952,0.998,0.9942,0.998,
+bonemarrow,scHPF,0.8795,0.5683,0.6011,0.6261,0.6011,
+bonemarrow,NMF-CD,1.0,1.0,1.0,1.0,1.0,
+bonemarrow,LDVAE,0.6081,0.1218,0.1495,0.1841,0.1455,0.1815
+bonemarrow,PCA,1.0,0.9968,0.9967,0.9974,0.9928,0.9928
+paul15,scCavNMF,0.9891,0.8616,0.8821,0.8929,0.8821,
+paul15,GNMF,0.9998,0.9817,0.9845,0.9798,0.9845,
+paul15,scPNMF,0.9761,0.8863,0.888,0.8942,0.888,
+paul15,cNMF,1.0,1.0,0.998,0.9983,0.998,
+paul15,scHPF,0.7697,0.341,0.4023,0.4428,0.4023,
+paul15,NMF-CD,0.9931,0.8755,0.8959,0.9082,0.8959,
+paul15,LDVAE,0.4986,0.103,0.1232,0.149,0.1304,0.1484
+paul15,PCA,0.9977,0.9399,0.9541,0.9585,0.9624,0.9624
+embryoid_body,scCavNMF,0.9985,0.9304,0.9288,0.9413,0.9288,
+embryoid_body,GNMF,0.9993,0.9777,0.975,0.9769,0.975,
+embryoid_body,scPNMF,0.99,0.9429,0.9398,0.934,0.9398,
+embryoid_body,cNMF,0.9735,0.9409,0.9418,0.9464,0.9418,
+embryoid_body,scHPF,0.7507,0.3721,0.4301,0.4576,0.4301,
+embryoid_body,NMF-CD,1.0,1.0,1.0,1.0,1.0,
+embryoid_body,LDVAE,0.5787,0.0979,0.1283,0.175,0.1344,0.1505
+embryoid_body,PCA,0.9999,0.9878,0.9922,0.9887,0.9881,0.9881
+pancreas_e12_e15,LDVAE,0.5922,0.1048,0.1301,0.1843,0.1366,0.1622

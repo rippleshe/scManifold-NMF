@@ -13,13 +13,12 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 
-OUT_DIR = ROOT / "results" / "jbhi"
-FROZEN = OUT_DIR / "frozen"
+OUT_DIR = ROOT / "results" / "study"
+FROZEN = ROOT / "results" / "frozen"
 VIZ_DIR = OUT_DIR / "viz_cache"
 VIZ_DIR.mkdir(parents=True, exist_ok=True)
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-from scmanifold_nmf.model import fit_scmanifold_nmf, infer_oos
-from scmanifold_nmf.projective import ProjectiveNMF
+from scmanifold_nmf.manifold import ManifoldNMF
 from sklearn.metrics import f1_score
 from sklearn.neighbors import KNeighborsClassifier
 from benchmarks.jbhi.data import (
@@ -57,33 +56,22 @@ from benchmarks.jbhi.protocol import (
     _orient_lr,
 )
 
-CONTROLS = ["GNMF", "scPNMF", "cNMF", "scHPF", "NMF-CD", "LDVAE", "PCA"]
-VARIANTS = {
-    "scManifold-NMF": {},
-    "No alignment": {"lambda_geo": 0},
-    "No basal": {"use_bias": False},
-    "No refinement": {"kkt_steps": 0},
-    "No orthogonality": {"ortho_beta": 0},
-    "Uniform basal": {"basal_weight_mode": "uniform"},
-}
+CONTROLS = ["GNMF", "scPNMF", "cNMF", "scHPF", "NMF-CD", "LDVAE", "PCA", "scCavNMF"]
+PRIMARY = "scManifold-NMF"
 
 
-def fit_projection(x, k, seed, projective):
-    """Expose either factorization in the same coefficient and gene-weight units."""
-    if projective:
-        model = ProjectiveNMF(k, seed=seed, device=DEV).fit(x)
-        h = model.components_
-        return {
-            "encoder": model,
-            "h_raw": h,
-            "h_bar": h / h.sum(axis=1, keepdims=True).clip(min=1e-12),
-            "c_tr_raw": model.transform(x),
-            "b_basal": model.basal_offset_,
-        }
-    return fit_scmanifold_nmf(x, latent_dim=k, seed=seed, device=DEV)
+def fit_projection(x, k, seed, **settings):
+    model = ManifoldNMF(k, seed=seed, device=DEV, **settings).fit(x)
+    h = model.components_
+    return {
+        "encoder": model,
+        "h_raw": h,
+        "h_bar": h / h.sum(axis=1, keepdims=True).clip(min=1e-12),
+        "c_tr_raw": model.transform(x),
+    }
 
 
-def holdout(projective=False):
+def holdout():
     from scipy.stats import spearmanr
     from sklearn.linear_model import RidgeCV
     from sklearn.neighbors import KNeighborsRegressor
@@ -97,10 +85,6 @@ def holdout(projective=False):
     )
 
     rows_hold, rows_hgap = [], []
-    mname = "Projective" if projective else "scManifold-NMF"
-    target = OUT_DIR / "projective" if projective else OUT_DIR
-    cache_dir = target / "viz_cache"
-    cache_dir.mkdir(exist_ok=True, parents=True)
     with np.load(
         FROZEN / "viz_cache/fig2_sandwich_gap_cache.npz", allow_pickle=True
     ) as cache:
@@ -149,16 +133,10 @@ def holdout(projective=False):
                             ]
                         )
                     )
-                fit = fit_projection(x_tr, k_dim, sd, projective)
-                c_gp = (
-                    fit["encoder"].transform(x_gp)
-                    if projective
-                    else infer_oos(fit, x_gp)["c_raw"]
-                )
+                fit = fit_projection(x_tr, k_dim, sd)
+                c_gp = fit["encoder"].transform(x_gp)
                 c_tr_u, c_gp_u = row_l2(fit["c_tr_raw"]), row_l2(c_gp)
-                gp_rec_r = round(
-                    _global_pearson(x_gp, c_gp @ fit["h_raw"] + fit["b_basal"]), 4
-                )
+                gp_rec_r = round(_global_pearson(x_gp, c_gp @ fit["h_raw"]), 4)
                 emb = np.zeros((len(gm), k_dim), dtype=np.float32)
                 emb[tr_g], emb[gm] = c_tr_u, c_gp_u
                 cross_d = gap_train_cross_demap(
@@ -177,7 +155,7 @@ def holdout(projective=False):
                         "dataset": ds_name,
                         "regime": reg_key,
                         "seed": sd,
-                        "model": mname,
+                        "model": PRIMARY,
                         "gap_train_demap": cross_d["gap_train_demap"],
                         "gap_only_demap": cross_d["gap_only_demap"],
                         "demap_all": cross_d["full_balanced_demap"],
@@ -189,12 +167,12 @@ def holdout(projective=False):
                     }
                 )
                 if sd == 100:
-                    vis2[f"{ds_name}__{reg_key}__{mname}__mds2d"] = _mds_align(
+                    vis2[f"{ds_name}__{reg_key}__{PRIMARY}__mds2d"] = _mds_align(
                         emb[sub_i], ds["geom_all"][sub_i], seed=42
                     )
 
                 if ds_name == "sim_hier_tree" and reg_key == "gap_mid":
-                    full = fit_projection(ds["x_all"][:, nz], k_dim, sd, projective)
+                    full = fit_projection(ds["x_all"][:, nz], k_dim, sd)
                     cm, cmin, j50, ctr, sim_m = _match_dict(full["h_bar"], fit["h_bar"])
                     hi = h_intrinsic_summary(
                         fit["h_bar"],
@@ -204,7 +182,7 @@ def holdout(projective=False):
                         {
                             "scenario": "HierTree_MidBridge",
                             "seed": sd,
-                            "model": mname,
+                            "model": PRIMARY,
                             "cos_mean": round(cm, 4),
                             "cos_min": round(cmin, 4),
                             "j50": round(j50, 4),
@@ -214,7 +192,7 @@ def holdout(projective=False):
                         }
                     )
                     if sd == 100:
-                        vis_hg[f"HierTree_MidBridge__{mname}__sim"] = sim_m
+                        vis_hg[f"HierTree_MidBridge__{PRIMARY}__sim"] = sim_m
 
                     del full
                 del fit, c_gp
@@ -268,16 +246,10 @@ def holdout(projective=False):
             )
 
         for sd in REAL_SEEDS:
-            fit = fit_projection(x_tr, k_dim, sd, projective)
-            c_gp = (
-                fit["encoder"].transform(x_gp)
-                if projective
-                else infer_oos(fit, x_gp)["c_raw"]
-            )
+            fit = fit_projection(x_tr, k_dim, sd)
+            c_gp = fit["encoder"].transform(x_gp)
             c_tr_u, c_gp_u = row_l2(fit["c_tr_raw"]), row_l2(c_gp)
-            gp_rec_r = round(
-                _global_pearson(x_gp, c_gp @ fit["h_raw"] + fit["b_basal"]), 4
-            )
+            gp_rec_r = round(_global_pearson(x_gp, c_gp @ fit["h_raw"]), 4)
             emb = np.zeros((len(gm), k_dim), dtype=np.float32)
             emb[tr_g], emb[gm] = c_tr_u, c_gp_u
             cross_d = gap_train_cross_demap(
@@ -311,7 +283,7 @@ def holdout(projective=False):
                     "dataset": dsn,
                     "regime": reg_key,
                     "seed": sd,
-                    "model": mname,
+                    "model": PRIMARY,
                     "gap_train_demap": cross_d["gap_train_demap"],
                     "gap_only_demap": cross_d["gap_only_demap"],
                     "demap_all": cross_d["full_balanced_demap"],
@@ -323,9 +295,7 @@ def holdout(projective=False):
                 }
             )
             if shared_full_idx is not None:
-                hf_sub = fit_projection(gse_x, k_dim, sd, projective)["h_bar"][
-                    :, shared_full_idx
-                ]
+                hf_sub = fit_projection(gse_x, k_dim, sd)["h_bar"][:, shared_full_idx]
                 hg_sub = fit["h_bar"][:, shared_gap_idx]
                 cm, cmin, j50, ctr, sim_m = _match_dict(hf_sub, hg_sub)
                 hi = h_intrinsic_summary(fit["h_bar"], hvg_names)
@@ -333,7 +303,7 @@ def holdout(projective=False):
                     {
                         "scenario": "GSE132188_HideE13.5",
                         "seed": sd,
-                        "model": mname,
+                        "model": PRIMARY,
                         "cos_mean": round(cm, 4),
                         "cos_min": round(cmin, 4),
                         "j50": round(j50, 4),
@@ -343,7 +313,7 @@ def holdout(projective=False):
                     }
                 )
                 if sd == 42:
-                    vis_hg[f"GSE132188_HideE13.5__{mname}__sim"] = sim_m
+                    vis_hg[f"GSE132188_HideE13.5__{PRIMARY}__sim"] = sim_m
             del fit, c_gp
         _cleanup()
 
@@ -354,12 +324,12 @@ def holdout(projective=False):
         base = pd.read_csv(FROZEN / f"{name}.csv")
         pd.concat(
             [pd.DataFrame(records), base[base.model.isin(CONTROLS)]], ignore_index=True
-        ).to_csv(target / f"{name}.csv", index=False)
-    np.savez_compressed(cache_dir / "fig2_sandwich_gap_cache.npz", **vis2)
-    np.savez_compressed(cache_dir / "figS3_h_gap_cache.npz", **vis_hg)
+        ).to_csv(OUT_DIR / f"{name}.csv", index=False)
+    np.savez_compressed(VIZ_DIR / "fig2_sandwich_gap_cache.npz", **vis2)
+    np.savez_compressed(VIZ_DIR / "figS3_h_gap_cache.npz", **vis_hg)
 
 
-def synthetic(projective=False):
+def synthetic():
     rows = []
     with np.load(
         FROZEN / "viz_cache/fig1_synth_mds_cache.npz", allow_pickle=True
@@ -371,10 +341,6 @@ def synthetic(projective=False):
         }
     base = pd.read_csv(FROZEN / "sim4_clean_and_noise_5s.csv")
     base = base[base.model.isin(CONTROLS)]
-    mname = "Projective" if projective else "scManifold-NMF"
-    target = OUT_DIR / "projective" if projective else OUT_DIR
-    cache_dir = target / "viz_cache"
-    cache_dir.mkdir(exist_ok=True, parents=True)
     for ds_name in SYNTHETIC_DATASETS:
         print(ds_name, flush=True)
         for sd in SIM_SEEDS:
@@ -402,12 +368,8 @@ def synthetic(projective=False):
 
                 nz = x_tr.sum(axis=0) > 0
                 x_tr, x_te = x_tr[:, nz], x_te[:, nz]
-                fit = fit_projection(x_tr, k_dim, sd, projective)
-                c_te = (
-                    fit["encoder"].transform(x_te)
-                    if projective
-                    else infer_oos(fit, x_te)["c_raw"]
-                )
+                fit = fit_projection(x_tr, k_dim, sd)
+                c_te = fit["encoder"].transform(x_te)
                 c_te_u = row_l2(c_te)
                 gs = ev.evaluate(
                     c_te_u,
@@ -418,7 +380,7 @@ def synthetic(projective=False):
                 hi = h_intrinsic_summary(
                     fit["h_bar"], np.asarray([f"G{i}" for i in range(x_tr.shape[1])])
                 )
-                pred = c_te @ fit["h_raw"] + fit["b_basal"]
+                pred = c_te @ fit["h_raw"]
                 mse = round(float(np.mean((pred - x_te) ** 2)), 5)
                 rec_r = round(_global_pearson(x_te, pred), 4)
                 rec = align_and_score_synthetic(
@@ -435,7 +397,7 @@ def synthetic(projective=False):
                         "seed": sd,
                         "noise": n_lbl,
                         "zero_frac": round(zf, 4),
-                        "model": mname,
+                        "model": PRIMARY,
                         "demap": gs["geodesic_spearman"],
                         "geodesic_r": gs["geodesic_r"],
                         "knn_15": gs["knn_pres"],
@@ -450,18 +412,18 @@ def synthetic(projective=False):
                     }
                 )
                 if sd == 100 and n_lbl in ("L0_Clean", "L1_ModNB"):
-                    vis[f"{ds_name}__{n_lbl}__{mname}__mds2d"] = _mds_align(
+                    vis[f"{ds_name}__{n_lbl}__{PRIMARY}__mds2d"] = _mds_align(
                         c_te_u, ds_base["geom_all"][te], seed=42
                     )
                 del fit, c_te
                 _cleanup()
     pd.concat([pd.DataFrame(rows), base], ignore_index=True).to_csv(
-        target / "sim4_clean_and_noise_5s.csv", index=False
+        OUT_DIR / "sim4_clean_and_noise_5s.csv", index=False
     )
-    np.savez_compressed(cache_dir / "fig1_synth_mds_cache.npz", **vis)
+    np.savez_compressed(VIZ_DIR / "fig1_synth_mds_cache.npz", **vis)
 
 
-def real(screen=False):
+def real():
     rows = []
     stab_rows = []
     dist_viz, pca_viz, h_viz = {}, {}, {}
@@ -532,40 +494,16 @@ def real(screen=False):
             h_viz[f"{dsn}__genes"] = g_names
             h_viz[f"{dsn}__t_te"] = np.asarray(t_vis, dtype=np.float32)
 
-        variants = (
-            {
-                "Projective": {},
-                "Projective without alignment": {"lambda_geo": 0},
-                "Projective fixed mean": {"learn_basal": False},
-                "Projective fixed mean without alignment": {
-                    "learn_basal": False,
-                    "lambda_geo": 0,
-                },
-            }
-            if screen
-            else VARIANTS
-        )
-        for mname, settings in variants.items():
+        for mname, settings in ((PRIMARY, {}), ("No alignment", {"lambda_geo": 0})):
             h_runs = []
             for sd in REAL_SEEDS:
                 print(dsn, mname, sd, flush=True)
-                if screen:
-                    model = ProjectiveNMF(k_dim, seed=sd, **settings).fit(x_tr)
-                    c_tr = model.transform(x_tr)
-                    c_te = model.transform(x_te)
-                    h = model.components_ / model.components_.sum(
-                        axis=1, keepdims=True
-                    ).clip(min=1e-12)
-                    pred = model.inverse_transform(c_te)
-                else:
-                    fit = fit_scmanifold_nmf(
-                        x_tr, latent_dim=k_dim, seed=sd, device=DEV, **settings
-                    )
-                    c_tr = fit["c_tr_raw"]
-                    c_te = infer_oos(fit, x_te)["c_raw"]
-                    h = fit["h_bar"]
-                    pred = c_te @ fit["h_raw"] + fit["encoder"].b_basal.cpu().numpy()
-                    del fit
+                fit = fit_projection(x_tr, k_dim, sd, **settings)
+                c_tr = fit["c_tr_raw"]
+                c_te = fit["encoder"].transform(x_te)
+                h = fit["h_bar"]
+                pred = c_te @ fit["h_raw"]
+                del fit
                 c_tr_u = row_l2(c_tr)
                 c_te_u = row_l2(c_te)
                 mse = float(np.mean((pred - x_te) ** 2))
@@ -715,12 +653,6 @@ def real(screen=False):
                 )
             )
 
-    if screen:
-        pd.DataFrame(rows).to_csv(OUT_DIR / "projective_learned_runs.csv", index=False)
-        pd.DataFrame(stab_rows).to_csv(
-            OUT_DIR / "projective_learned_stability.csv", index=False
-        )
-        return
     pd.DataFrame(rows).to_csv(OUT_DIR / "scm_runs.csv", index=False)
     pd.DataFrame(stab_rows).to_csv(OUT_DIR / "scm_stability.csv", index=False)
     for name, cache in zip(
@@ -751,20 +683,12 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "suite",
-        choices=["projection", "holdout", "screen", "real", "synth", "all"],
-        default="all",
-        nargs="?",
+        "suite", choices=["real", "synth", "holdout", "all"], default="all", nargs="?"
     )
     suite = parser.parse_args().suite
-    if suite == "projection":
-        synthetic(projective=True)
-        holdout(projective=True)
-    if suite in ("holdout", "all"):
-        holdout()
-    if suite == "screen":
-        real(screen=True)
     if suite in ("real", "all"):
         real()
     if suite in ("synth", "all"):
         synthetic()
+    if suite in ("holdout", "all"):
+        holdout()

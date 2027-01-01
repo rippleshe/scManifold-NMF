@@ -1,7 +1,7 @@
-"""scManifold-NMF v2.0: Graph-Free Spherical vMF-KL Proximal-KKT NMF for Single-Cell Transcriptomics."""
+"""scManifold-NMF: conditional expression profiles from cell memberships."""
 from __future__ import annotations
 
-from .projective import ProjectiveNMF
+from .manifold import ManifoldNMF
 from .anndata_io import fit_anndata, get_program_markers, transform_anndata
 from .init import EPS_H, EPS_PARAM, as_nonneg_dense_f32, nndsvd_a_init
 from .model import (
@@ -16,7 +16,7 @@ from .model import (
 )
 
 __all__ = [
-    "ProjectiveNMF",
+    "ManifoldNMF",
     "EPS_H",
     "EPS_PARAM",
     "ProxKKTEncoder",
@@ -33,4 +33,4 @@ __all__ = [
     "spherical_vmf_kl",
     "transform_anndata",
 ]
-__version__ = "2.0.0"
+__version__ = "3.0.0"
