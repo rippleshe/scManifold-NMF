@@ -243,9 +243,9 @@ class CachedManifoldEvaluator:
 class CachedDiffusionEvaluator:
     """Orthogonal PCA-30 PHATE diffusion-potential geometry evaluator (Moon et al., Nat. Biotechnol. 2019).
 
-    Differs from scCavNMF's training geodesic graph in all three components:
+    Differs from training cosine alignment in all three components:
       1. Feature space: train-fitted PCA-30 (instead of 2,000-HVG gene-centered cosine space).
-      2. Similarity kernel: dense adaptive Gaussian kernel (k=5, alpha=2.0, no hard 15-NN edge cutoff).
+      2. Similarity kernel: dense adaptive Gaussian kernel (k=5, alpha=40.0, PHATE default decay, no hard 15-NN edge cutoff).
       3. Global operator: multi-step Markov diffusion potential -log(P^{t*}) with automatic von Neumann
          entropy knee selection for t* (instead of Dijkstra shortest paths).
     """
@@ -256,7 +256,7 @@ class CachedDiffusionEvaluator:
         x_test: np.ndarray,
         n_pcs: int = 30,
         k_decay: int = 5,
-        alpha: float = 2.0,
+        alpha: float = 40.0,
         t_max: int = 30,
         max_sub: int = 1500,
         seed: int = 42,
@@ -355,7 +355,7 @@ def diffusion_potential_demap(
     emb_coords: np.ndarray,
     n_pcs: int = 30,
     k_decay: int = 5,
-    alpha: float = 2.0,
+    alpha: float = 40.0,
     t_max: int = 30,
     max_sub: int = 1500,
     seed: int = 42,

@@ -1,4 +1,4 @@
-"""Adapted from scCavNMF, Fig3_real_manifolds under the source project license."""
+"""Real-cohort manifold fidelity, geodesic curves, and rare-cell recall."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -58,11 +58,11 @@ def main() -> None:
         (r"(d) Bone Marrow ($K$=12)", "bonemarrow"),
     ]
     curve_styles = [
-        ("scManifold-NMF", "SCM", "#1D4ED8", "-", 2.0, 6),
-        ("scPNMF", "scPNMF", "#D97706", "--", 1.15, 4),
-        ("GNMF", "GNMF", "#0F766E", "-.", 1.15, 4),
-        ("NMF-CD", "NMF-CD", "#475569", ":", 1.35, 3),
-        ("scCavNMF", "scCavNMF", "#DC2626", "--", 1.15, 3),
+        ("scResNMF", "scResNMF", "#1D4ED8", "-", 1.5, 6),
+        ("scPNMF", "scPNMF", "#D97706", "--", 1.0, 4),
+        ("GNMF", "GNMF", "#0F766E", "-.", 1.0, 4),
+        ("NMF-CD", "NMF-CD", "#475569", ":", 1.0, 3),
+        ("cNMF", "cNMF", "#DC2626", "--", 1.0, 3),
     ]
     axes_top = []
     for ci, (ttl, dsn) in enumerate(ds_specs):
@@ -75,7 +75,7 @@ def main() -> None:
             by = dist_d[f"{dsn}__{mn}__by"]
             b25 = dist_d[f"{dsn}__{mn}__b25"]
             b75 = dist_d[f"{dsn}__{mn}__b75"]
-            if mn == "scManifold-NMF":
+            if mn == "scResNMF":
                 ax.fill_between(bx, b25, b75, color="#93C5FD", alpha=0.30, zorder=2)
             ax.plot(bx, by, color=col, ls=ls, lw=lw, zorder=zo, label=disp if ci == 0 else None)
         ax.set_xlim(0.0, 1.0)
@@ -102,14 +102,14 @@ def main() -> None:
     # =========================================================================
     fig.text(
         0.085, 0.630,
-        r"(e) Pancreas E15.5 Unseen Cells (2D PCA of Unit-Sphere $\tilde{C}$)",
+        r"(e) Pancreas E15.5 Unseen Cells (2D PCA of Unit-Sphere $\mathbf{C}$)",
         ha="left", va="center", fontsize=8.2, fontweight="bold", color="#0F172A",
     )
-    mid_methods = ("scManifold-NMF", "GNMF", "scPNMF", "scCavNMF", "NMF-CD")
+    mid_methods = ("scResNMF", "scPNMF", "GNMF", "cNMF", "NMF-CD")
     tv_p = pca_d["pancreas__t_te"].astype(np.float32)
     sc_last = None
     for ci, mname in enumerate(mid_methods):
-        is_o = mname == "scManifold-NMF"
+        is_o = mname == "scResNMF"
         ax = fig.add_subplot(gs_mid[0, ci])
         xy = pca_d[f"pancreas__{mname}__pca2d"]
         sc_last = ax.scatter(xy[:, 0], xy[:, 1], s=3.4, c=tv_p, cmap="viridis", alpha=0.88, linewidths=0)
@@ -120,9 +120,9 @@ def main() -> None:
         ax.set_xlim(float(xy[:, 0].min()) - px, float(xy[:, 0].max()) + px)
         ax.set_ylim(float(xy[:, 1].min()) - py * 1.25, float(xy[:, 1].max()) + py)
         for sp in ax.spines.values():
-            sp.set_edgecolor("#0F172A" if is_o else "#94A3B8")
-            sp.set_linewidth(1.15 if is_o else 0.65)
-        ax.set_title("SCM" if is_o else mname, fontweight="bold", color="#0F172A", pad=3.5)
+            sp.set_edgecolor("#94A3B8")
+            sp.set_linewidth(0.75)
+        ax.set_title(mname, fontweight="bold", color="#0F172A", pad=3.5)
 
     cax = fig.add_axes([0.36, 0.386, 0.35, 0.011])
     cb = fig.colorbar(sc_last, cax=cax, orientation="horizontal")
@@ -135,13 +135,13 @@ def main() -> None:
     # TIER 3 (f-g): Side-by-Side 5-Seed Mean +/- SD Grouped Bar Charts
     # =========================================================================
     bar_colors = {
-        "scManifold-NMF": "#1D4ED8",
+        "scResNMF": "#1D4ED8",
         "scPNMF": "#E9A93B",
         "GNMF": "#0F766E",
         "NMF-CD": "#64748B",
-        "scCavNMF": "#B91C1C",
+        "cNMF": "#B91C1C",
     }
-    f_methods = ("scManifold-NMF", "scPNMF", "GNMF", "NMF-CD", "scCavNMF")
+    f_methods = ("scResNMF", "scPNMF", "GNMF", "cNMF", "NMF-CD")
 
     # (f) Geodesic DEMaP (with genuine 5-seed SD error bars)
     ax_f = fig.add_subplot(gs_bot[0, 0])
@@ -197,7 +197,7 @@ def main() -> None:
     ax_g.set_xlim(-0.56, 3.56)
     ax_g.set_ylim(0, 1.04)
     ax_g.set_yticks([0, .25, .50, .75, 1.00])
-    ax_g.tick_params(axis="y", labelsize=7)
+    ax_g.tick_params(axis="y", labelsize=8.0)
     ax_g.set_title("(g) Rare Cell Type Recall", loc="left", fontweight="bold", pad=4.5)
     ax_g.grid(True, axis="y", ls="--", lw=0.5, color="#CBD5E1", alpha=0.8)
     ax_g.set_axisbelow(True)

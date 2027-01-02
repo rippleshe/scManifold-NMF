@@ -1,0 +1,7 @@
+dataset,n_query,n_genes,k_dim,nnz_frac,csr_ms_median,us_per_cell,max_dense_csr_diff
+pancreas,741,2000,10,0.2025,0.791,1.068,2.38e-07
+pancreas_e12_e15,2800,2000,12,0.203,4.452,1.59,2.38e-07
+bonemarrow,1156,2000,12,0.1529,1.108,0.959,2.38e-07
+paul15,548,2000,12,0.1881,0.628,1.146,2.38e-07
+embryoid_body,3001,2000,14,0.1111,2.53,0.843,2.38e-07
+pbmc68k_full,68579,2000,12,0.0304,21.355,0.311,1.79e-07

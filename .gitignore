@@ -23,3 +23,11 @@ data/*
 *.synctex.gz
 .DS_Store
 Thumbs.db
+
+# Local writing & manuscript-only audit helpers
+/manuscript/
+/.research/
+/language_audit.md
+/benchmarks/audit_writing_gates.py
+/benchmarks/verify_manuscript_sync.py
+/benchmarks/exemplar_style_profile.yml

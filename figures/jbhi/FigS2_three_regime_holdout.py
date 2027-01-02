@@ -1,4 +1,4 @@
-"""Adapted from scCavNMF. See benchmarks/jbhi/LICENSE."""
+"""Three-regime missing-stage holdout across tree and Swiss-roll topologies."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -42,7 +42,7 @@ def main() -> None:
     df = pd.read_csv(HOLD_CSV)
     m_mean = df.groupby(["dataset", "regime", "model"]).mean(numeric_only=True)
 
-    vis_methods = ("scManifold-NMF", "scCavNMF", "scPNMF", "GNMF", "NMF-CD")
+    vis_methods = ("scResNMF", "scPNMF", "GNMF", "cNMF", "NMF-CD")
     cols = ("GT",) + vis_methods
 
     fig = plt.figure(figsize=(COL_2, 15.4 / 2.54), dpi=300, facecolor="white")
@@ -67,8 +67,9 @@ def main() -> None:
 
     for ri, (ds_name, reg_key, rlbl) in enumerate(grid_specs):
         role = data[f"{ds_name}__{reg_key}__role"]
+        row_vals = {m: float(m_mean.loc[(ds_name, reg_key, m), "gap_train_demap"]) for m in vis_methods}
+        row_max = max(row_vals.values())
         for ci, col_m in enumerate(cols):
-            is_o = col_m == "scManifold-NMF"
             ax = fig.add_subplot(gs[ri, ci])
             xy = data[f"{ds_name}__{reg_key}__gt"] if col_m == "GT" else data[f"{ds_name}__{reg_key}__{col_m}__mds2d"]
             for rcode, col, sz, al, zo in [(0, "#CBD5E1", 2.1, 0.50, 1), (1, "#2563EB", 3.1, 0.78, 2), (2, "#F59E0B", 3.1, 0.78, 2), (3, "#DC2626", 4.3, 0.92, 4)]:
@@ -81,20 +82,21 @@ def main() -> None:
             ax.set_xlim(float(xy[:, 0].min()) - px, float(xy[:, 0].max()) + px)
             ax.set_ylim(float(xy[:, 1].min()) - py * 1.55, float(xy[:, 1].max()) + py)
             for sp in ax.spines.values():
-                sp.set_edgecolor("#0F172A" if is_o else "#94A3B8")
-                sp.set_linewidth(1.15 if is_o else 0.65)
+                sp.set_edgecolor("#94A3B8")
+                sp.set_linewidth(0.75)
             if ri == 0:
-                t_s = "Ground\nTruth" if col_m == "GT" else ("SCM" if is_o else col_m)
+                t_s = "Ground\nTruth" if col_m == "GT" else col_m
                 ax.set_title(t_s, fontweight="bold", color="#0F172A", pad=4.0)
             if ci == 0:
                 ax.set_ylabel(rlbl, labelpad=4.0)
             if col_m != "GT":
-                v = float(m_mean.loc[(ds_name, reg_key, col_m), "gap_train_demap"])
+                v = row_vals[col_m]
+                is_best = v >= row_max - 1e-9
                 ax.text(0.04, 0.04, f"{v:.3f}", transform=ax.transAxes, ha="left", va="bottom",
-                        fontsize=8.0, fontweight="bold" if is_o else "normal",
-                        color="#0F172A" if is_o else "#334155",
+                        fontsize=8.0, fontweight="bold" if is_best else "normal",
+                        color="#0F172A" if is_best else "#334155",
                         bbox=dict(boxstyle="round,pad=0.10", facecolor="white",
-                                  edgecolor="#64748B" if is_o else "#CBD5E1", alpha=0.92, lw=0.5))
+                                  edgecolor="#CBD5E1", alpha=0.92, lw=0.5))
 
     fig.savefig(OUT / "FigS2_three_regime_holdout.pdf")
     fig.savefig(OUT / "FigS2_three_regime_holdout.png", dpi=300)

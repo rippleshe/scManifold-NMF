@@ -1,4 +1,4 @@
-"""Adapted from scCavNMF. See benchmarks/jbhi/LICENSE."""
+"""Embryoid-body gene program cascades and missing-stage dictionary fidelity."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -42,8 +42,6 @@ mpl.rcParams.update({
 
 def _cascade_eb(h: np.ndarray, c_te: np.ndarray, t_te: np.ndarray, genes: np.ndarray, per_prog: int = 4):
     k_prog = h.shape[0]
-    # Full profiles contain common genes. Rank relative excess for every method.
-    h = np.maximum(h - h.mean(axis=0, keepdims=True), 0)
     col_norm = h / np.maximum(h.max(axis=0, keepdims=True), 1e-12)
     order_p = np.argsort((c_te.T @ t_te) / np.maximum(c_te.sum(axis=0), 1e-8))
     h_ord = h[order_p]; col_ord = col_norm[order_p]
@@ -90,7 +88,7 @@ def main() -> None:
     gs_fr = GridSpec(1, 1, figure=fig, left=0.690, right=0.985, top=0.362, bottom=0.082)
 
     im_top = None
-    for ci, (lbl_p, mname, is_o) in enumerate([("(a) SCM", "scManifold-NMF", True), ("(b) NMF-CD", "NMF-CD", False), ("(c) cNMF", "cNMF", False)]):
+    for ci, (lbl_p, mname, is_o) in enumerate([("(a) scResNMF", "scResNMF", True), ("(b) NMF-CD", "NMF-CD", False), ("(c) cNMF", "cNMF", False)]):
         ax = fig.add_subplot(gs_top[0, ci])
         h_m = hc[f"embryoid_body__{mname}__h_bar"].astype(np.float32)
         c_m = hc[f"embryoid_body__{mname}__c_te_bar"].astype(np.float32)
@@ -123,34 +121,34 @@ def main() -> None:
         if ci == 0:
             ax.set_ylabel("Representative Program Genes")
         for sp in ax.spines.values():
-            sp.set_edgecolor("#0F172A" if is_o else "#94A3B8")
-            sp.set_linewidth(1.15 if is_o else 0.65)
+            sp.set_edgecolor("#94A3B8")
+            sp.set_linewidth(0.75)
 
     cax_top = fig.add_axes([0.922, 0.475, 0.014, 0.470])
     cb_top = fig.colorbar(im_top, cax=cax_top, orientation="vertical")
     cb_top.set_ticks([0.0, 0.5, 1.0])
-    cb_top.set_label("Relative Excess", fontsize=8.0, fontweight="bold", labelpad=3.0)
+    cb_top.set_label("Normalized Loading", fontsize=8.0, fontweight="bold", labelpad=3.0)
 
     e13_s = df_hg[df_hg["scenario"] == "GSE132188_HideE13.5"].groupby("model").mean(numeric_only=True)
     im_bot = None
     ax_e = None
-    for ci, (lbl_p, mname, is_o) in enumerate([("(d) SCM", "scManifold-NMF", True), ("(e) NMF-CD", "NMF-CD", False)]):
+    for ci, (lbl_p, mname, is_o) in enumerate([("(d) scResNMF", "scResNMF", True), ("(e) NMF-CD", "NMF-CD", False)]):
         ax = fig.add_subplot(gs_bot[0, ci])
         ax_e = ax
         mat = hg[f"GSE132188_HideE13.5__{mname}__sim"]
         im_bot = ax.imshow(mat, cmap="Blues", vmin=0.0, vmax=1.0, aspect="equal")
         ax.set_xticks([0, 5, 11]); ax.set_xticklabels(["1", "6", "12"])
         ax.set_yticks([0, 5, 11]); ax.set_yticklabels(["1", "6", "12"])
-        ax.set_xlabel(r"$H_{\mathrm{gap}}$")
+        ax.set_xlabel(r"$\mathbf{H}_{\mathrm{gap}}$")
         if ci == 0:
-            ax.set_ylabel(r"$H_{\mathrm{full}}$")
+            ax.set_ylabel(r"$\mathbf{H}_{\mathrm{full}}$")
         else:
             ax.set_yticklabels([])
         ctr = float(e13_s.loc[mname, "diag_offdiag_ratio"])
         ax.set_title(rf"{lbl_p} ({ctr:.1f}$\times$)", loc="left", fontweight="bold", color="#0F172A", pad=4.5)
         for sp in ax.spines.values():
-            sp.set_edgecolor("#0F172A" if is_o else "#94A3B8")
-            sp.set_linewidth(1.15 if is_o else 0.65)
+            sp.set_edgecolor("#94A3B8")
+            sp.set_linewidth(0.75)
 
     pos_e = ax_e.get_position()
     cax_bot = fig.add_axes([pos_e.x1 + 0.012, pos_e.y0, 0.013, pos_e.height])
@@ -160,7 +158,7 @@ def main() -> None:
 
     ax_f = fig.add_subplot(gs_fr[0, 0])
     scens = [("GSE132188_HideE13.5", "GSE132188\nHide E13.5"), ("HierTree_MidBridge", "Hierarchical Tree\nHide Mid Bridge")]
-    m_ord = [("scManifold-NMF", "SCM", "#1D4ED8"), ("NMF-CD", "NMF-CD", "#64748B"), ("cNMF", "cNMF", "#B91C1C")]
+    m_ord = [("scResNMF", "scResNMF", "#1D4ED8"), ("NMF-CD", "NMF-CD", "#64748B"), ("cNMF", "cNMF", "#B91C1C")]
     xp = np.arange(len(scens), dtype=float)
     w = 0.24
     for mi, (mn, disp, col) in enumerate(m_ord):
@@ -175,7 +173,7 @@ def main() -> None:
     ax_f.set_yticks([0, 2, 4, 6, 8, 10])
     ax_f.set_ylabel("Block-Diagonal Contrast")
     ax_f.set_title("(f) Missing-Stage Contrast", loc="left", fontweight="bold", pad=4.5)
-    ax_f.legend(loc="upper center", bbox_to_anchor=(0.50, 1.01), ncol=3, columnspacing=0.45, handlelength=0.9, handletextpad=0.25, fontsize=7.5)
+    ax_f.legend(loc="upper center", bbox_to_anchor=(0.50, 1.01), ncol=3, columnspacing=0.45, handlelength=0.9, handletextpad=0.25, fontsize=8.0)
     ax_f.grid(True, axis="y", ls="--", lw=0.5, color="#CBD5E1", alpha=0.8); ax_f.set_axisbelow(True)
 
     fig.savefig(OUT / "FigS4_gap_dictionary_H.pdf")

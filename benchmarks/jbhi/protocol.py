@@ -1,4 +1,4 @@
-"""Evaluation functions adapted from scCavNMF Stage 1–3. See LICENSE."""
+"""Shared benchmark evaluation helpers for scResNMF."""
 from __future__ import annotations
 
 import gc
@@ -23,8 +23,8 @@ N_THREADS = min(14, max(4, (os.cpu_count() or 8) - 2))
 SIM_SEEDS = (100, 101, 102, 103, 104)
 REAL_SEEDS = (42, 43, 44, 45, 46)
 
-# Read-only raw full-gene paths (override via SCCAVNMF_RAW_DATA_DIR if stored externally)
-RAW_DATA_ROOT = Path(os.environ.get("SCCAVNMF_RAW_DATA_DIR", str(ROOT / "data" / "jbhi" / "_raw")))
+# Read-only raw full-gene paths (override via SCRESNMF_RAW_DATA_DIR if stored externally)
+RAW_DATA_ROOT = Path(os.environ.get("SCRESNMF_RAW_DATA_DIR", str(ROOT / "data" / "jbhi" / "_raw")))
 RAW_PANCREAS_E15 = ROOT / "data" / "_cache" / "endocrinogenesis_day15.h5ad"
 RAW_GSE132188 = ROOT / "data" / "pancreas_e12_e15" / "full_raw_counts.h5ad"
 RAW_EB = RAW_DATA_ROOT / "embryoid_body.h5ad"

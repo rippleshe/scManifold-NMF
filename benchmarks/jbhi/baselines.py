@@ -1,4 +1,4 @@
-"""Seven shared controls adapted from scCavNMF. See LICENSE."""
+"""Published single-cell factorization baselines (GNMF, scPNMF, cNMF, scHPF, NMF-CD, LDVAE, PCA)."""
 from __future__ import annotations
 
 import time

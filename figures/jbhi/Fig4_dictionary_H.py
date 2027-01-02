@@ -1,4 +1,4 @@
-"""Adapted from scCavNMF, Fig4_dictionary_H under the source project license."""
+"""Gene program cascades, between-program crosstalk, and geometry-stability frontier."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -48,8 +48,6 @@ def _cos_mat(h: np.ndarray) -> np.ndarray:
 
 def _cascade_matrix(h: np.ndarray, c_te: np.ndarray, t_te: np.ndarray, genes: np.ndarray, per_prog: int = 5):
     k_prog = h.shape[0]
-    # Full profiles contain common genes. Rank relative excess for every method.
-    h = np.maximum(h - h.mean(axis=0, keepdims=True), 0)
     col_norm = h / np.maximum(h.max(axis=0, keepdims=True), 1e-12)
     order_p = np.argsort((c_te.T @ t_te) / np.maximum(c_te.sum(axis=0), 1e-8))
     h_ord = h[order_p]
@@ -107,7 +105,7 @@ def main() -> None:
     gs_fr = GridSpec(1, 1, figure=fig, left=0.678, right=0.988, top=0.372, bottom=0.085)
 
     # Top Row (a-c): Side-by-side Pancreas E15.5 Block-Diagonal Cascades
-    top_specs = [("(a) SCM", "scManifold-NMF", True), ("(b) NMF-CD", "NMF-CD", False), ("(c) cNMF", "cNMF", False)]
+    top_specs = [("(a) scResNMF", "scResNMF", True), ("(b) NMF-CD", "NMF-CD", False), ("(c) cNMF", "cNMF", False)]
     im_top = None
     for ci, (lbl_p, mname, is_o) in enumerate(top_specs):
         ax = fig.add_subplot(gs_top[0, ci])
@@ -149,18 +147,18 @@ def main() -> None:
         if ci == 0:
             ax.set_ylabel("Representative Program Genes")
         for sp in ax.spines.values():
-            sp.set_edgecolor("#0F172A" if is_o else "#94A3B8")
-            sp.set_linewidth(1.15 if is_o else 0.65)
+            sp.set_edgecolor("#94A3B8")
+            sp.set_linewidth(0.75)
 
     cax_top = fig.add_axes([0.922, 0.495, 0.014, 0.450])
     cb_top = fig.colorbar(im_top, cax=cax_top, orientation="vertical")
     cb_top.set_ticks([0.0, 0.5, 1.0])
-    cb_top.set_label("Relative Excess", fontsize=8.0, fontweight="bold", labelpad=3.0)
+    cb_top.set_label("Normalized Loading", fontsize=8.0, fontweight="bold", labelpad=3.0)
 
     # Bottom-Left & Middle (d-e): Human Embryoid Body Program Crosstalk |cos(H_i, H_j)|
     im_bot = None
     ax_e = None
-    for ci, (lbl_p, mname, is_o) in enumerate([("(d) SCM", "scManifold-NMF", True), ("(e) cNMF", "cNMF", False)]):
+    for ci, (lbl_p, mname, is_o) in enumerate([("(d) scResNMF", "scResNMF", True), ("(e) NMF-CD", "NMF-CD", False)]):
         ax = fig.add_subplot(gs_bot[0, ci])
         ax_e = ax
         h_eb = hc[f"embryoid_body__{mname}__h_bar"].astype(np.float32)
@@ -183,14 +181,14 @@ def main() -> None:
         ax.set_title(f"{lbl_p}\n(Off-Cos = {off_v:.2f})", loc="left", fontsize=8.0, fontweight="bold",
                      color="#0F172A", pad=4.0)
         for sp in ax.spines.values():
-            sp.set_edgecolor("#0F172A" if is_o else "#94A3B8")
-            sp.set_linewidth(1.15 if is_o else 0.65)
+            sp.set_edgecolor("#94A3B8")
+            sp.set_linewidth(0.75)
 
     pos_e = ax_e.get_position()
     cax_bot = fig.add_axes([pos_e.x1 + 0.012, pos_e.y0, 0.013, pos_e.height])
     cb_bot = fig.colorbar(im_bot, cax=cax_bot, orientation="vertical")
     cb_bot.set_ticks([0.0, 0.5, 1.0])
-    cb_bot.set_label(r"$|\cos(\bar{H}_i, \bar{H}_j)|$", fontsize=8.0, fontweight="bold", labelpad=2.0)
+    cb_bot.set_label(r"$|\cos(\bar{\mathbf{H}}_k, \bar{\mathbf{H}}_{k^\prime})|$", fontsize=8.0, fontweight="bold", labelpad=2.0)
 
     # Bottom-Right (f): Dual-Axis Frontier across 4 Primary Real Cohorts
     ax_f = fig.add_subplot(gs_fr[0, 0])
@@ -199,14 +197,13 @@ def main() -> None:
 
     # (marker, size, facecolor, edgecolor, lw, zorder, (dx, dy), label, ha, use_arrow)
     m_styles = {
-        "scManifold-NMF": ("*", 115, "#1D4ED8", "#0F172A", 0.55, 5, (1, 9), "SCM", "center", False),
-        "scCavNMF": ("D", 32, "#B91C1C", "#0F172A", .55, 5, (-6, -15), "scCavNMF", "right", True),
-        "scPNMF": ("^", 38, "#D97706", "#0F172A", 0.50, 4, (9, -15), "scPNMF", "left", True),
-        "NMF-CD": ("+", 50, "#475569", "#475569", 1.10, 4, (9, 14), "NMF-CD", "left", True),
-        "GNMF": ("o", 34, "#64748B", "#0F172A", 0.50, 4, (-10, 1), "GNMF", "right", True),
-        "cNMF": ("s", 34, "#94A3B8", "#0F172A", 0.50, 4, (-6, -14), "cNMF", "right", False),
-        "scHPF": ("v", 36, "#94A3B8", "#0F172A", 0.50, 4, (7, -3), "scHPF", "left", False),
-        "LDVAE": ("h", 40, "#7C3AED", "#0F172A", 0.50, 4, (7, -3), "LDVAE", "left", False),
+        "scResNMF": ("*", 115, "#1D4ED8", "#0F172A", 0.50, 5, (0, 11), "scResNMF", "center", False),
+        "scPNMF": ("^", 38, "#D97706", "#0F172A", 0.50, 4, (0, 14), "scPNMF", "center", True),
+        "NMF-CD": ("+", 50, "#475569", "#475569", 1.00, 4, (6, -15), "NMF-CD", "center", True),
+        "GNMF": ("o", 34, "#64748B", "#0F172A", 0.50, 4, (-10, 14), "GNMF", "right", True),
+        "cNMF": ("s", 34, "#94A3B8", "#0F172A", 0.50, 4, (-10, -14), "cNMF", "right", True),
+        "scHPF": ("v", 36, "#94A3B8", "#0F172A", 0.50, 4, (8, -2), "scHPF", "left", False),
+        "LDVAE": ("h", 40, "#7C3AED", "#0F172A", 0.50, 4, (8, -2), "LDVAE", "left", False),
     }
 
     for mname, (mk, sz, fcol, ecol, mlw, zo, (dx, dy), lbl, ha_mode, use_arr) in m_styles.items():
@@ -214,15 +211,15 @@ def main() -> None:
             continue
         xv = float(r4_dm.loc[mname])
         yv = float(r4_j50.loc[mname])
-        is_o = mname == "scManifold-NMF"
+        is_o = mname == "scResNMF"
         if mk == "+":
             ax_f.scatter(xv, yv, s=sz, marker=mk, color=fcol, linewidths=mlw, zorder=zo)
         else:
             ax_f.scatter(xv, yv, s=sz, marker=mk, facecolors=fcol, edgecolors=ecol, linewidths=mlw, zorder=zo)
-        arrow_kw = dict(arrowstyle="-", color="#64748B", lw=0.55, shrinkA=0, shrinkB=2) if use_arr else None
+        arrow_kw = dict(arrowstyle="-", color="#64748B", lw=0.5, shrinkA=0, shrinkB=2) if use_arr else None
         ax_f.annotate(
             lbl, (xv, yv), xytext=(dx, dy), textcoords="offset points", ha=ha_mode, va="center",
-            fontsize=7.3, fontweight="bold" if is_o else "normal",
+            fontsize=8.0, fontweight="bold" if is_o else "normal",
             color="#0F172A" if is_o else "#334155",
             linespacing=1.02, arrowprops=arrow_kw,
         )
@@ -231,8 +228,8 @@ def main() -> None:
     ax_f.set_ylim(-0.04, 1.22)
     ax_f.set_xticks([0.60, 0.70, 0.80])
     ax_f.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
-    ax_f.set_xlabel(r"Mean DEMaP ($\tilde{C}$, 4 Cohorts)")
-    ax_f.set_ylabel(r"Cross-Seed $J_{50}$ ($\bar{H}$)")
+    ax_f.set_xlabel(r"HVG DEMaP ($\mathbf{C}$, 4 Primary Cohorts)")
+    ax_f.set_ylabel(r"Cross-Seed $J_{50}$ ($\bar{\mathbf{H}}$)")
     ax_f.set_title("(f) Geometry and Stability", loc="left", fontweight="bold", pad=4.5)
 
     fig.savefig(OUT / "Fig4_dictionary_H.pdf")

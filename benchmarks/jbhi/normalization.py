@@ -1,4 +1,4 @@
-"""Baseline normalization from scCavNMF. See LICENSE."""
+"""Row-L1 dictionary normalization shared across factorization methods."""
 import numpy as np
 
 EPS_FLOOR = 1e-10

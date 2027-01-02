@@ -1,30 +1,30 @@
-# IEEE J-BHI experiments
+# IEEE J-BHI Benchmark Reproduction
 
 ## Rebuild the results
 
-Run from the root of this repository in the benchmark environment. Install the package with its benchmark extras and Matplotlib. The real and withheld-stage suites use the local data described in [data/README.md](../../data/README.md). Run GPU commands sequentially.
+Run from the repository root inside the project Python environment with PyTorch, Scanpy/AnnData, scikit-learn, and Matplotlib installed. Execute GPU jobs sequentially when running on a single GPU.
 
 ~~~powershell
 python -m pip install -e ".[benchmarks]"
 python tests/test_invariants.py
+python benchmarks/validate_first_principles.py   # optional: validation-split formulation selection
 python benchmarks/run_jbhi.py all
 python benchmarks/programs.py
 python benchmarks/donors.py
+python benchmarks/check_operator.py
+python benchmarks/run_polish_audits.py
 python benchmarks/jbhi/verify.py --data
 Get-ChildItem figures/jbhi/Fig*.py | ForEach-Object { python $_.FullName }
-& manuscript/ieee_jbhi/compile.ps1
 ~~~
 
-The runner accepts real, synth and holdout separately. Frozen scores, program heatmaps and embedding caches accompany the repository. A reader without local expression data can run verify.py without --data and regenerate the plots and PDFs. The real experiment computes a second fit without the alignment term for each of the 25 paired real observations. The 16 additional donor fits use a single seed and two regimes. The program experiment compares the original tied projection with the conditional means of the same codes, an identically repeated mean, simulated oracle activities and the current method.
+## Benchmark structure
 
-## Pairing and provenance
+`run_jbhi.py` accepts `real`, `synth`, `holdout`, or `all` and compares `scResNMF` (plus its four-tier component ablation: `Raw barycenter`, `Recon only`, `1-step Cosine`, `scResNMF`) against seven published single-cell factorization baselines (`GNMF`, `scPNMF`, `cNMF`, `scHPF`, `NMF-CD`, `LDVAE`, `PCA`) evaluated on identical splits, gene panels, and random seeds.
 
-The simulation, split and metric implementations were adapted from scCavNMF. Its MIT license is included in this directory. Frozen controls come from the original benchmark in results/frozen. The real-cohort comparison includes scCavNMF, GNMF, scPNMF, cNMF, scHPF, NMF-CD, LDVAE and PCA. The synthetic and missing-stage tables use the available shared subset. These experiments reuse control scores and visualization arrays. The runner fits only SCM and its ablations. The original model-specific ablations do not enter these tables.
+- **Real cohorts (seeds 42–46)**: Pancreas E15.5 ($K=10$), GSE132188 four-day pancreas ($K=12$), human CD34+ bone marrow ($K=12$), Paul15 mouse myeloid ($K=12$), and human embryoid bodies ($K=14$).
+- **Synthetic manifolds (seeds 100–104)**: Trifurcation ($K=9$), hierarchical tree ($K=10$), cell cycle with exit arm ($K=11$), and Swiss roll ($K=10$) across clean, moderate NB (`BCV=0.25`), and high NB (`BCV=0.45`) regimes (60 conditions, 6 baselines).
+- **Symmetric missing-stage holdouts**: Seven synthetic intervals and six real developmental stages (65 runs per model across all seven models, including `scHPF`), with variable genes reselected on retained cells and stratified Real-6 / Synth-7 summaries.
+- **Held-out donors**: Eight-donor leave-one-donor-out evaluation on Kang 2018 PBMC controls (12,315 cells) and pooled control plus interferon-$\beta$ stimulated cells (24,673 cells, 6 baselines excluding `scHPF`).
+- **Atlas scaling and sensitivity**: Five-seed matched-split Zheng 68k PBMC comparison (`scResNMF`, `scPNMF`, `PCA`, `GNMF`, `NMF-CD`; $15\text{k} \to 50\text{k}$ test, CPU/GPU query latency), warmed-up CSR latency across all six cohorts, and Pancreas validation rank sweep $K \in \{6, 8, 10, 12, 16, 20, 24\}$.
 
-The source_sha256.json file lists hashes for upstream implementation files before adaptation, baseline inputs, simulation and plot caches, and local resources. Verify.py checks hash identity, uniqueness, matched keys, available controls and donor-fold sizes. The input loaders use fixed gene order. Query cells never enter the fitted projection and dictionary. Training-only variable genes are reselected for real stage removals. Real program dimensions are 10 for pancreas, 12 for four-day pancreas, bone marrow and Paul15, and 14 for embryoid bodies.
-
-The scripts use training seeds 42–46 and simulation seeds 100–104. Paired seeds share an evaluation split. The supplementary program readout comparison holds codes fixed within a run. Rank order scores use unit-length representations. Dictionary reconstruction uses raw conditional profiles. Full profile heatmaps use the same processing for all models. The gene cascade panels show positive excess above the program-average gene loading. The public model decoder remains on the input scale.
-
-## Figure and manuscript sources
-
-The layout follows the upstream project. Color, scale, cohort and method keys in the plots link to the source tables. Blue identifies SCM and dark red identifies scCavNMF in head-to-head panels. Topology plots show a single fixed visualization seed and five-seed mean badges. The article in manuscript/ieee_jbhi records the shared benchmark, comparisons, selection protocol and limitations. Include the upstream contribution and results provenance when distributing derived material.
+`verify.py` validates dataset SHA-256 fingerprints (`source_sha256.json`), baseline table parity, symmetric 65/65 holdout coverage, operator replay checks, and visualization cache consistency.

@@ -3,11 +3,14 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "scmanifold-nmf"
-version = "3.0.0"
-description = "Conditional nonnegative gene programs for unseen single cells"
+name = "scresnmf"
+version = "0.1.0"
+description = "Graph-free single-cell manifold factorization via screened Poisson resolvent alignment"
 readme = "README.md"
 license = {text = "MIT"}
+authors = [
+    { name = "Shuo She", email = "shuoshe@hunnu.edu.cn" },
+]
 requires-python = ">=3.10"
 dependencies = [
     "numpy",
@@ -15,6 +18,10 @@ dependencies = [
     "scikit-learn",
     "torch",
 ]
+
+[project.urls]
+Homepage = "https://github.com/rippleshe/scResNMF"
+Repository = "https://github.com/rippleshe/scResNMF"
 
 [project.optional-dependencies]
 benchmarks = [

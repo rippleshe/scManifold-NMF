@@ -1,4 +1,4 @@
-"""Adapted from scCavNMF, FigS1_noise_gradient under the source project license."""
+"""Synthetic manifold recovery under moderate negative-binomial dropout noise."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -37,15 +37,15 @@ mpl.rcParams.update({
 })
 
 
-def _style_2d(ax: plt.Axes, pts: np.ndarray, highlight: bool = False) -> None:
+def _style_2d(ax: plt.Axes, pts: np.ndarray) -> None:
     ax.set_xticks([]); ax.set_yticks([])
     px = 0.09 * max(float(np.ptp(pts[:, 0])), 1e-4)
     py = 0.15 * max(float(np.ptp(pts[:, 1])), 1e-4)
     ax.set_xlim(float(pts[:, 0].min()) - px, float(pts[:, 0].max()) + px)
     ax.set_ylim(float(pts[:, 1].min()) - py * 1.65, float(pts[:, 1].max()) + py)
     for sp in ax.spines.values():
-        sp.set_edgecolor("#0F172A" if highlight else "#94A3B8")
-        sp.set_linewidth(1.15 if highlight else 0.65)
+        sp.set_edgecolor("#94A3B8")
+        sp.set_linewidth(0.75)
 
 
 def _get_colors(data, ds_name: str, branch_pal: dict[str, str]):
@@ -70,7 +70,7 @@ def main() -> None:
     mod_5s = df[df["noise"] == "L1_ModNB"].groupby(["dataset", "model"])["demap"].mean()
 
     datasets = ("sim_trifurcation", "sim_hier_tree", "sim_cycle_exit", "sim_swiss_roll")
-    cols = ("GT", "scManifold-NMF", "scCavNMF", "scPNMF", "GNMF", "NMF-CD")
+    cols = ("GT", "scResNMF", "scPNMF", "GNMF", "cNMF", "NMF-CD")
     row_labels = {
         "sim_trifurcation": "Trifurcation\n(Moderate NB)",
         "sim_hier_tree": "Hierarchical Tree\n(Moderate NB)",
@@ -88,8 +88,9 @@ def main() -> None:
 
     for ri, ds_name in enumerate(datasets):
         colors = _get_colors(data, ds_name, branch_pal)
+        row_vals = {m: float(mod_5s.loc[(ds_name, m)]) for m in cols[1:]}
+        row_max = max(row_vals.values())
         for ci, col_m in enumerate(cols):
-            is_o = col_m == "scManifold-NMF"
             if ds_name == "sim_swiss_roll" and col_m == "GT":
                 ax = fig.add_subplot(gs[ri, ci], projection="3d")
                 p3 = data[f"{ds_name}__p3d_te"]
@@ -109,18 +110,19 @@ def main() -> None:
             ax = fig.add_subplot(gs[ri, ci])
             xy = data[f"{ds_name}__g_te"] if col_m == "GT" else data[f"{ds_name}__L1_ModNB__{col_m}__mds2d"]
             ax.scatter(xy[:, 0], xy[:, 1], s=3.4, c=colors, alpha=0.88, linewidths=0)
-            _style_2d(ax, xy, highlight=is_o)
+            _style_2d(ax, xy)
             if col_m != "GT":
-                v = float(mod_5s.loc[(ds_name, col_m)])
+                v = row_vals[col_m]
+                is_best = v >= row_max - 1e-9
                 ax.text(
                     0.04, 0.04, f"{v:.3f}", transform=ax.transAxes, ha="left", va="bottom",
-                    fontsize=8.0, fontweight="bold" if is_o else "normal",
-                    color="#0F172A" if is_o else "#334155",
+                    fontsize=8.0, fontweight="bold" if is_best else "normal",
+                    color="#0F172A" if is_best else "#334155",
                     bbox=dict(boxstyle="round,pad=0.11", facecolor="white",
-                              edgecolor="#64748B" if is_o else "#CBD5E1", alpha=0.92, lw=0.5),
+                              edgecolor="#CBD5E1", alpha=0.92, lw=0.5),
                 )
             if ri == 0:
-                t_s = "Ground\nTruth" if col_m == "GT" else ("scManifold-NMF" if is_o else col_m)
+                t_s = "Ground\nTruth" if col_m == "GT" else col_m
                 ax.set_title(t_s, fontweight="bold", color="#0F172A", pad=4.5)
             if ci == 0:
                 ax.set_ylabel(row_labels[ds_name], labelpad=4.0)

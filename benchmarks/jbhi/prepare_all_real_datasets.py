@@ -1,4 +1,4 @@
-"""Full-transcriptome leak-free preprocessing for all scCavNMF real cohorts.
+"""Full-transcriptome CP10K preprocessing for all real single-cell benchmark cohorts.
 
 Implements the unified split-first, full-transcriptome CP10K protocol:
   1. Partition cells into stratified 70/10/20% train/validation/test splits

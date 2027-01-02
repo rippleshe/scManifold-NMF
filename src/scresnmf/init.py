@@ -1,13 +1,10 @@
-"""Input validation and deterministic Boutsidis NNDSVDa dictionary initialization."""
+"""Input validation and deterministic parameter-free Boutsidis NNDSVD initialization."""
 from __future__ import annotations
 
 import numpy as np
 import torch
 from scipy import sparse
 from sklearn.utils.extmath import randomized_svd
-
-EPS_PARAM = 1e-8
-EPS_H = 1e-10
 
 
 def as_nonneg_dense_f32(x: np.ndarray | sparse.spmatrix) -> np.ndarray:
@@ -29,18 +26,14 @@ def as_nonneg_dense_f32(x: np.ndarray | sparse.spmatrix) -> np.ndarray:
 
 
 @torch.no_grad()
-def nndsvd_a_init(
+def nndsvd_init(
     x_np: np.ndarray,
     k: int,
     seed: int,
     dev: torch.device,
     max_svd_cells: int = 20000,
 ) -> torch.Tensor:
-    """Deterministic Boutsidis et al. (2008) NNDSVDa initialization with unit-L2 rows.
-
-    Replaces exact zeros with a small positive fraction of the matrix mean so multiplicative
-    updates never trap genes at absorbing zero states.
-    """
+    """Seeded parameter-free NNDSVD with unit-length rows (zero fill-threshold heuristics)."""
     n_cells, n_genes = x_np.shape
     if k < 1 or k > min(n_cells, n_genes):
         raise ValueError(f"latent_dim={k} must satisfy 1 <= k <= min(N, G)={min(n_cells, n_genes)}.")
@@ -65,8 +58,6 @@ def nndsvd_a_init(
         elif mn > 1e-12:
             h[j] = np.sqrt(sj * mn) * (vn / max(float(np.linalg.norm(vn)), 1e-8))
 
-    avg = max(float(h.mean()) * 0.01, 1e-4)
-    h[h < 1e-6] = avg
     h_t = torch.as_tensor(h, dtype=torch.float32, device=dev)
     h_t.div_(torch.linalg.norm(h_t, dim=1, keepdim=True).clamp_min(1e-8))
     return h_t

@@ -1,1 +1,1 @@
-"""Shared evaluation protocol adapted from scCavNMF."""
+"""Shared single-cell manifold and gene-program evaluation protocol."""

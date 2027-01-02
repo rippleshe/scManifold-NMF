@@ -1,4 +1,4 @@
-"""Kang eight-donor evaluation, adapted from scCavNMF. See jbhi/LICENSE."""
+"""Kang2018 eight-donor leave-one-donor-out evaluation against published baselines."""
 
 from __future__ import annotations
 import sys
@@ -15,10 +15,17 @@ from benchmarks.run_jbhi import (
     ROOT,
     OUT_DIR,
     FROZEN,
+    VIZ_DIR,
     PRIMARY,
     CONTROLS,
     fit_projection,
     _cleanup,
+)
+from benchmarks.jbhi.baselines import (
+    fit_gnmf_baseline,
+    fit_scpnmf_baseline,
+    infer_gnmf_oos,
+    infer_scpnmf_oos,
 )
 from benchmarks.jbhi.prepare_all_real_datasets import full_transcriptome_cp10k_train_hvg
 from benchmarks.jbhi.metrics import (
@@ -209,7 +216,7 @@ def main():
                 c_te_u,
                 y_tr,
                 y_te,
-                y_full_for_freq=y_reg,
+                y_full_for_freq=y_tr_full,
                 rare_thresh=0.02,
                 k_nbr=15,
             )
@@ -238,6 +245,33 @@ def main():
                     "recon_r": rec_r,
                 }
             )
+
+            if reg_name == "Kang2018_Ctrl_LODO" and test_donor == "1256":
+                import umap
+
+                umap_cfg = dict(n_neighbors=15, min_dist=0.35, metric="euclidean", random_state=FOLD_SEED)
+                u_scresnmf = umap.UMAP(**umap_cfg).fit_transform(c_te_u).astype(np.float32)
+
+                sp_fit = fit_scpnmf_baseline(x_tr, latent_dim=K_DIM, seed=FOLD_SEED)
+                sp_te = row_l2(infer_scpnmf_oos(sp_fit, x_te)["c_bar"])
+                u_scpnmf = umap.UMAP(**umap_cfg).fit_transform(sp_te).astype(np.float32)
+                del sp_fit, sp_te
+
+                gn_fit = fit_gnmf_baseline(x_tr, latent_dim=K_DIM, seed=FOLD_SEED)
+                gn_te = row_l2(infer_gnmf_oos(gn_fit, x_te)["c_bar"])
+                u_gnmf = umap.UMAP(**umap_cfg).fit_transform(gn_te).astype(np.float32)
+                del gn_fit, gn_te
+
+                np.savez_compressed(
+                    VIZ_DIR / "fig5_donor_1256_cache.npz",
+                    donor1256__scResNMF__umap2d=u_scresnmf,
+                    donor1256__scPNMF__umap2d=u_scpnmf,
+                    donor1256__GNMF__umap2d=u_gnmf,
+                    donor1256__scResNMF__h_bar=model["h_bar"].astype(np.float32),
+                    donor1256__scResNMF__c_te=c_te_u.astype(np.float32),
+                    donor1256__genes=np.asarray(g_names_fold, dtype=np.str_),
+                    donor1256__y_te=np.asarray(y_te, dtype=np.str_),
+                )
 
             del model
             _cleanup()

@@ -1,4 +1,4 @@
-"""Self-contained leak-free dataset loaders and synthetic manifold generators for scCavNMF.
+"""Self-contained dataset loaders and synthetic manifold generators for scResNMF benchmarks.
 
 Includes:
   - 4 primary real continuous single-cell developmental cohorts:

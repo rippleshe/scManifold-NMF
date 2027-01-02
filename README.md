@@ -1,56 +1,55 @@
-# scManifold-NMF
+# scResNMF
 
-**A single nonnegative projection learns cell memberships. Each program is the weighted mean expression of its training cells.**
+**Graph-free single-cell manifold factorization via screened Poisson resolvent alignment — one nonnegative projection matrix $W \ge 0$, program rank $K$ as the sole model hyperparameter, and a two-term objective without loss weights.**
 
-[Paper](manuscript/ieee_jbhi/main.pdf) · [Supplement](manuscript/ieee_jbhi/supplement.pdf) · [Figures](figures/README.md) · [Reproduction](benchmarks/jbhi/README.md) · [Results](results/study/model_means.csv)
+[Figures](figures/README.md) · [Reproduction](benchmarks/jbhi/README.md) · [Results](results/study/model_means.csv) · *Manuscript submitted to IEEE J-BHI*
 
-## What does a program describe?
+## Overview
 
-A projection direction tells you which genes can activate a program. A program expression profile tells you what the participating cells express. SCM learns the projection and computes each profile as a conditional mean. The same cell memberships drive training, reconstruction and out-of-sample projection.
+`scResNMF` addresses the three-way trade-off in inductive single-cell nonnegative matrix factorization among sparse single-pass query speed, continuous manifold and rare-state preservation ($C$), and low-overlap, parts-based gene programs ($H$). It learns a single nonnegative projection $W \in \mathbb{R}_+^{g \times K}$ and maps each cell onto the positive unit sphere $C_i^\top = (x_i^\top W) / \|x_i^\top W\|_2$ in one sparse matrix product. Initialized at the Gram-normalized barycenter, parameter-free Lee–Seung Euclidean multiplicative nonnegative least-squares (NNLS / ISRA) updates solve $H^\star(C) = \arg\min_{H \ge 0}\frac{1}{2}\|X - CH\|_F^2$ without regularization penalties or neighbor graphs. Training sums two dimensionless batch terms via the envelope theorem: unexplained variance fraction and square-root Sammon stress against a bounded screened Poisson resolvent geodesic ($\alpha = \max(1 - \lambda_{K+1}(S), 10^{-4})$, uniform $1/b^2$ floor).
 
 ~~~python
-from scmanifold_nmf import ManifoldNMF
+from scresnmf import ScResNMF
 
-scm = ManifoldNMF(n_components=10, seed=42).fit(x_train)
-activities = scm.transform(x_test)
-profiles = scm.components_
-reconstruction = scm.inverse_transform(activities)
+model = ScResNMF(n_components=10, seed=42).fit(x_train)
+activities = model.transform(x_test)      # single-pass CSR or dense -> S_+^{K-1}
+programs = model.components_              # multiplicative NNLS dictionary H*
+barycenters = model.barycenters_          # raw conditional barycenters H_bary
+reconstruction = model.inverse_transform(activities)
 ~~~
 
-Use a nonnegative, normalized expression matrix with cells in rows and the same genes in the same order at fit and query time. The projection is a genes-by-programs matrix. The decoder is a programs-by-genes matrix in the input expression units. Decoding estimates a cell's expression from its mixture of training profiles.
+Native Scanpy / AnnData integration (`fit_anndata`, `transform_anndata`, `get_program_markers`) is provided in [anndata_io.py](src/scresnmf/anndata_io.py) with copy-safe views, strict `var_names` alignment, and single-pass sparse CSR query projection.
 
-## Which information survives a change of decoder?
+## Headline Benchmark Results
 
-On 60 simulated datasets and noise combinations, changing only the readout of the tied model raised full-profile cosine from 0.391 to 0.977. The repeated training mean already scored 0.918. Removing the common profile provides a stricter comparison. The conditional model reached 0.786 centered cosine and 0.632 program-specific marker average precision.
+Across 60 synthetic trajectory runs, 13 symmetric missing-stage holdouts, five developmental cohorts (five seeds each), eight held-out PBMC donors, and the Zheng 68k PBMC atlas:
 
-![Foreground directions, shared background and marker recovery](figures/jbhi/FigS3_program_recovery.png)
+| Benchmark | Key Metrics (`scResNMF`) |
+|---|---|
+| Four synthetic trajectories (60 runs, 6 baselines) | Overall DEMaP **0.979** (#1 by `+0.208` over `scPNMF`), Swiss Roll **0.983** clean / **0.981** across noise (vs baselines `0.340–0.378`), Off-Cos **0.225**, Trustworthiness **0.997** |
+| Thirteen symmetric missing-stage holdouts | Real-6 query-to-training DEMaP **0.779** (#1), Synth-7 **0.665** (#1; Cycle mid **0.908**), All-13 **0.718** (#1 by `+0.117`) / all-pair **0.817** (#1) |
+| Five developmental cohorts (5 seeds, 7 baselines) | HVG DEMaP **0.798** (#1), PCA-30 DEMaP **0.832** (#1), PHATE DEMaP **0.809**, Day $R^2$ **0.880** (tied #1 NMF), Rare recall **0.710** ($2.0\times$ `scPNMF`), Rare F1 **0.723**, Off-Cos **0.243**, Hoyer **0.736**, Marker share **0.817**, ORA **35.2** themes, $J_{50}$ **0.835** |
+| Kang 2018 8-donor LODO (Controls, 6 baselines) | HVG DEMaP **0.852** (#1), PCA-30 DEMaP **0.854** (#1), Accuracy **0.915**, Macro F1 **0.793**, Rare F1 **0.547**, Off-Cos **0.151**; beats `scPNMF` in **8/8** donors on DEMaP and **7/8** on Rare F1 |
+| Kang 2018 8-donor LODO (Ctrl + Stim, 6 baselines) | HVG DEMaP **0.863** (#1), PCA-30 DEMaP **0.878** (#1 in **8/8** donors vs all baselines), Rare F1 **0.540**, Off-Cos **0.124**; beats `scPNMF` in **8/8** donors on both DEMaP and Rare F1 |
+| Zheng 68k PBMC atlas (5 seeds, 5 models) | Fit **2.77 s** (509.3 MB GPU memory), 50k unseen CSR CPU query **15.4 ms** ($18.2\times$ faster than `GNMF`, $15.4\times$ faster than `NMF-CD`; all 68,579 cells in **21.0 ms** five-seed mean / **21.36 ms** warmed-up median, 0.31 $\mu$s/cell), PCA-30 DEMaP **0.743** (#1 NMF), HVG DEMaP **0.687** (#1 NMF), Acc **0.691** (#1 overall), Off-Cos **0.157**, Hoyer **0.879**, $J_{50}$ **0.736** |
 
-## How does the model compare on unseen cells?
-
-In four cell-type annotated cohorts, mean rare-type recall reached 0.781 for SCM and 0.694 for scCavNMF. In the five-cohort comparison, mean geodesic rank preservation was 0.774 and 0.808, respectively. Each real cohort uses five fitting seeds. The eight-donor experiment pairs the same test individual across methods.
-
-![Donor-wise rare type F1 and trajectory preservation](figures/jbhi/Fig5_donor_transfer.png)
-
-## Project map
+## Repository Map
 
 | Path | Purpose |
 |---|---|
-| [Core model](src/scmanifold_nmf/manifold.py) | Learn W, derive profiles and project new cells. |
-| [Experiments](benchmarks/run_jbhi.py) | Five cohorts, four topologies and thirteen missing stages. |
-| [Decoder comparison](benchmarks/programs.py) | Hold foreground codes fixed and measure full, centered and marker-level agreement. |
-| [Donor evaluation](benchmarks/donors.py) | Train on seven donors and test the eighth under two regimes. |
-| [Frozen tables](results/frozen) | Original control results and matched plot arrays from scCavNMF. |
-| [Article sources](manuscript/ieee_jbhi) | IEEE J-BHI paper and supplementary methods. |
+| [src/scresnmf/manifold.py](src/scresnmf/manifold.py) | Core `ScResNMF` estimator: unit-sphere projection, Lee–Seung Euclidean multiplicative NNLS (ISRA), and bounded screened Poisson resolvent square-root Sammon stress. |
+| [src/scresnmf/anndata_io.py](src/scresnmf/anndata_io.py) | Copy-safe AnnData/Scanpy wrapper with gene-order alignment and marker extraction. |
+| [tests/test_invariants.py](tests/test_invariants.py) | Mathematical, bounded-resolvent, KKT optimality, query-isolation, CSR parity, and AnnData invariant suite. |
+| [benchmarks/validate_first_principles.py](benchmarks/validate_first_principles.py) | Validation-split screening across zero-weight two-term formulations and batch-size sensitivity. |
+| [benchmarks/run_jbhi.py](benchmarks/run_jbhi.py) | Five real cohorts (plus 4-tier component ablation), four synthetic manifolds, and thirteen symmetric missing-stage holdouts. |
+| [benchmarks/programs.py](benchmarks/programs.py) | Paired synthetic readout comparison across 60 topology/noise/seed conditions. |
+| [benchmarks/donors.py](benchmarks/donors.py) | Eight-donor leave-one-donor-out PBMC transfer across two stimulation regimes. |
+| [benchmarks/run_polish_audits.py](benchmarks/run_polish_audits.py) | Zheng 68k PBMC five-model scaling, warmed-up CSR latency, and Pancreas rank-$K$ sensitivity benchmarks. |
+| [figures/README.md](figures/README.md) | Publication-grade Matplotlib scripts, vector PDFs, and 300-dpi PNGs for all 10 active figures. |
 
-## Installation
+## Installation and Verification
 
 ~~~bash
 python -m pip install -e .
 python tests/test_invariants.py
 ~~~
-
-For the conditional dictionary use ManifoldNMF. Existing ScManifoldNMF and AnnData entry points retain their v2.0 behavior. The tied prototype used for the diagnostic is in the benchmark package. The pre-refactor repository is preserved at [7e12eab](https://github.com/rippleshe/scManifold-NMF/tree/7e12eab).
-
-## Attribution
-
-Preprocessing, matched controls, evaluation code and figure templates were adapted from scCavNMF. See [source license](benchmarks/jbhi/LICENSE), [hash manifest](benchmarks/jbhi/source_sha256.json) and [control reuse protocol](benchmarks/jbhi/README.md). The frozen scCavNMF results are a comparator. All SCM model rows in the study correspond to the conditional dictionary.

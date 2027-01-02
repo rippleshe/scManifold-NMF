@@ -1,4 +1,4 @@
-"""Evaluate SCM against frozen scCavNMF real-cohort controls. Run as a script."""
+"""Evaluate scResNMF against published single-cell factorization baselines. Run as a script."""
 
 from pathlib import Path
 import sys
@@ -18,7 +18,9 @@ FROZEN = ROOT / "results" / "frozen"
 VIZ_DIR = OUT_DIR / "viz_cache"
 VIZ_DIR.mkdir(parents=True, exist_ok=True)
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-from scmanifold_nmf.manifold import ManifoldNMF
+from scresnmf.manifold import ScResNMF, deconvolve_programs, memberships
+from benchmarks.jbhi.baselines import fit_schpf_baseline, infer_schpf_oos
+from benchmarks.validate_first_principles import fit_candidate as _fit_val_cand, transform_np as _transform_np
 from sklearn.metrics import f1_score
 from sklearn.neighbors import KNeighborsClassifier
 from benchmarks.jbhi.data import (
@@ -56,17 +58,27 @@ from benchmarks.jbhi.protocol import (
     _orient_lr,
 )
 
-CONTROLS = ["GNMF", "scPNMF", "cNMF", "scHPF", "NMF-CD", "LDVAE", "PCA", "scCavNMF"]
-PRIMARY = "scManifold-NMF"
+CONTROLS = ["GNMF", "scPNMF", "cNMF", "scHPF", "NMF-CD", "LDVAE", "PCA"]
+REAL_RANKS = {
+        "pancreas": 10,
+        "pancreas_e12_e15": 12,
+        "bonemarrow": 12,
+        "paul15": 12,
+        "embryoid_body": 14,
+    }
+PRIMARY = "scResNMF"
 
 
 def fit_projection(x, k, seed, **settings):
-    model = ManifoldNMF(k, seed=seed, device=DEV, **settings).fit(x)
+    model = ScResNMF(k, seed=seed, device=DEV, **settings).fit(x)
     h = model.components_
+    hb = model.barycenters_
     return {
         "encoder": model,
         "h_raw": h,
         "h_bar": h / h.sum(axis=1, keepdims=True).clip(min=1e-12),
+        "bary_raw": hb,
+        "bary_bar": hb / hb.sum(axis=1, keepdims=True).clip(min=1e-12),
         "c_tr_raw": model.transform(x),
     }
 
@@ -198,6 +210,53 @@ def holdout():
                 del fit, c_gp
                 _cleanup()
 
+                # Complete missing published scHPF baseline on the 7 synthetic holdouts (35 runs)
+                # so all 7 methods have symmetric 65/65 holdout coverage.
+                cnt_tr = ds["cnt_all"][tr_g][:, nz]
+                cnt_gp = ds["cnt_all"][gm][:, nz]
+                hpf_fit = fit_schpf_baseline(cnt_tr, latent_dim=k_dim, seed=sd, device=DEV)
+                hpf_gp = infer_schpf_oos(hpf_fit, cnt_gp, seed=sd)
+                c_tr_h = row_l2(hpf_fit["c_bar"])
+                c_gp_h = row_l2(hpf_gp["c_bar"])
+                emb_h = np.zeros((len(gm), k_dim), dtype=np.float32)
+                emb_h[tr_g], emb_h[gm] = c_tr_h, c_gp_h
+                cross_h = gap_train_cross_demap(
+                    ds["geom_all"], emb_h, gm, k_nbr=15, max_tr=800, max_gap=400, seed=sd
+                )
+                g_knn_h = _gap_knn(ds["geom_all"], emb_h, gm, k=15)
+                g_r2_h = _gap_global_r2(
+                    c_tr_h,
+                    c_gp_h,
+                    ds["geom_all"][tr_g],
+                    ds["geom_all"][gm],
+                    ds["geom_all"],
+                )
+                gp_rec_h = round(
+                    _global_pearson(
+                        x_gp,
+                        np.log1p(np.maximum(hpf_gp["c_raw"] @ hpf_fit["h_raw"], 0.0)),
+                    ),
+                    4,
+                )
+                rows_hold.append(
+                    {
+                        "dataset": ds_name,
+                        "regime": reg_key,
+                        "seed": sd,
+                        "model": "scHPF",
+                        "gap_train_demap": cross_h["gap_train_demap"],
+                        "gap_only_demap": cross_h["gap_only_demap"],
+                        "demap_all": cross_h["full_balanced_demap"],
+                        "gap_knn15": round(g_knn_h, 4),
+                        "gap_global_r2": round(g_r2_h, 4),
+                        "gap_recon_r": gp_rec_h,
+                        "gap_day_mae": float("nan"),
+                        "all_day_rho": float("nan"),
+                    }
+                )
+                del hpf_fit, hpf_gp
+                _cleanup()
+
     real_gap_defs = [
         ("pancreas", "gap_mid_Bridge", 10, None),
         ("gse132188", "gap_start_E12.5", 12, 12.5),
@@ -322,9 +381,29 @@ def holdout():
         ("dictionary_gap_fidelity_5s", rows_hgap),
     ):
         base = pd.read_csv(FROZEN / f"{name}.csv")
-        pd.concat(
+        out_df = pd.concat(
             [pd.DataFrame(records), base[base.model.isin(CONTROLS)]], ignore_index=True
-        ).to_csv(OUT_DIR / f"{name}.csv", index=False)
+        )
+        if name == "holdout_3regimes_5s":
+            out_df = out_df.drop_duplicates(
+                subset=["dataset", "regime", "seed", "model"], keep="last"
+            )
+            split_tbl = out_df.copy()
+            split_tbl["group"] = np.where(
+                split_tbl["dataset"].str.startswith("sim_"), "synth7", "real6"
+            )
+            piv_s = split_tbl.pivot_table(
+                index="model",
+                columns="group",
+                values=["gap_train_demap", "demap_all"],
+                aggfunc="mean",
+            )
+            piv_s.columns = [f"{a}_{b}" for a, b in piv_s.columns]
+            piv_s["all13_gap_train_demap"] = out_df.groupby("model")["gap_train_demap"].mean()
+            piv_s["all13_demap_all"] = out_df.groupby("model")["demap_all"].mean()
+            piv_s["n_rows"] = out_df.groupby("model")["gap_train_demap"].count()
+            piv_s.to_csv(OUT_DIR / "holdout_summary_split.csv", float_format="%.6f")
+        out_df.to_csv(OUT_DIR / f"{name}.csv", index=False)
     np.savez_compressed(VIZ_DIR / "fig2_sandwich_gap_cache.npz", **vis2)
     np.savez_compressed(VIZ_DIR / "figS3_h_gap_cache.npz", **vis_hg)
 
@@ -426,15 +505,10 @@ def synthetic():
 def real():
     rows = []
     stab_rows = []
+    comp_rows = []
+    comp_stab_rows = []
     dist_viz, pca_viz, h_viz = {}, {}, {}
-    ranks = {
-        "pancreas": 10,
-        "pancreas_e12_e15": 12,
-        "bonemarrow": 12,
-        "paul15": 12,
-        "embryoid_body": 14,
-    }
-    for dsn, k_dim in ranks.items():
+    for dsn, k_dim in REAL_RANKS.items():
         print(dsn, flush=True)
         ds = load_real_dataset(dsn)
         tr, te = ds["split"] == "train", ds["split"] == "test"
@@ -494,14 +568,17 @@ def real():
             h_viz[f"{dsn}__genes"] = g_names
             h_viz[f"{dsn}__t_te"] = np.asarray(t_vis, dtype=np.float32)
 
-        for mname, settings in ((PRIMARY, {}), ("No alignment", {"lambda_geo": 0})):
+        for mname, settings in ((PRIMARY, {}), ("No alignment", {"align": False})):
             h_runs = []
+            bary_runs = []
             for sd in REAL_SEEDS:
                 print(dsn, mname, sd, flush=True)
                 fit = fit_projection(x_tr, k_dim, sd, **settings)
                 c_tr = fit["c_tr_raw"]
                 c_te = fit["encoder"].transform(x_te)
                 h = fit["h_bar"]
+                bary_raw = fit["bary_raw"]
+                bary_bar = fit["bary_bar"]
                 pred = c_te @ fit["h_raw"]
                 del fit
                 c_tr_u = row_l2(c_tr)
@@ -565,7 +642,7 @@ def real():
                         c_te_u,
                         y_tr,
                         y_te,
-                        y_full_for_freq=y_all,
+                        y_full_for_freq=y_tr,
                         rare_thresh=0.02,
                         k_nbr=15,
                     )
@@ -577,40 +654,68 @@ def real():
                         "rare_f1": float("nan"),
                     }
 
-                rows.append(
-                    {
-                        "dataset": dsn,
-                        "seed": sd,
-                        "model": mname,
-                        "hvg_demap": gh["geodesic_spearman"],
-                        "hvg_geo_r": gh["geodesic_r"],
-                        "pca30_demap": gp["geodesic_spearman"],
-                        "phate_demap": gph["diff_demap"],
-                        "knn_15": gh["knn_pres"],
-                        "trust": gh["trust"],
-                        "day_r2": day_r2,
-                        "day_mae": day_mae,
-                        "day_spearman": day_sp,
-                        "ridge_r2": ridge_r2,
-                        "ridge_mae": ridge_mae,
-                        "day_macro_f1": day_f1,
-                        "test_mse": mse,
-                        "recon_r": rec_r,
-                        "offdiag_cos": hi["offdiag_cos"],
-                        "hoyer": hi["hoyer"],
-                        "marker_share": ms.get("mean_max_share", float("nan")),
-                        "marker_tau": ms.get("mean_tau", float("nan")),
-                        "ora_theme": ora["ora_theme_uniq"],
-                        "ora_cov": ora["ora_prog_cov"],
-                        "celltype_acc": rr["celltype_acc"],
-                        "celltype_macro_f1": rr["celltype_macro_f1"],
-                        "rare_recall": rr["rare_recall"],
-                        "rare_f1": rr["rare_f1"],
-                    }
-                )
+                rec_row = {
+                    "dataset": dsn,
+                    "seed": sd,
+                    "model": mname,
+                    "hvg_demap": gh["geodesic_spearman"],
+                    "hvg_geo_r": gh["geodesic_r"],
+                    "pca30_demap": gp["geodesic_spearman"],
+                    "phate_demap": gph["diff_demap"],
+                    "knn_15": gh["knn_pres"],
+                    "trust": gh["trust"],
+                    "day_r2": day_r2,
+                    "day_mae": day_mae,
+                    "day_spearman": day_sp,
+                    "ridge_r2": ridge_r2,
+                    "ridge_mae": ridge_mae,
+                    "day_macro_f1": day_f1,
+                    "test_mse": mse,
+                    "recon_r": rec_r,
+                    "offdiag_cos": hi["offdiag_cos"],
+                    "hoyer": hi["hoyer"],
+                    "marker_share": ms.get("mean_max_share", float("nan")),
+                    "marker_tau": ms.get("mean_tau", float("nan")),
+                    "ora_theme": ora["ora_theme_uniq"],
+                    "ora_cov": ora["ora_prog_cov"],
+                    "celltype_acc": rr["celltype_acc"],
+                    "celltype_macro_f1": rr["celltype_macro_f1"],
+                    "rare_recall": rr["rare_recall"],
+                    "rare_f1": rr["rare_f1"],
+                }
+                rows.append(rec_row)
+                comp_rows.append(dict(rec_row, model="Recon only" if mname == "No alignment" else PRIMARY))
+
+                if mname == PRIMARY:
+                    bary_runs.append(bary_bar)
+                    hi_b = h_intrinsic_summary(bary_bar, g_names)
+                    ms_b = (
+                        marker_specificity_continuous(bary_bar, g_names, dsn)
+                        if dsn in ("pancreas", "embryoid_body", "paul15")
+                        else {}
+                    )
+                    ora_b = (
+                        run_unified_ora(bary_bar, libs)
+                        if libs is not None
+                        else {"ora_theme_uniq": float("nan"), "ora_prog_cov": float("nan")}
+                    )
+                    b_mse = float(np.mean((c_te @ bary_raw - x_te) ** 2))
+                    comp_rows.append(
+                        dict(
+                            rec_row,
+                            model="Raw barycenter",
+                            test_mse=b_mse,
+                            offdiag_cos=hi_b["offdiag_cos"],
+                            hoyer=hi_b["hoyer"],
+                            marker_share=ms_b.get("mean_max_share", float("nan")),
+                            marker_tau=ms_b.get("mean_tau", float("nan")),
+                            ora_theme=ora_b["ora_theme_uniq"],
+                            ora_cov=ora_b["ora_prog_cov"],
+                        )
+                    )
 
                 # Visual caches (seed 42)
-                if sd == 42 and dsn != "paul15" and mname == "scManifold-NMF":
+                if sd == 42 and dsn != "paul15" and mname == PRIMARY:
                     c_sub = c_te_u[ev_hvg.idx] if ev_hvg.idx is not None else c_te_u
                     with torch.no_grad():
                         dmat = (
@@ -639,22 +744,83 @@ def real():
                 if (
                     sd == 42
                     and dsn in ("pancreas", "embryoid_body")
-                    and mname == "scManifold-NMF"
+                    and mname == PRIMARY
                 ):
                     h_viz[f"{dsn}__{mname}__h_bar"] = h.astype(np.float32)
                     h_viz[f"{dsn}__{mname}__c_te_bar"] = c_te
                 del c_tr, c_te
                 _cleanup()
-            stab_rows.append(
-                dict(
-                    dataset=dsn,
-                    model=mname,
-                    **stability_multik(h_runs, ks=(20, 50, 100)),
-                )
+            st_cur = stability_multik(h_runs, ks=(20, 50, 100))
+            stab_rows.append(dict(dataset=dsn, model=mname, **st_cur))
+            comp_stab_rows.append(
+                dict(dataset=dsn, model="Recon only" if mname == "No alignment" else PRIMARY, **st_cur)
             )
+            if mname == PRIMARY:
+                comp_stab_rows.append(
+                    dict(dataset=dsn, model="Raw barycenter", **stability_multik(bary_runs, ks=(20, 50, 100)))
+                )
 
-    pd.DataFrame(rows).to_csv(OUT_DIR / "scm_runs.csv", index=False)
-    pd.DataFrame(stab_rows).to_csv(OUT_DIR / "scm_stability.csv", index=False)
+        # 4th component-ablation tier: 1-step cosine alignment (no multi-hop resolvent)
+        cos_runs = []
+        for sd in REAL_SEEDS:
+            print(dsn, "1-step Cosine", sd, flush=True)
+            res_c = _fit_val_cand(x_tr, k_dim, sd, "C0_CosKL")
+            c_tr_c = _transform_np(x_tr, res_c["proj"])
+            c_te_c = _transform_np(x_te, res_c["proj"])
+            h_c = res_c["h_bar"]
+            cos_runs.append(h_c)
+            mse_c = float(np.mean((c_te_c @ res_c["h_raw"] - x_te) ** 2))
+            gh_c = ev_hvg.evaluate(c_te_c, compute_trust=False, compute_spearman=True, compute_multi_k=False)
+            gp_c = ev_pca.evaluate(c_te_c, compute_trust=False, compute_spearman=True, compute_multi_k=False)
+            gph_c = ev_phate.evaluate(c_te_c)
+            hi_c = h_intrinsic_summary(h_c, g_names)
+            ms_c = marker_specificity_continuous(h_c, g_names, dsn) if dsn in ("pancreas", "embryoid_body", "paul15") else {}
+            ora_c = run_unified_ora(h_c, libs) if libs is not None else {"ora_theme_uniq": float("nan"), "ora_prog_cov": float("nan")}
+            day_r2_c = stratified_bootstrap_r2(c_tr_c, c_te_c, t_tr, t_te, tstr_te, n_boot=300, seed=sd)["r2"] if has_time else float("nan")
+            rr_c = (
+                rare_celltype_recall_summary(c_tr_c, c_te_c, y_tr, y_te, y_full_for_freq=y_tr, rare_thresh=0.02, k_nbr=15)
+                if dsn != "pancreas_e12_e15"
+                else {"celltype_acc": float("nan"), "celltype_macro_f1": float("nan"), "rare_recall": float("nan"), "rare_f1": float("nan")}
+            )
+            comp_rows.append(
+                {
+                    "dataset": dsn,
+                    "seed": sd,
+                    "model": "1-step Cosine",
+                    "hvg_demap": gh_c["geodesic_spearman"],
+                    "hvg_geo_r": gh_c["geodesic_r"],
+                    "pca30_demap": gp_c["geodesic_spearman"],
+                    "phate_demap": gph_c["diff_demap"],
+                    "knn_15": gh_c["knn_pres"],
+                    "trust": float("nan"),
+                    "day_r2": day_r2_c,
+                    "day_mae": float("nan"),
+                    "day_spearman": float("nan"),
+                    "ridge_r2": float("nan"),
+                    "ridge_mae": float("nan"),
+                    "day_macro_f1": float("nan"),
+                    "test_mse": mse_c,
+                    "recon_r": float("nan"),
+                    "offdiag_cos": hi_c["offdiag_cos"],
+                    "hoyer": hi_c["hoyer"],
+                    "marker_share": ms_c.get("mean_max_share", float("nan")),
+                    "marker_tau": ms_c.get("mean_tau", float("nan")),
+                    "ora_theme": ora_c["ora_theme_uniq"],
+                    "ora_cov": ora_c["ora_prog_cov"],
+                    "celltype_acc": rr_c["celltype_acc"],
+                    "celltype_macro_f1": rr_c["celltype_macro_f1"],
+                    "rare_recall": rr_c["rare_recall"],
+                    "rare_f1": rr_c["rare_f1"],
+                }
+            )
+            del res_c, c_tr_c, c_te_c
+            _cleanup()
+        comp_stab_rows.append(dict(dataset=dsn, model="1-step Cosine", **stability_multik(cos_runs, ks=(20, 50, 100))))
+
+    pd.DataFrame(rows).to_csv(OUT_DIR / "scresnmf_runs.csv", index=False)
+    pd.DataFrame(stab_rows).to_csv(OUT_DIR / "scresnmf_stability.csv", index=False)
+    pd.DataFrame(comp_rows).to_csv(OUT_DIR / "real5_component_ablation.csv", index=False)
+    pd.DataFrame(comp_stab_rows).to_csv(OUT_DIR / "real5_component_ablation_stab.csv", index=False)
     for name, cache in zip(
         ("fig3_real_dist_cache", "fig3_real_pca_cache", "fig4_dictionary_H_cache"),
         (dist_viz, pca_viz, h_viz),

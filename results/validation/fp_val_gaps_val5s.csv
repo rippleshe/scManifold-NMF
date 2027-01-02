@@ -1,0 +1,13 @@
+task,variant,gap_train_demap
+sim_hier_tree__gap_mid,C0_CosKL,0.9766
+sim_hier_tree__gap_mid,Q2_ResB2_Sammon,0.5935
+sim_hier_tree__gap_mid,R1_RootSammon_b2,0.6105
+sim_hier_tree__gap_mid,R2_KruskalStress_b2,0.6043
+sim_cycle_exit__gap_mid,C0_CosKL,0.8019
+sim_cycle_exit__gap_mid,Q2_ResB2_Sammon,0.5913
+sim_cycle_exit__gap_mid,R1_RootSammon_b2,0.8789
+sim_cycle_exit__gap_mid,R2_KruskalStress_b2,0.7045
+sim_swiss_roll__gap_mid,C0_CosKL,0.2705
+sim_swiss_roll__gap_mid,Q2_ResB2_Sammon,0.2985
+sim_swiss_roll__gap_mid,R1_RootSammon_b2,0.3358
+sim_swiss_roll__gap_mid,R2_KruskalStress_b2,0.3095
